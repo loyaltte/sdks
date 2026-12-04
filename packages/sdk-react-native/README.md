@@ -13,25 +13,15 @@ Loyaltte for React Native apps: app push registration, delivery/open receipts, e
 
 It does not bundle a push library. Your app gets the push token from what it already uses (`@react-native-firebase/messaging`, Expo Notifications, the AppDelegate) and hands it to Loyaltte. When a push arrives or is tapped, your handler passes its data to Loyaltte.
 
-## Install (no registry account needed)
+## Install
 
-Nothing is on npm or the CocoaPods trunk yet. Everything installs from the public repository, [github.com/loyaltte/sdks](https://github.com/loyaltte/sdks), at a release tag.
-
-**1. The package.** npm cannot install a sub-folder of a git repository, so make a tarball from the tag once, then install that (a real copy, no symlink: Metro and autolinking like it):
+**1. The package**, from npm ([@loyaltte/sdk-react-native](https://www.npmjs.com/package/@loyaltte/sdk-react-native)):
 
 ```sh
-git clone --branch react-native-v0.2.1 --depth 1 https://github.com/loyaltte/sdks.git loyaltte-sdks
-(cd loyaltte-sdks/packages/sdk-react-native && npm pack --pack-destination ../../..)
-npm install ./loyaltte-sdk-react-native-0.2.1.tgz        # or: yarn add ./loyaltte-sdk-react-native-0.2.1.tgz
+npm install @loyaltte/sdk-react-native@0.2.1     # or: yarn add / pnpm add @loyaltte/sdk-react-native@0.2.1
 ```
 
-With pnpm: `pnpm add "github:loyaltte/sdks#path:/packages/sdk-react-native"`.
-
-`package.json` then holds (npm writes the tarball path; pin it to a file you keep, or to a private registry later):
-
-```json
-"dependencies": { "@loyaltte/sdk-react-native": "file:./loyaltte-sdk-react-native-0.2.1.tgz" }
-```
+Releases are published by GitHub Actions from [github.com/loyaltte/sdks](https://github.com/loyaltte/sdks) (tag `react-native-vX.Y.Z`); from 0.2.2 on, each version carries npm provenance linking it to the commit that built it.
 
 **2. Android.** Nothing else: autolinking adds the module, and the module adds JitPack and `loyaltte-sdk`. To pin another tag, or to add the optional Firebase helper (`loyaltte-sdk-fcm`), set in `android/gradle.properties`:
 

@@ -11,7 +11,7 @@ show a customer's points, tier, member card and inbox inside your own app.
 | Android (Kotlin)                         | `packages/sdk-android`      | 0.1.3   | [README](packages/sdk-android/README.md)                   |
 | iOS (Swift)                              | `packages/sdk-ios`          | 1.1.2   | [README](packages/sdk-ios/README.md)                       |
 | Website (`loyaltte.js`)                  | `packages/sdk-web`          | 2.0.0   | [README](packages/sdk-web/README.md)                       |
-| React Native                             | `packages/sdk-react-native` | 0.1.0   | [README](packages/sdk-react-native/README.md)              |
+| React Native                             | `packages/sdk-react-native` | 0.2.1   | [README](packages/sdk-react-native/README.md)              |
 | Flutter                                  | `packages/sdk-flutter`      | 0.1.0   | [README](packages/sdk-flutter/README.md)                   |
 | API spec, contract tests and mock server | `packages/sdk-spec`         |         | [README](packages/sdk-spec/README.md)                      |
 | Developer portal (source)                | `packages/dev-portal`       |         | [developers.loyaltte.com](https://developers.loyaltte.com) |
@@ -27,6 +27,14 @@ dependencies { implementation("com.github.loyaltte.sdks:loyaltte-sdk:android-v0.
 
 **iOS** (Swift Package Manager): add `https://github.com/loyaltte/sdks.git` and the `LoyaltteSDK` product.
 CocoaPods: `pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.2'`.
+
+**React Native** (npm):
+
+```sh
+npm install @loyaltte/sdk-react-native
+```
+
+**Flutter**: a git dependency on this repository, `path: packages/sdk-flutter`, `ref: flutter-v0.1.0` (see its README).
 
 **Website**: copy the snippet from Settings › Website tracking in your Loyaltte account.
 
