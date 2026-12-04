@@ -1,4 +1,4 @@
-# @loyaltte/sdk-react-native 0.2.0
+# @loyaltte/sdk-react-native 0.2.1
 
 Loyaltte for React Native apps: app push registration, delivery/open receipts, events, the app inbox, the member's points and tier, consent and opt-out.
 
@@ -20,9 +20,9 @@ Nothing is on npm or the CocoaPods trunk yet. Everything installs from the publi
 **1. The package.** npm cannot install a sub-folder of a git repository, so make a tarball from the tag once, then install that (a real copy, no symlink: Metro and autolinking like it):
 
 ```sh
-git clone --branch react-native-v0.2.0 --depth 1 https://github.com/loyaltte/sdks.git loyaltte-sdks
+git clone --branch react-native-v0.2.1 --depth 1 https://github.com/loyaltte/sdks.git loyaltte-sdks
 (cd loyaltte-sdks/packages/sdk-react-native && npm pack --pack-destination ../../..)
-npm install ./loyaltte-sdk-react-native-0.2.0.tgz        # or: yarn add ./loyaltte-sdk-react-native-0.2.0.tgz
+npm install ./loyaltte-sdk-react-native-0.2.1.tgz        # or: yarn add ./loyaltte-sdk-react-native-0.2.1.tgz
 ```
 
 With pnpm: `pnpm add "github:loyaltte/sdks#path:/packages/sdk-react-native"`.
@@ -30,7 +30,7 @@ With pnpm: `pnpm add "github:loyaltte/sdks#path:/packages/sdk-react-native"`.
 `package.json` then holds (npm writes the tarball path; pin it to a file you keep, or to a private registry later):
 
 ```json
-"dependencies": { "@loyaltte/sdk-react-native": "file:./loyaltte-sdk-react-native-0.2.0.tgz" }
+"dependencies": { "@loyaltte/sdk-react-native": "file:./loyaltte-sdk-react-native-0.2.1.tgz" }
 ```
 
 **2. Android.** Nothing else: autolinking adds the module, and the module adds JitPack and `loyaltte-sdk`. To pin another tag, or to add the optional Firebase helper (`loyaltte-sdk-fcm`), set in `android/gradle.properties`:

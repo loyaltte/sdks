@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Spec } from "./NativeLoyaltte";
 import { LoyaltteError } from "./errors";
 import { NativeEngine } from "./nativeEngine";
+import { SDK_VERSION } from "./version";
 
 const KEY = "lak_test_publishable_key_0001";
 
@@ -173,7 +174,7 @@ describe("NativeEngine", () => {
       engine: "native",
       sdkVersion: "android/0.1.1",
       signedIn: true,
-      bridgeVersion: "0.2.0",
+      bridgeVersion: SDK_VERSION,
     });
   });
 

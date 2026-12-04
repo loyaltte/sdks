@@ -1,9 +1,8 @@
 {
   "name": "@loyaltte/sdk-react-native",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Loyaltte for React Native: a thin TurboModule bridge over the native Android and iOS SDKs (offline event queue, verified identify, push, inbox, member card, consent).",
   "license": "MIT",
-  "private": true,
   "homepage": "https://developers.loyaltte.com/get-started/react-native/",
   "repository": {
     "type": "git",
@@ -27,6 +26,7 @@
     "android",
     "!android/build",
     "!android/.gradle",
+    "!android/src/test",
     "ios",
     "plugin",
     "app.plugin.js",
@@ -60,5 +60,9 @@
       "expo": ">=52 (optional, config plugin)"
     },
     "note": "Not declared as peerDependencies on purpose: the monorepo's pnpm auto-installs peers and would pull react-native into the workspace lockfile. Add them when publishing to a registry."
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }
