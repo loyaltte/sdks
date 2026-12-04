@@ -9,9 +9,10 @@
 name: developer-portal
 
 on:
+  # Only main deploys. Release tags (android-v*, v*, web-v*, react-native-v*, flutter-v*) don't rebuild the portal:
+  # the commit they point at was already built and checked by its pull request and by main.
   push:
     branches: [main]
-    tags: ["android-v*", "v*", "web-v*", "react-native-v*", "flutter-v*"]
   # Every pull request runs the build: android, ios and site are required checks on main, so a pull request
   # (including the automatic sync's) can only merge once they pass.
   pull_request:
@@ -26,6 +27,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # On main, a merged pull request's tree was already built and checked by that pull request: its site archive is
+  # named site-<tree hash>. When one exists for this commit's exact tree, main skips every build job and deploys it
+  # (the portal stamps no commit or build time, so the same tree builds the same site). Otherwise main builds as usual.
+  reuse:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run_id: ${{ steps.find.outputs.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: find
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          run_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=site-${tree}&per_page=10" \
+            --jq '[.artifacts[] | select(.expired | not)][0].workflow_run.id // empty')"
+          echo "tree ${tree}: ${run_id:+reusing the site from run }${run_id:-no earlier build, building}"
+          echo "run_id=${run_id}" >> "$GITHUB_OUTPUT"
+
   # Each job below skips its own work when nothing it reads has changed: the inputs are hashed, and if a cache entry
   # for that hash exists (made by an earlier run on main or on this branch), the job reuses its output and finishes in
   # seconds. It still reports success, so the required checks (android, ios, site) are satisfied without rebuilding,
@@ -34,6 +57,8 @@ jobs:
 
   # Dokka: the Android reference, and the Kotlin samples compiled against the SDK
   android:
+    needs: reuse
+    if: ${{ !cancelled() && needs.reuse.outputs.run_id == '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,10 +71,10 @@ jobs:
         uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/setup-node@v4
-        with: { node-version: 24 }
-      - if: steps.cache.outputs.cache-hit != 'true'
         uses: pnpm/action-setup@v4
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
       - if: steps.cache.outputs.cache-hit != 'true'
         run: pnpm install --frozen-lockfile
       - name: Kotlin samples compile against the SDK
@@ -70,6 +95,8 @@ jobs:
 
   # DocC: the iOS reference (needs Xcode), and the Swift samples built for the iOS Simulator
   ios:
+    needs: reuse
+    if: ${{ !cancelled() && needs.reuse.outputs.run_id == '' }}
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -79,10 +106,10 @@ jobs:
           path: ref-ios.tgz
           key: ref-ios-${{ hashFiles('packages/sdk-ios/**', 'Package.swift', 'LoyaltteSDK.podspec', 'packages/dev-portal/samples/swift/**', 'packages/dev-portal/scripts/**', '.github/workflows/developer-portal.yml') }}
       - if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/setup-node@v4
-        with: { node-version: 24 }
-      - if: steps.cache.outputs.cache-hit != 'true'
         uses: pnpm/action-setup@v4
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
       - if: steps.cache.outputs.cache-hit != 'true'
         run: pnpm install --frozen-lockfile
       - name: Swift samples build against the SDK
@@ -107,6 +134,8 @@ jobs:
   # Not a required check: the Flutter plugin (analyze, tests) and its example app built for the iOS Simulator.
   # Skipped when neither the plugin nor the iOS core it builds against has changed since a passing run.
   flutter:
+    needs: reuse
+    if: ${{ !cancelled() && needs.reuse.outputs.run_id == '' }}
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -139,13 +168,14 @@ jobs:
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
   site:
-    needs: [android, ios]
+    needs: [reuse, android, ios]
+    if: ${{ !cancelled() && needs.reuse.outputs.run_id == '' && needs.android.result == 'success' && needs.ios.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24 }
       - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: actions/setup-go@v5
@@ -170,23 +200,34 @@ jobs:
         run: node packages/dev-portal/scripts/build-all.mjs --skip-samples --skip-refs
       # One archive: the iOS reference has file names with ":" that upload-artifact refuses.
       - name: Pack the site
-        run: tar -czf site.tgz -C packages/dev-portal/dist .
+        id: pack
+        run: |
+          tar -czf site.tgz -C packages/dev-portal/dist .
+          echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+      # Named after the tree it was built from, so main can deploy this very archive after the merge (see reuse).
       - uses: actions/upload-artifact@v4
-        with: { name: site, path: site.tgz, retention-days: 3 }
+        with: { name: "site-${{ steps.pack.outputs.tree }}", path: site.tgz, retention-days: 7 }
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: site
+    needs: [reuse, site]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (needs.reuse.outputs.run_id != '' || needs.site.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read # to fetch the site archive from the pull request's run when main reuses it
       id-token: write
     environment:
       name: developers.loyaltte.com
       url: https://developers.loyaltte.com
     steps:
+      # The site-<tree> archive of the run that built this tree: the pull request's (reuse) or this run's.
       - uses: actions/download-artifact@v4
-        with: { name: site, path: site-archive }
+        with:
+          pattern: site-*
+          merge-multiple: true
+          path: site-archive
+          run-id: ${{ needs.reuse.outputs.run_id || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Unpack the site
         run: mkdir -p site && tar -xzf site-archive/site.tgz -C site
       - uses: aws-actions/configure-aws-credentials@v4
