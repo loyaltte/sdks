@@ -1,4 +1,4 @@
 # region pods
 # ios/Podfile, inside target 'Runner' (only if you turned Swift Package Manager off)
-pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.0'
+pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.1'
 # endregion

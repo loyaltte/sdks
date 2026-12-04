@@ -435,14 +435,15 @@ internal class LoyaltteCore(
     suspend fun optOut() {
         kv.put("opted_out", "1")
         withContext(queueDispatcher) { queue.clear() }
+        outbox.locked { receipts.clear(); save() } // receipts waiting from before the opt-out must not go out either
         pause(PausedReason.OPTED_OUT)
         setPushEnabled(false)
     }
 
     suspend fun optIn() {
-        kv.put("opted_out", null)
+        outbox.locked { kv.put("opted_out", null); pushConsent = true; save() }
         resume(PausedReason.OPTED_OUT)
-        setPushEnabled(true)
+        syncState()
     }
 
     fun isOptedOut() = optedOut
@@ -478,7 +479,12 @@ internal class LoyaltteCore(
                 Next.DONE -> {
                     r.json().optString("device_secret").takeIf { it.isNotEmpty() }?.let { secrets.put("device_secret", it) }
                     kv.put("registered_fp", fp)
-                    if (fingerprint() == fp) { outbox.deviceDirty = false; outbox.save() }
+                    if (fingerprint() == fp) outbox.deviceDirty = false
+                    // A registration the server made (or made afresh) comes up opted in. While the customer is opted
+                    // out, queue "no pushes" in the same write as the registration result (so a crash right after
+                    // cannot lose it); step 3 below sends it in this same pass and it is retried until confirmed.
+                    // (under the outbox lock, like optIn: an opt-in in between must not be overwritten)
+                    outbox.locked { if (optedOut) pushConsent = false; save() }
                 }
                 else -> return false
             }
@@ -493,15 +499,18 @@ internal class LoyaltteCore(
             }
         }
         // 3. push consent: only the latest wish matters
-        outbox.pushConsent?.let { wish ->
+        // While opted out the wish is always "no pushes": nothing may switch them on behind the opt-out.
+        outbox.pushConsent?.let { queued ->
+            val wish = if (optedOut) false else queued
             val r = call("POST", "consent", JSONObject().put("install_id", installId).put("push", wish), withSecret = true)
             when (settle(r, "consent")) {
                 Next.STOP -> return false
-                else -> if (outbox.pushConsent == wish) { outbox.pushConsent = null; outbox.save() }
+                else -> if (outbox.pushConsent == wish || (wish == false && optedOut)) { outbox.pushConsent = null; outbox.save() }
             }
         }
-        // 4. receipts, oldest first
-        while (true) {
+        // 4. receipts, oldest first (none while opted out: nothing about this install leaves the phone)
+        if (optedOut) outbox.locked { if (receipts.isNotEmpty()) { receipts.clear(); save() } }
+        while (!optedOut) {
             val next = outbox.locked { receipts.firstOrNull() } ?: break
             val body = JSONObject().put("install_id", installId).put("message_id", next.messageId).put("kind", next.kind)
             next.action?.let { body.put("action", it) }
@@ -559,7 +568,7 @@ internal class LoyaltteCore(
 
     fun receipt(kind: String, n: LoyaltteNotification, action: String?) {
         if (optedOut) return
-        outbox.addReceipt(Outbox.Receipt(n.messageId, kind, action))
+        outbox.locked { if (!optedOut) addReceipt(Outbox.Receipt(n.messageId, kind, action)) } // re-checked under the lock
         launchBg { syncState() }
     }
 

@@ -9,6 +9,11 @@ description: "What changed in each Loyaltte SDK release, per SDK, newest first."
 
 Artifacts `com.github.loyaltte.sdks:loyaltte-sdk` and `loyaltte-sdk-fcm`. Tags `android-vX.Y.Z`.
 
+### 0.1.2 (4 Dec 2026)
+
+- **Fix:** an opt-out now survives the server losing the install. Whenever the SDK registers again while the customer is opted out (a new push token, a repeated registration, a fresh install record), it tells the server "no pushes" straight afterwards and retries until the server confirms, across restarts and offline spells. Before, such an install could come back opted in.
+- **Fix:** delivered, opened and dismissed receipts that were still waiting when the customer opted out are discarded, not sent later. Turning pushes on (`setPushEnabled(true)`) while opted out no longer overrides the opt-out.
+
 ### 0.1.1 (4 Dec 2026)
 
 - `loyaltte-sdk-fcm` requires minSdk 24 (`firebase-messaging` 26 needs it). The core `loyaltte-sdk` stays at minSdk 23.
@@ -20,6 +25,12 @@ Artifacts `com.github.loyaltte.sdks:loyaltte-sdk` and `loyaltte-sdk-fcm`. Tags `
 ## iOS
 
 Swift package and CocoaPod `LoyaltteSDK`. Tags `vX.Y.Z`.
+
+### 1.1.1 (4 Dec 2026)
+
+- **Fix:** an opt-out now survives the server losing the install. After every registration made while the customer is opted out (a new push token, a repeated registration, a fresh install record) the SDK sends the opt-out again, kept until the server confirms it, across restarts and offline spells.
+- **Fix:** the Notification Service Extension sends no `delivered` receipt after opt-out. It reads the opt-out from the SDK's state in the App Group, so the **App Group** must be set on the app and the extension (see the [Notification Service Extension setup](/get-started/ios/#notification-service-extension)). If the extension cannot read that state, it sends no receipt; the notification is always shown.
+- Receipts still waiting when the customer opts out are discarded. Turning pushes on (`setPushConsent(true)`) while opted out no longer overrides the opt-out.
 
 ### 1.1.0 (4 Dec 2026)
 

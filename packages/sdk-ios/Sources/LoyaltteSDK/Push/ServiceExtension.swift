@@ -5,7 +5,8 @@ import UserNotifications
 /// Settings for the Notification Service Extension. Both groups must match what the app passed to
 /// `Loyaltte.configure` in `LoyaltteOptions`.
 public struct LoyaltteExtensionConfiguration: Sendable {
-    /// The App Group the app keeps the SDK's state in. Without it the extension cannot send receipts.
+    /// The App Group the app keeps the SDK's state in. Without it the extension cannot send receipts (it also cannot
+    /// learn about an opt-out, so it sends none). The state it reads includes the customer's opt-out.
     public var appGroup: String?
     public var keychainAccessGroup: String?
     /// Send the `delivered` receipt from the extension (it runs even when the app is closed). Default true.
@@ -73,17 +74,12 @@ enum LoyaltteExtensionWork {
         await receipt
     }
 
-    /// The delivered receipt, straight from the extension: one try, short timeout, nothing persisted.
+    /// The delivered receipt, straight from the extension: one try, short timeout, nothing persisted. It is skipped (see
+    /// `ExtensionReceipt`) when the customer opted out in the app or the shared state cannot be read.
     static func sendDelivered(_ n: LoyaltteNotification, _ c: LoyaltteExtensionConfiguration) async {
         let files = FileStore(directory: FileStore.defaultDirectory(appGroup: c.appGroup), log: SDKLogger(level: .off))
-        guard let state = files.readState(), let key = state.publishableKey, let base = state.baseURL.flatMap(URL.init(string:)), base.scheme?.lowercased() == "https" || base.host == "127.0.0.1" || base.host == "localhost",
-            n.messageId.range(of: "^[A-Za-z0-9-]{6,64}$", options: .regularExpression) != nil
-        else { return }
-        let secret = KeychainSecretStore(accessGroup: c.keychainAccessGroup).get(SecretAccount.deviceSecret(state.installId))
-        let builder = RequestBuilder(baseURL: base, publishableKey: key, sdkIdentifier: LoyaltteVersion.identifier)
-        let request = builder.make(
-            .sendReceipt, body: ["install_id": state.installId, "message_id": n.messageId, "kind": ReceiptKind.delivered.rawValue],
-            deviceSecret: secret)
+        let secrets = KeychainSecretStore(accessGroup: c.keychainAccessGroup)
+        guard let request = ExtensionReceipt.request(for: n, files: files, secrets: secrets) else { return }
         _ = await URLSessionTransport(timeout: 10).send(request)
     }
 

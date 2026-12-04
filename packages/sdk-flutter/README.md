@@ -55,7 +55,7 @@ and use `minSdk = 24` in `android/app/build.gradle.kts` (Flutter's default).
 inside `target 'Runner'`:
 
 ```ruby
-pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.0'
+pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.1'
 ```
 
 ## 2. Start it

@@ -67,6 +67,8 @@ Pass the same groups in the app:
 
 For a Loyaltte push the extension downloads the picture (https only, up to 10 MB), turns the buttons into real buttons and sends the delivered receipt (it reads the install secret from the shared Keychain). Other pushes pass through untouched. Without the groups the extension still shows pictures and buttons; the delivered receipt then comes from the app.
 
+**The App Group also carries the customer's opt-out.** The extension runs in its own process, so it learns that the customer opted out (`Loyaltte.optOut()`) from the SDK's state file in the App Group the app writes to. It sends the delivered receipt only when it can read that state and it says the customer has not opted out. If the App Group is missing, mismatched, or the file cannot be read, the extension sends no receipt. The notification itself is always shown. So the App Group is required for the receipt, not optional polish: set it on both targets, and pass the same name in `LoyaltteOptions.appGroup`.
+
 ## Member card and inbox
 
 <Sample file="swift/Sources/MemberAndInbox.swift" region="member" title="MemberAndInbox.swift" />

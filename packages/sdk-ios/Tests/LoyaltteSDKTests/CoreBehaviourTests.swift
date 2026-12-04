@@ -425,6 +425,101 @@ final class CoreBehaviourTests: XCTestCase {
         XCTAssertEqual(d.queueLength, 0)
     }
 
+    /// The server makes a new device record (a new token, a lost install, a repeated registration) opted IN: the core
+    /// must say "opted out" again right after, by itself.
+    func testOptOutIsReassertedAfterEveryReRegistration() async throws {
+        let t = ScriptedTransport()
+        let h = Harness(transport: t)
+        await h.core.start()
+        await h.core.optOut()
+        XCTAssertEqual(t.requests("opt-out").count, 1)
+        // a new push token while opted out
+        await h.core.setPushToken(hex: String(repeating: "ab", count: 32), permission: .granted)
+        await h.settle()
+        XCTAssertEqual(t.requests("opt-out").count, 2, "the new registration is followed by the opt-out")
+        XCTAssertEqual(t.requests("opt-out").last?.body["opted_out"] as? Bool, true)
+        let order = t.requests.map(\.op).filter { $0 == "devices" || $0 == "opt-out" }
+        XCTAssertEqual(Array(order.suffix(2)), ["devices", "opt-out"])
+        // and again for yet another token
+        await h.core.setPushToken(hex: String(repeating: "cd", count: 32), permission: .granted)
+        await h.settle()
+        XCTAssertEqual(t.requests("opt-out").count, 3)
+    }
+
+    func testOptOutIsReassertedWhenTheServerLosesTheInstall() async throws {
+        let t = ScriptedTransport()
+        let h = Harness(transport: t)
+        await h.core.start()
+        await h.core.optOut()
+        // the server forgets the install: the next call about it answers 404
+        let lost = Box(true)
+        t.override = { op, _, _ in op == "consent" && lost.value ? ScriptedTransport.problem(404, "NOT_FOUND") : nil }
+        await h.core.setPushConsent(false)
+        lost.value = false
+        await h.core.flush()
+        await h.settle()
+        let order = t.requests.map(\.op).filter { $0 == "devices" || $0 == "opt-out" || $0 == "consent" }
+        XCTAssertEqual(order.last, "opt-out", "after registering again the opt-out follows")
+        XCTAssertGreaterThanOrEqual(t.requests("devices").count, 2)
+    }
+
+    func testUnconfirmedOptOutIsRetriedAfterARestart() async throws {
+        let t = ScriptedTransport()
+        let h = Harness(transport: t)
+        await h.core.start()
+        h.network.set(online: false)
+        await h.core.optOut()
+        XCTAssertTrue(t.requests("opt-out").isEmpty)
+        await h.core.shutdown()
+        h.network.set(online: true)
+        await h.restart()
+        _ = await waitFor { !t.requests("opt-out").isEmpty }
+        XCTAssertEqual(t.requests("opt-out").last?.body["opted_out"] as? Bool, true)
+    }
+
+    func testOptOutThatFailedMidRegistrationIsRetriedAfterARestart() async throws {
+        let t = ScriptedTransport()
+        let h = Harness(transport: t)
+        await h.core.start()
+        await h.core.optOut()
+        // the registration goes through, the opt-out after it does not (offline spell / crash)
+        t.override = { op, _, _ in op == "opt-out" ? .failure("offline") : nil }
+        let task = Task { await h.core.setPushToken(hex: String(repeating: "ab", count: 32), permission: .granted) }
+        _ = await waitFor { h.clock.sleeperCount == 1 }
+        h.clock.advance(seconds: 61)  // the one retry also fails
+        await task.value
+        t.override = nil
+        await h.core.shutdown()
+        let before = t.requests("opt-out").count
+        await h.restart()
+        _ = await waitFor { t.requests("opt-out").count > before }
+        XCTAssertGreaterThan(t.requests("opt-out").count, before)
+        XCTAssertEqual(t.requests("opt-out").last?.body["opted_out"] as? Bool, true)
+    }
+
+    func testPushConsentOnNeverOverridesAnOptOut() async throws {
+        let t = ScriptedTransport()
+        let h = Harness(transport: t)
+        await h.core.start()
+        await h.core.optOut()
+        await h.core.setPushConsent(true)
+        await h.settle()
+        XCTAssertTrue(t.requests("consent").allSatisfy { $0.body["push"] as? Bool != true }, "no push:true while opted out")
+    }
+
+    func testReceiptsQueuedBeforeOptOutAreNotSent() async throws {
+        let t = ScriptedTransport()
+        let h = Harness(transport: t)
+        await h.core.start()
+        h.network.set(online: false)
+        await h.core.recordReceipt(kind: "delivered", messageId: "msg-123456", action: nil)
+        await h.core.optOut()
+        h.network.set(online: true)
+        await h.core.flush()
+        await h.settle()
+        XCTAssertTrue(t.requests("receipts").isEmpty)
+    }
+
     func testChannelConsentNeedsASession() async throws {
         let t = ScriptedTransport()
         t.override = { op, _, _ in op == "consent" ? ScriptedTransport.json(200, ["channels": [["channel": "sms", "subscribed": true, "status": "opted_in"]]]) : nil }

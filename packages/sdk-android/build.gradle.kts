@@ -26,8 +26,8 @@ dokka {
 }
 
 // One version for every artifact; the SDK reports it as X-Loyaltte-SDK: android/<version>.
-// Release: tag the repo (e.g. android-v0.1.1) and pass -PVERSION_NAME=0.1.1 (JitPack does it from the tag).
+// Release: tag the repo (e.g. android-v0.1.2) and pass -PVERSION_NAME=0.1.2 (JitPack does it from the tag).
 allprojects {
     group = "com.loyaltte"
-    version = (findProperty("VERSION_NAME") as String?) ?: "0.1.1"
+    version = (findProperty("VERSION_NAME") as String?) ?: "0.1.2"
 }

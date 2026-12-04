@@ -64,6 +64,8 @@ A Notification Service Extension is a small extra target in your app that iOS ru
 
 Without the groups the extension still shows pictures and buttons, and the delivered receipt then comes from the app instead.
 
+**The App Group also carries the customer's opt-out.** The extension runs in its own process, so it learns that the customer opted out (`Loyaltte.optOut()`) from the SDK's state file in the App Group the app writes to. It sends the delivered receipt only when it can read that state and it says the customer has not opted out. If the App Group is missing, mismatched, or the file cannot be read, the extension sends no receipt. The notification itself is always shown. So the App Group is required for the receipt, not optional polish: set it on both targets, and pass the same name in `LoyaltteOptions.appGroup`.
+
 ## Huawei (HMS)
 
 The core Android SDK has no push dependency, so any provider plugs in through the same call. Huawei tokens go in with `PushProvider.HMS`:

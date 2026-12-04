@@ -513,6 +513,10 @@ actor LoyaltteCore {
                 state.registered = true
                 state.lastRegistration = p
                 if state.pendingRegistration?.revision == p.revision { state.pendingRegistration = nil }
+                // A registration the server made (or made afresh) comes up opted in. While the customer is opted out,
+                // queue "opted out" in the same write as the registration result, so a crash or an offline spell
+                // right after it cannot lose it: it is sent below, in this same pass, and retried until confirmed.
+                if state.trackingOptedOut { state.pendingOptOut = true }
                 persistState()
             } else if verdict == .dropped {
                 if state.pendingRegistration?.revision == p.revision { state.pendingRegistration = nil }
@@ -531,6 +535,11 @@ actor LoyaltteCore {
         }
 
         // 3. push consent, then opt-out
+        if state.trackingOptedOut, state.pendingPushConsent == true {
+            // "Pushes on" must never override an opt-out: the opt-out call below is the one that goes out.
+            state.pendingPushConsent = nil
+            persistState()
+        }
         if let allow = state.pendingPushConsent {
             let result = await call(.setConsent, ["install_id": state.installId, "push": allow], attempts: attempts, expired: expired)
             let verdict = classify(result, op: .setConsent, session: false)
@@ -554,8 +563,9 @@ actor LoyaltteCore {
             if verdict == .retryLater { return }
         }
 
-        // 5. receipts, oldest first
-        while let r = state.receipts.first, !(expired?() ?? false) {
+        // 5. receipts, oldest first (none while opted out: nothing about this install leaves the phone)
+        if state.trackingOptedOut, !state.receipts.isEmpty { state.receipts.removeAll(); persistState() }
+        while let r = state.receipts.first, !(expired?() ?? false), !state.trackingOptedOut {
             var body: [String: Any] = ["install_id": state.installId, "message_id": r.messageId, "kind": r.kind]
             if let a = r.action { body["action"] = a }
             let result = await call(.sendReceipt, body, attempts: attempts, expired: expired)
