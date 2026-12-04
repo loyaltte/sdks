@@ -48,7 +48,7 @@ public enum Loyaltte {
     }
 
     /// The version of this SDK, as sent on every call in `X-Loyaltte-SDK: ios/<version>`.
-    public static var sdkVersion: String { LoyalttteVersion.current }
+    public static var sdkVersion: String { LoyaltteVersion.current }
 
     /// Told about failures, pauses, an ended session and an unsupported SDK version. Held weakly, so keep your own
     /// reference to it. Every method is called on the main queue. Set it before or after `configure`.
@@ -126,7 +126,7 @@ public enum Loyaltte {
         let osVersion = "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"
         #endif
         let settings = CoreSettings(
-            publishableKey: publishableKey, baseURL: url, sdkIdentifier: LoyalttteVersion.identifier,
+            publishableKey: publishableKey, baseURL: url, sdkIdentifier: LoyaltteVersion.identifier,
             appVersion: options.appVersion ?? (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String),
             osVersion: osVersion, locale: Locale.current.identifier)
         let deps = CoreDependencies(

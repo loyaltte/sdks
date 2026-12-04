@@ -41,6 +41,16 @@ Swift package and CocoaPod `LoyaltteSDK`. Tags `vX.Y.Z`.
 
 `@loyaltte/sdk-react-native`. Tags `react-native-vX.Y.Z`.
 
+### 0.2.0 (5 Dec 2026)
+
+- **A thin bridge over the native cores.** A TurboModule (New Architecture, React Native 0.79+) over the Android core (`android-v0.1.1`) and the iOS core (`v1.0.0`): the offline queue, batching, retries, consent and push handling are the cores' own. Installs from git, no registry account; an Expo config plugin is included.
+- New: `getInstallId()`, `consent()`, `setChannelConsent()`, `setPushEnabled()`, `getStatus()`, `refreshConfig()`, `refreshPushPermission()`, `markRead()`, `deleteInboxMessages()`, `handleNotificationDismissed()`, `addListener()`, and typed `LoyaltteError.code` values shared with Android and iOS.
+- **Changed: sign-in is install-bound.** The signature now covers `<customerId>:<timestamp>:<installId>` (get the id with `getInstallId()`), like Android, iOS and the web. The plain form is no longer produced by the default engine.
+- Changed: `optOut()` also stops events being collected and sent, and survives restarts. `init` refuses a non-`lak_` key and, outside a development build, a plain-http endpoint.
+- Deprecated, kept for at least one major version: `init({ storage, fetch, platform, osVersion, locale, batchSize, flushIntervalMs })` only affect the `"js"` engine (`init({ engine: "js" })` keeps the 0.1 behaviour); `InboxMessage.source` and `MemberCard.memberCard` stay filled in but prefer `memberCode` and `qrPayload`.
+- iOS registers APNs tokens (`provider: "apns"`, the default); `"fcm"` is refused there. Android takes `"fcm"` and `"hms"`.
+- Fixed in the iOS core: the typo `LoyalttteVersion` is now `LoyaltteVersion` (the old name stays as a deprecated alias).
+
 ### 0.1.0 (4 Dec 2026)
 
 - First release: push registration, receipts, events, the inbox, the member card and opt-out. Sends `X-Loyaltte-SDK: react-native/<version>`.

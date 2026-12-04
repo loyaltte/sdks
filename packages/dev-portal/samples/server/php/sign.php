@@ -2,7 +2,7 @@
 // region sign
 /**
  * Hex HMAC-SHA256, keyed with your identify secret, of "<customerId>:<timestamp>:<installId>".
- * Pass $installId = null for the older plain form "<customerId>:<timestamp>" (React Native 0.1 sends no install binding).
+ * Pass $installId = null for the older plain form "<customerId>:<timestamp>".
  */
 function signLoyaltteIdentity(string $identifySecret, string $customerId, ?string $installId, ?int $timestamp = null): array
 {

@@ -85,7 +85,7 @@ The third row is UTF-8: the signed text is the bytes of `Åsa/ü 日本`, not a 
 
 ## The older plain form
 
-The first SDKs, and the React Native SDK 0.1, sign without the install id: the text is `<customerId>:<timestamp>` and the call has no `bind`. It still works, with the same 15-minute window, but a plain signature can be replayed by whoever holds it for that long, so use the install-bound form wherever the SDK supports it (Android, iOS and the web do). Every example above takes the install id as `null`/empty for the plain form.
+The first SDKs, and the React Native SDK 0.1 (before it became a bridge over the native cores), sign without the install id: the text is `<customerId>:<timestamp>` and the call has no `bind`. It still works, with the same 15-minute window, but a plain signature can be replayed by whoever holds it for that long, so use the install-bound form wherever the SDK supports it (Android, iOS, React Native 0.2 and Flutter, and the web do). Every example above takes the install id as `null`/empty for the plain form.
 
 ## When it goes wrong
 

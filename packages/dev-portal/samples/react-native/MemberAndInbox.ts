@@ -18,7 +18,7 @@ export async function showInbox() {
 
 // region opt-out
 export async function privacy() {
-  await Loyaltte.optOut(); // this install stops getting pushes
+  await Loyaltte.optOut(); // pushes stop AND this install stops collecting and sending events
   await Loyaltte.optIn();
 }
 // endregion

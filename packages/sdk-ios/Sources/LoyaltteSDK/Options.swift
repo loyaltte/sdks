@@ -1,10 +1,14 @@
 import Foundation
 
 /// The version of this SDK, sent on every call as `X-Loyaltte-SDK: ios/<version>`.
-public enum LoyalttteVersion {
+public enum LoyaltteVersion {
     public static let current = "1.0.0"
     static let identifier = "ios/\(current)"
 }
+
+/// The old, misspelled name of ``LoyaltteVersion`` (three t's). Kept so existing code still compiles; it will be removed in 2.0.
+@available(*, deprecated, renamed: "LoyaltteVersion")
+public typealias LoyalttteVersion = LoyaltteVersion
 
 public enum LoyaltteLogLevel: Int, Sendable {
     case off = 0, error = 1, debug = 2

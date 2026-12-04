@@ -7,6 +7,11 @@ import { signCustomerIn, signCustomerOut } from "../../samples/react-native/Sign
 import { onProductViewed, startLoyaltte } from "../../samples/react-native/Start.ts";
 import { signLoyaltteIdentity } from "../../samples/server/node/sign.mjs";
 
+// Node has no native module: a development build falls back to the frozen JavaScript engine, which speaks the same protocol.
+// (The native engine is covered by the bridge's own tests and the example app; this proves the samples against the contract.)
+(globalThis as { __DEV__?: boolean }).__DEV__ = true;
+console.warn = () => undefined;
+
 const base = process.argv[2]!;
 const { MOCK_KEY, IDENTIFY_SECRET, CUSTOMER } = process.env as Record<string, string>;
 const realFetch = globalThis.fetch;
@@ -23,22 +28,26 @@ const fail = (m: string) => {
 };
 const check = (c: unknown, m: string) => c || fail(`FAILED: ${m}`);
 
+// inside React Native the platform comes from Platform.OS; here there is none
+const init = Loyaltte.init.bind(Loyaltte);
+Loyaltte.init = (config) => init({ platform: "android", ...config });
+
 startLoyaltte();
 onProductViewed();
 await Loyaltte.flush();
 await onToken("fcm-token-for-the-mock-0001");
 
-// plain signature, because React Native 0.1 sends no install binding: the server sample makes it too
-const ok = await signCustomerIn(async () => signLoyaltteIdentity(IDENTIFY_SECRET, CUSTOMER, null));
+// the signature covers the install, like every other platform: the server sample makes it
+const ok = await signCustomerIn(async (installId) => signLoyaltteIdentity(IDENTIFY_SECRET, CUSTOMER, installId));
 check(ok, "signCustomerIn signs the member in");
 // a stranger is not a member
-const stranger = signLoyaltteIdentity(IDENTIFY_SECRET, "0000000000", null);
+const stranger = signLoyaltteIdentity(IDENTIFY_SECRET, "0000000000", await Loyaltte.getInstallId());
 check((await Loyaltte.identify(stranger)).status === "not_member", "an unknown customer is not_member");
 check(
-  (await signCustomerIn(async () => ({ ...signLoyaltteIdentity(IDENTIFY_SECRET, CUSTOMER, null), signature: "0".repeat(64) }))) === false,
+  (await signCustomerIn(async (id) => ({ ...signLoyaltteIdentity(IDENTIFY_SECRET, CUSTOMER, id), signature: "0".repeat(64) }))) === false,
   "a wrong signature is refused",
 );
-await signCustomerIn(async () => signLoyaltteIdentity(IDENTIFY_SECRET, CUSTOMER, null));
+await signCustomerIn(async (id) => signLoyaltteIdentity(IDENTIFY_SECRET, CUSTOMER, id));
 await showMemberCard();
 await showInbox();
 const push = { lyt_mid: "mockmsg000001", lyt_link: "https://example.com/x" };

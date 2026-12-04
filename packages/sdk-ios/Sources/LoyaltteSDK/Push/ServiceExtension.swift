@@ -80,7 +80,7 @@ enum LoyaltteExtensionWork {
             n.messageId.range(of: "^[A-Za-z0-9-]{6,64}$", options: .regularExpression) != nil
         else { return }
         let secret = KeychainSecretStore(accessGroup: c.keychainAccessGroup).get(SecretAccount.deviceSecret(state.installId))
-        let builder = RequestBuilder(baseURL: base, publishableKey: key, sdkIdentifier: LoyalttteVersion.identifier)
+        let builder = RequestBuilder(baseURL: base, publishableKey: key, sdkIdentifier: LoyaltteVersion.identifier)
         let request = builder.make(
             .sendReceipt, body: ["install_id": state.installId, "message_id": n.messageId, "kind": ReceiptKind.delivered.rawValue],
             deviceSecret: secret)

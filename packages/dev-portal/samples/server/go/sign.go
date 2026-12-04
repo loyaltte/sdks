@@ -18,7 +18,7 @@ type Signed struct {
 
 // SignLoyaltteIdentity is the hex HMAC-SHA256, keyed with your identify secret, of "<customerID>:<timestamp>:<installID>".
 // Pass timestamp 0 to use the current time. An empty installID gives the older plain form "<customerID>:<timestamp>"
-// (React Native 0.1 sends no install binding).
+//.
 func SignLoyaltteIdentity(identifySecret, customerID, installID string, timestamp int64) Signed {
 	if timestamp == 0 {
 		timestamp = time.Now().Unix()

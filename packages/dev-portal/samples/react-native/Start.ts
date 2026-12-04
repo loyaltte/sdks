@@ -1,12 +1,13 @@
 import { Loyaltte } from "../../../sdk-react-native/src/index.ts";
 
+declare const __DEV__: boolean | undefined; // React Native defines it
+
 // region init
 export function startLoyaltte() {
   Loyaltte.init({
     appKey: "lak_…", // Settings › App push › Make an SDK key. Safe to ship.
     endpoint: "https://api.loyaltte.com", // without /api/v1
-    platform: "android", // or "ios"; defaults to react-native's Platform.OS
-    // storage: AsyncStorage, // so the install id survives restarts
+    debug: __DEV__, // logs what the native core does; never keys, sessions or event properties
   });
 }
 // endregion

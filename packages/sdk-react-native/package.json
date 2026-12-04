@@ -1,26 +1,64 @@
 {
   "name": "@loyaltte/sdk-react-native",
-  "version": "0.1.0",
-  "description": "Loyaltte for React Native: app push registration, receipts, events, the app inbox and the member card.",
+  "version": "0.2.0",
+  "description": "Loyaltte for React Native: a thin TurboModule bridge over the native Android and iOS SDKs (offline event queue, verified identify, push, inbox, member card, consent).",
   "license": "MIT",
   "private": true,
+  "homepage": "https://developers.loyaltte.com/get-started/react-native/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/loyaltte/sdks.git",
+    "directory": "packages/sdk-react-native"
+  },
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
+  "react-native": "./src/index.ts",
+  "source": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./app.plugin.js": "./app.plugin.js",
+    "./package.json": "./package.json"
   },
   "files": [
     "src",
-    "README.md"
+    "!src/**/*.test.ts",
+    "types",
+    "android",
+    "!android/build",
+    "!android/.gradle",
+    "ios",
+    "plugin",
+    "app.plugin.js",
+    "LoyaltteReactNative.podspec",
+    "CHANGELOG.md",
+    "README.md",
+    "!ios/Tests",
+    "!ios/Package.swift",
+    "!plugin/**/*.test.ts"
   ],
   "scripts": {
     "type-check": "tsc --noEmit",
     "test": "vitest run"
   },
+  "codegenConfig": {
+    "name": "LoyaltteSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "com.loyaltte.reactnative"
+    }
+  },
   "devDependencies": {
     "@loyaltte/typescript-config": "workspace:*",
     "typescript": "^5.7.3",
     "vitest": "^4.1.10"
+  },
+  "loyaltte": {
+    "requires": {
+      "react-native": ">=0.79.0 (New Architecture)",
+      "expo": ">=52 (optional, config plugin)"
+    },
+    "note": "Not declared as peerDependencies on purpose: the monorepo's pnpm auto-installs peers and would pull react-native into the workspace lockfile. Add them when publishing to a registry."
   }
 }

@@ -135,7 +135,7 @@ async function checkTs(mock, base) {
   await fetch(`${base}/__mock/reset`, { method: "POST" });
   // async: the mock server lives in this process, so a blocking spawn would deadlock it
   const child = await new Promise((resolve) => {
-    const p = spawn(process.execPath, ["--experimental-transform-types", "--no-warnings", join(PORTAL, "scripts", "lib", "run-rn.mts"), base], {
+    const p = spawn(process.execPath, ["--experimental-transform-types", "--no-warnings", "--import", join(PORTAL, "scripts", "lib", "register-ts-resolve.mjs"), join(PORTAL, "scripts", "lib", "run-rn.mts"), base], {
       env: { ...process.env, MOCK_KEY, IDENTIFY_SECRET: FIXTURES.identifySecret, CUSTOMER: FIXTURES.customerPhone },
     });
     let out = "";
@@ -276,6 +276,7 @@ function checkCurl() {
   record("curl", files.length > 0, `${files.length} curl samples name real operations of the spec, send valid JSON with the required fields and headers`);
 }
 
+const read_pkg = (rel) => readFileSync(join(PACKAGES, rel), "utf8");
 // ------------------------------------------------------------------------------------------------ install
 async function checkInstall() {
   const { versions, tags } = await import(pathToFileURL(join(PORTAL, "scripts", "versions.mjs")).href);
@@ -288,6 +289,15 @@ async function checkInstall() {
   record("install", spm.includes(`from: "${versions.ios}"`) && spm.includes('package: "sdks"'), "SwiftPM line uses the released version and the package identity \"sdks\"");
   const rn = read("install", "rn-install.sh");
   record("install", rn.includes(`--branch ${tags["react-native"]}`), `React Native install uses ${tags["react-native"]}`);
+  record("install", rn.includes(`loyaltte-sdk-react-native-${versions["react-native"]}.tgz`), `React Native install packs and installs ${versions["react-native"]}`);
+  const rpod = read("install", "rn-Podfile");
+  record("install", rpod.includes(`:tag => '${tags.ios}'`), `React Native CocoaPods line uses ${tags.ios}`);
+  const { NATIVE } = await import(pathToFileURL(join(PACKAGES, "sdk-react-native", "plugin", "transform.js")).href);
+  const gradleDefault = read_pkg("sdk-react-native/android/build.gradle").includes(`?: "${tags.android}"`);
+  record("install", gradleDefault, "the React Native Android module defaults to the released Android tag");
+  record("install", NATIVE.androidTag === tags.android && NATIVE.iosTag === tags.ios, "the React Native plugin and module pin the released Android and iOS tags");
+  const rgr = read("install", "rn-gradle.properties");
+  record("install", rgr.includes(`Loyaltte_sdkVersion=${tags.android}`), `React Native Gradle property uses ${tags.android}`);
   const fpub = read("install", "flutter-pubspec.yaml");
   record("install", fpub.includes(`ref: ${tags.flutter}`) && fpub.includes("path: packages/sdk-flutter"), `Flutter install uses ${tags.flutter}`);
   const fpod = read("install", "flutter-Podfile");

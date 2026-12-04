@@ -620,6 +620,8 @@ actor LoyaltteCore {
 
     /// Records a receipt (kept until the server has it: up to 200, oldest dropped) and tries to send it now.
     func recordReceipt(kind: String, messageId: String, action: String?) async {
+        // opted out: nothing about this install leaves the phone (Android refuses receipts the same way)
+        guard !state.trackingOptedOut else { return }
         guard messageId.range(of: "^[A-Za-z0-9-]{6,64}$", options: .regularExpression) != nil else {
             deps.log.error("receipt ignored: unusable message id")
             return
@@ -646,6 +648,7 @@ actor LoyaltteCore {
         state.trackingOptedOut = true
         state.pendingOptOut = true
         queue.removeAll()
+        state.receipts.removeAll()
         _ = buffer.drain()
         persistQueue()
         persistState()
