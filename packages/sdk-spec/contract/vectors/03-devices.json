@@ -276,6 +276,99 @@
       "expect": {
         "status": 400
       }
+    },
+    {
+      "name": "an install registered while opted out is stored opted out and not reachable",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_oo",
+          "platform": "android",
+          "token": "fcm-token-{{run}}-oo-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "push_permission": "granted",
+          "opted_out": true,
+          "request_device_secret": true
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "created": true,
+          "opted_out": true,
+          "reachable": false,
+          "device_secret": {
+            "$regex": "^lds_"
+          }
+        }
+      },
+      "save": {
+        "oosecret": "device_secret"
+      }
+    },
+    {
+      "name": "registering without the field never opts it back in",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_oo",
+          "platform": "android",
+          "token": "fcm-token-{{run}}-oo-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "push_permission": "granted",
+          "device_secret": "{{oosecret}}"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "created": false,
+          "opted_out": true,
+          "reachable": false
+        }
+      }
+    },
+    {
+      "name": "registering with opted_out false never opts it back in",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_oo",
+          "platform": "android",
+          "token": "fcm-token-{{run}}-oo-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "push_permission": "granted",
+          "opted_out": false,
+          "device_secret": "{{oosecret}}"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "opted_out": true,
+          "reachable": false
+        }
+      }
+    },
+    {
+      "name": "opted_out must be true or false",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_oo",
+          "platform": "android",
+          "token": "fcm-token-{{run}}-oo-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "push_permission": "granted",
+          "opted_out": "yes",
+          "device_secret": "{{oosecret}}"
+        }
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "VALIDATION_ERROR",
+            "message": "$nonempty"
+          }
+        }
+      }
     }
   ]
 }

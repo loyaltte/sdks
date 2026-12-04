@@ -50,6 +50,8 @@ Only call `setChannelConsent` with what the customer chose. Never pre-tick a box
 - the SDK stops collecting events and **empties its queue**;
 - it survives restarts, and `track` does nothing until `optIn()`.
 
+While opted out, every push registration the SDK makes also carries `opted_out: true` (`POST /sdk/devices`), so Loyaltte never holds the install as opted in, even for a moment, after a new push token, a reinstall or a lost install record. Registering without the field never opts an install back in; only `optIn()` does. If you call the REST API yourself, send the same field.
+
 On the web, **Do Not Track** and **Global Privacy Control** switch the tracker off completely: nothing is sent or stored. Web page addresses lose their query string and fragment before sending (except `utm_*` tags), so an email address in a link never leaves the page.
 
 ## Retention on the device

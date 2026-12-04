@@ -2,7 +2,7 @@
 # CocoaPods spec for the Flutter plugin. It bridges to the Loyaltte iOS core, the pod `LoyaltteSDK`, which is not on the
 # CocoaPods trunk (no account yet): the app's Podfile points that pod at github.com/loyaltte/sdks, see the README:
 #
-#   pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.1'
+#   pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.2'
 #
 Pod::Spec.new do |s|
   s.name             = 'loyaltte_sdk'

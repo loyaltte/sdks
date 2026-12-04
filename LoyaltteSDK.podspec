@@ -5,7 +5,7 @@
 #   pod trunk push LoyaltteSDK.podspec      # publishing: needs a CocoaPods trunk account (not done yet)
 Pod::Spec.new do |s|
   s.name         = 'LoyaltteSDK'
-  s.version      = '1.1.1'
+  s.version      = '1.1.2'
   s.summary      = 'Loyaltte for iOS: events, push, inbox and the member card.'
   s.description  = <<-DESC
     Native core of the Loyaltte SDK: a persisted offline event queue with batching and retry, verified customer

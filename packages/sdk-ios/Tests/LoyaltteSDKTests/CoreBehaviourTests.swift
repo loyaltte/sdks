@@ -446,6 +446,43 @@ final class CoreBehaviourTests: XCTestCase {
         XCTAssertEqual(t.requests("opt-out").count, 3)
     }
 
+    /// The registration itself carries `opted_out: true` while the customer is opted out (so the server never holds
+    /// the install as opted in), and omits the field otherwise; the follow-up opt-out still runs.
+    func testRegistrationWhileOptedOutCarriesTheFlagAndOptedInOmitsIt() async throws {
+        let t = ScriptedTransport()
+        let h = Harness(transport: t)
+        await h.core.start()
+        XCTAssertNil(t.requests("devices").last?.body["opted_out"], "opted in: the field is omitted")
+        await h.core.optOut()
+        await h.core.setPushToken(hex: String(repeating: "ab", count: 32), permission: .granted)
+        await h.settle()
+        XCTAssertEqual(t.requests("devices").last?.body["opted_out"] as? Bool, true)
+        XCTAssertEqual(t.requests("opt-out").last?.body["opted_out"] as? Bool, true, "the follow-up still runs")
+        await h.core.optIn()
+        await h.core.setPushToken(hex: String(repeating: "cd", count: 32), permission: .granted)
+        await h.settle()
+        XCTAssertNil(t.requests("devices").last?.body["opted_out"], "opted in again: omitted, never false")
+    }
+
+    func testTheFollowUpOptOutIsRetriedUntilConfirmedEvenWhenTheRegistrationCarriedTheFlag() async throws {
+        let t = ScriptedTransport()
+        let h = Harness(transport: t)
+        await h.core.start()
+        await h.core.optOut()
+        t.override = { op, _, _ in op == "opt-out" ? .failure("offline") : nil }
+        let task = Task { await h.core.setPushToken(hex: String(repeating: "ab", count: 32), permission: .granted) }
+        _ = await waitFor { h.clock.sleeperCount == 1 }
+        h.clock.advance(seconds: 61)
+        await task.value
+        XCTAssertEqual(t.requests("devices").last?.body["opted_out"] as? Bool, true)
+        t.override = nil
+        await h.core.shutdown()
+        let before = t.requests("opt-out").count
+        await h.restart()
+        _ = await waitFor { t.requests("opt-out").count > before }
+        XCTAssertGreaterThan(t.requests("opt-out").count, before)
+    }
+
     func testOptOutIsReassertedWhenTheServerLosesTheInstall() async throws {
         let t = ScriptedTransport()
         let h = Harness(transport: t)

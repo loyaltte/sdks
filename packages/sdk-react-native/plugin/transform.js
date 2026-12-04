@@ -2,8 +2,8 @@
 
 /** The native SDK releases the bridge is built and tested against (tags of github.com/loyaltte/sdks). */
 export const NATIVE = {
-  androidTag: "android-v0.1.2",
-  iosTag: "v1.1.1",
+  androidTag: "android-v0.1.3",
+  iosTag: "v1.1.2",
   repo: "https://github.com/loyaltte/sdks.git",
 };
 

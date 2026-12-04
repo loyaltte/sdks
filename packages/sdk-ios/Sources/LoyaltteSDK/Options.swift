@@ -2,7 +2,7 @@ import Foundation
 
 /// The version of this SDK, sent on every call as `X-Loyaltte-SDK: ios/<version>`.
 public enum LoyaltteVersion {
-    public static let current = "1.1.1"
+    public static let current = "1.1.2"
     static let identifier = "ios/\(current)"
 }
 

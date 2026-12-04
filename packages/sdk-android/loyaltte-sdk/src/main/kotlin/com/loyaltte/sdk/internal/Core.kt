@@ -400,6 +400,9 @@ internal class LoyaltteCore(
         device.appVersion?.let { o.put("app_version", it.take(32)) }
         device.osVersion?.let { o.put("os_version", it.take(32)) }
         device.locale?.let { o.put("locale", it.take(16)) }
+        // While the customer is opted out the server stores this install opted out in the same call, so no campaign
+        // can reach it before the follow-up opt-out below. Never sent as false: a registration must not opt anyone in.
+        if (optedOut) o.put("opted_out", true)
         return o
     }
 

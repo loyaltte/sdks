@@ -83,4 +83,35 @@ class OptOutSurvivesTest {
         h.core.idle(); h.core.syncState()
         assertEquals(0, t.to("receipts").size)
     }
+
+    @Test fun `a registration made while opted out carries opted_out, one made opted in omits it`() = runBlocking {
+        val t = ScriptedTransport { reply(200, ok) }
+        val h = Harness(t)
+        h.core.syncState()
+        assertTrue(t.bodies("devices").none { it.has("opted_out") })
+        h.core.optOut()
+        h.core.setPushToken("tok-2", PushProvider.FCM)
+        h.core.idle(); h.core.syncState()
+        assertEquals(true, t.bodies("devices").last().getBoolean("opted_out"))
+        h.core.optIn()
+        h.core.setPushToken("tok-3", PushProvider.FCM)
+        h.core.idle(); h.core.syncState()
+        assertTrue(!t.bodies("devices").last().has("opted_out"))
+    }
+
+    @Test fun `the follow-up opt-out still runs after a registration that carried opted_out`() = runBlocking {
+        var down = true
+        val t = ScriptedTransport { req -> if (down && req.url.endsWith("/consent")) fail() else reply(200, ok) }
+        val h = Harness(t)
+        h.core.optOut()
+        h.core.setPushToken("tok-2", PushProvider.FCM)
+        h.core.idle(); h.core.syncState()
+        assertEquals(true, t.bodies("devices").last().getBoolean("opted_out"))
+        down = false
+        h.core.syncState()
+        assertEquals(false, consents(t).last())
+        val after = consents(t).size
+        h.core.syncState()
+        assertEquals("confirmed now, not sent again", after, consents(t).size)
+    }
 }

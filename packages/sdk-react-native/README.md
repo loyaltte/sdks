@@ -7,8 +7,8 @@ Loyaltte for React Native apps: app push registration, delivery/open receipts, e
 |                 |                                                                                                                                   |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | Needs           | React Native **0.79+** with the New Architecture (the default since 0.76). Expo: a development build, not Expo Go.                |
-| Android core    | `com.github.loyaltte.sdks:loyaltte-sdk:android-v0.1.2` (JitPack, built from the tag of github.com/loyaltte/sdks)                  |
-| iOS core        | the `LoyaltteSDK` pod, from github.com/loyaltte/sdks tag `v1.1.1` (iOS 15+)                                                       |
+| Android core    | `com.github.loyaltte.sdks:loyaltte-sdk:android-v0.1.3` (JitPack, built from the tag of github.com/loyaltte/sdks)                  |
+| iOS core        | the `LoyaltteSDK` pod, from github.com/loyaltte/sdks tag `v1.1.2` (iOS 15+)                                                       |
 | Source of truth | [`packages/sdk-android`](../sdk-android), [`packages/sdk-ios`](../sdk-ios) and the contract in [`packages/sdk-spec`](../sdk-spec) |
 
 It does not bundle a push library. Your app gets the push token from what it already uses (`@react-native-firebase/messaging`, Expo Notifications, the AppDelegate) and hands it to Loyaltte. When a push arrives or is tapped, your handler passes its data to Loyaltte.
@@ -36,7 +36,7 @@ With pnpm: `pnpm add "github:loyaltte/sdks#path:/packages/sdk-react-native"`.
 **2. Android.** Nothing else: autolinking adds the module, and the module adds JitPack and `loyaltte-sdk`. To pin another tag, or to add the optional Firebase helper (`loyaltte-sdk-fcm`), set in `android/gradle.properties`:
 
 ```properties
-Loyaltte_sdkVersion=android-v0.1.2
+Loyaltte_sdkVersion=android-v0.1.3
 Loyaltte_fcm=true
 ```
 
@@ -45,7 +45,7 @@ If your build forbids repositories declared in modules (`RepositoriesMode.FAIL_O
 **3. iOS.** `LoyaltteSDK` is a pod from git, so say where in `ios/Podfile`, inside your app's target (before `use_native_modules!`):
 
 ```ruby
-pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.1'
+pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.2'
 ```
 
 then `cd ios && pod install`. (Swift Package Manager also works for the core alone: `https://github.com/loyaltte/sdks.git`, product `LoyaltteSDK`; the React Native module itself is a pod.)

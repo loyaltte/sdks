@@ -185,6 +185,8 @@ export function createMock(spec = JSON.parse(readFileSync(SPEC_PATH, "utf8"))) {
         issued = `lds_${randomBytes(24).toString("base64url")}`;
         device.secret_hash = sha(issued);
       }
+      // `opted_out: true` stores the install opted out in this same call; absent or false never opts it in.
+      if (body.opted_out === true) device.opted_out = true;
       state.devices.set(id, device);
       return ok({
         device_id: device.id ?? (device.id = randomUUID()),
@@ -192,6 +194,7 @@ export function createMock(spec = JSON.parse(readFileSync(SPEC_PATH, "utf8"))) {
         created,
         linked: !!device.customer,
         reachable: reachable(device),
+        opted_out: !!device.opted_out,
         ...(issued ? { device_secret: issued } : {}),
       });
     },
