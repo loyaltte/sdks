@@ -25,6 +25,8 @@ html.theme-dark{--background-color:#111113!important;--color-dark:#26262b!import
   ios: ``,
   web: ``,
   "react-native": ``,
+  // dartdoc: it keeps its own two-column layout; only the portal bar is added above it.
+  flutter: ``,
 };
 
 export function postprocess(refDir, id) {
@@ -43,6 +45,7 @@ export function postprocess(refDir, id) {
     html = html.replace(/(<body[^>]*>)/, `$1${bar(id)}`);
     // the portal's search indexes the readable content (DocC is rendered by script: it has its own search)
     if (id === "android") html = html.replace(/<div id="content"/, '<div data-pagefind-body id="content"');
+    if (id === "flutter") html = html.replace(/<main(\s|>)/, "<main data-pagefind-body$1");
     if (id === "web" || id === "react-native") html = html.replace(/<div class="col-content"/, '<div data-pagefind-body class="col-content"');
     writeFileSync(file, html);
     n += 1;

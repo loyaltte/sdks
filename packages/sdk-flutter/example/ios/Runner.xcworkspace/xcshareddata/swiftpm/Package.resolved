@@ -1,0 +1,14 @@
+{
+  "pins" : [
+    {
+      "identity" : "sdks",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/loyaltte/sdks.git",
+      "state" : {
+        "revision" : "8f4f66d20f8cb4d9335968be4cf44e2d61602882",
+        "version" : "1.0.0"
+      }
+    }
+  ],
+  "version" : 2
+}

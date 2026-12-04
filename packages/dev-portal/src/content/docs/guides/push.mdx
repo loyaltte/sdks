@@ -54,7 +54,7 @@ The helper records a **delivered** receipt when a push arrives, draws it (with i
 
 </Steps>
 
-If your iPhone app uses Firebase for push, upload the Firebase key instead (and pass `provider: "fcm"` from React Native).
+If your iPhone app uses Firebase for push, upload the Firebase key instead (and pass `provider: "fcm"` from React Native). The Flutter plugin bridges to the iOS core, which sends through APNs: use the Apple key there.
 
 ### Notification Service Extension
 

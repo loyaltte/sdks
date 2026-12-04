@@ -4,6 +4,7 @@ export const ICONS: Record<string, string> = {
   ios: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10 5.5h4"/>',
   web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/>',
   rn: '<ellipse cx="12" cy="12" rx="9.5" ry="3.8"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(120 12 12)"/><circle cx="12" cy="12" r="1.2"/>',
+  flutter: '<path d="M14.5 3L5 12.5l3 3L20.5 3z"/><path d="M14.5 12L9 17.5l3.5 3.5h8L14.5 12z"/>',
   server:
     '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
   shield:

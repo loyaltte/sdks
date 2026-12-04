@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Generates the four SDK references from the code's own doc comments into .generated/reference/<name>:
+// Generates the five SDK references from the code's own doc comments into .generated/reference/<name>:
 //
 //   android        Dokka (Kotlin): loyaltte-sdk and loyaltte-sdk-fcm        ./gradlew dokkaGenerate
 //   ios            DocC (Swift): LoyaltteSDK, static HTML                   xcodebuild docbuild + docc transform-for-static-hosting
 //   web            TypeDoc: loyaltte.js (packages/sdk-web/src/loyaltte.d.ts)
 //   react-native   TypeDoc: @loyaltte/sdk-react-native
+//   flutter        dartdoc (Dart): loyaltte_sdk (packages/sdk-flutter)         dart doc
 //
-//   node scripts/build-references.mjs                 all four
+//   node scripts/build-references.mjs                 all five
 //   node scripts/build-references.mjs web react-native
 //
 // Undocumented public API fails the build: Dokka reports it, DocC warns about it, TypeDoc validates it.
@@ -18,7 +19,7 @@ import { postprocess } from "./postprocess-reference.mjs";
 import { PACKAGES, PORTAL } from "./versions.mjs";
 
 const OUT = join(PORTAL, ".generated", "reference");
-const targets = process.argv.slice(2).length ? process.argv.slice(2) : ["android", "ios", "web", "react-native"];
+const targets = process.argv.slice(2).length ? process.argv.slice(2) : ["android", "ios", "web", "react-native", "flutter"];
 
 function run(label, cmd, args, options = {}) {
   const r = spawnSync(cmd, args, { encoding: "utf8", maxBuffer: 1 << 28, ...options });
@@ -82,12 +83,29 @@ function docc() {
   run("DocC static export", "xcrun", ["docc", "process-archive", "transform-for-static-hosting", archive, "--output-path", join(OUT, "ios"), "--hosting-base-path", "/reference/ios"]);
 }
 
+function dartdoc() {
+  const cwd = join(PACKAGES, "sdk-flutter");
+  run("flutter pub get", "flutter", ["pub", "get"], { cwd });
+  rmSync(join(OUT, "flutter"), { recursive: true, force: true });
+  const text = run("dartdoc", "dart", ["doc", "--output", join(OUT, "flutter")], { cwd });
+  // Undocumented public API is already refused by the public_member_api_docs lint (flutter analyze); dartdoc adds broken links.
+  if (!/Found 0 warnings and 0 errors/.test(text)) {
+    console.error(`dartdoc reported warnings (a broken doc link or an unresolved reference):\n${text.split("\n").filter((l) => /warning|error/i.test(l)).join("\n")}`);
+    process.exit(1);
+  }
+  // dartdoc's library page redirects to "../loyaltte_sdk/", a folder it never writes an index for: point it at the landing page.
+  const lib = join(OUT, "flutter", "loyaltte_sdk");
+  if (!existsSync(join(lib, "index.html")))
+    writeFileSync(join(lib, "index.html"), '<!doctype html><meta charset="utf-8"><title>loyaltte_sdk</title><meta http-equiv="refresh" content="0; url=../index.html"><a href="../index.html">loyaltte_sdk</a>');
+}
+
 mkdirSync(OUT, { recursive: true });
 for (const t of targets) {
   const started = Date.now();
   if (t === "android") dokka();
   else if (t === "ios") docc();
   else if (t === "web" || t === "react-native") typedoc(t);
+  else if (t === "flutter") dartdoc();
   else {
     console.error(`unknown reference "${t}"`);
     process.exit(1);

@@ -1,0 +1,75 @@
+---
+title: "Flutter"
+description: "Install the Loyaltte SDK for Flutter, sign customers in, send events, hand over push tokens and show the member card and inbox."
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Sample from "../../../components/Sample.astro";
+
+<p class="lead">A Flutter plugin for Android and iOS that is a thin bridge over the native SDKs. The offline queue, batching, retries, consent storage and the Keychain and Keystore secrets are the native cores' own, so there is one implementation of each per platform. It does not bundle a push library: your app gets the token from what it already uses (<code>firebase_messaging</code>) and hands it to Loyaltte.</p>
+
+[Function reference](/reference/flutter/) · [Changelog](/changelog/#flutter) · [Source](https://github.com/loyaltte/sdks/tree/main/packages/sdk-flutter)
+
+## Install
+
+Not on pub.dev yet: it installs as a git dependency of the public repository, at a release tag. No account is needed.
+
+<Sample file="install/flutter-pubspec.yaml" region="pubspec" title="pubspec.yaml" />
+
+The native cores come with it. **Android:** the plugin adds JitPack for Loyaltte's own group (and nothing else) and uses `com.github.loyaltte.sdks:loyaltte-sdk`; minimum SDK 24. If your build forbids project repositories, add it yourself:
+
+<Sample file="install/flutter-android-build.gradle.kts" region="gradle" title="android/build.gradle.kts" />
+
+**iOS with Swift Package Manager** (the Flutter default): nothing to add; the plugin pulls `LoyaltteSDK` from the public repository. **iOS with CocoaPods:** the core pod is not on the CocoaPods trunk, so add one line:
+
+<Sample file="install/flutter-Podfile" region="pods" title="ios/Podfile" lang="ruby" />
+
+## Start it
+
+Make a **publishable key** under **Settings › App push › SDK keys**. It starts with `lak_` and is safe to ship. `init` refuses a secret key (`lyt_…`) and an identify secret (`lps_…`).
+
+<Sample file="flutter/lib/start.dart" region="init" title="main.dart" />
+
+`init` returns once the native core is up; the server's config, this install's registration and anything queued from last time are handled in the background. Plain `http` is accepted only for the loopback address of a debug build, for the mock server.
+
+## Sign the customer in
+
+Your server signs `customerId:timestamp:installId` ([server examples](/guides/sign-customers-in/)); the app passes the result to the SDK. The identify secret never goes into the app, and the plugin has no way to sign.
+
+<Sample file="flutter/lib/sign_in.dart" region="sign-in" title="sign_in.dart" />
+<Sample file="flutter/lib/sign_in.dart" region="sign-out" title="sign_out.dart" />
+
+`identify`, `getInbox`, `getMember` and channel consent are online calls: offline they fail at once with `LoyaltteErrorCode.noConnection` and are never queued. If the session ends the SDK drops it and `Loyaltte.events` carries a `LoyaltteSessionEndedEvent`.
+
+## Events
+
+<Sample file="flutter/lib/start.dart" region="track" title="track.dart" />
+
+Events are queued on the phone by the native core (files in no-backup storage on Android, Application Support on iOS), batched, retried and delivered once. [How the queue works](/guides/offline-and-batching/).
+
+## What the core reports on its own
+
+<Sample file="flutter/lib/start.dart" region="events" title="events.dart" />
+
+Errors, paused states, an ended session and an unsupported SDK version arrive as a typed `Stream`. A broadcast stream: nothing is replayed to a late listener.
+
+## Register the push token
+
+<Sample file="flutter/lib/push.dart" region="push" title="push.dart" />
+
+On Android pass the FCM token. On iOS the core sends through APNs, so pass `PushProvider.apns` with the hex token, or no token at all to let the plugin ask iOS for it; an FCM token on iOS throws `LoyaltteErrorCode.unsupported`. [Set up push](/guides/push/).
+
+## Member card, inbox, consent, opt-out
+
+<Sample file="flutter/lib/member_and_inbox.dart" region="member" title="member.dart" />
+<Sample file="flutter/lib/member_and_inbox.dart" region="inbox" title="inbox.dart" />
+<Sample file="flutter/lib/consent.dart" region="consent" title="consent.dart" />
+<Sample file="flutter/lib/member_and_inbox.dart" region="opt-out" title="opt_out.dart" />
+
+Opting out stops pushes and event collection on this install and empties the queue, and survives restarts.
+
+## Push data and buttons
+
+A Loyaltte push's data carries `lyt_mid`, `lyt_link`, `lyt_image`, `lyt_buttons` and `lyt_silent`, plus your own keys; `Loyaltte.parseNotification(data)` reads them. On Android, draw the buttons yourself (for example with `flutter_local_notifications`) and pass the tapped button's id as `action`. On iOS, register categories with actions `b1` to `b3`; the [iOS guide](/get-started/ios/#notification-service-extension) shows the Notification Service Extension for images.
+
+<Aside type="note">The plugin is at version 0.1. The [versioning policy](/versioning/) says what to expect below 1.0: pin the tag. The example app in `packages/sdk-flutter/example` runs every call against the mock server: see [Sample apps](/guides/sample-apps/#flutter).</Aside>

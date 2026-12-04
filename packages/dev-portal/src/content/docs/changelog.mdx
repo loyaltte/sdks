@@ -45,6 +45,15 @@ Swift package and CocoaPod `LoyaltteSDK`. Tags `vX.Y.Z`.
 
 - First release: push registration, receipts, events, the inbox, the member card and opt-out. Sends `X-Loyaltte-SDK: react-native/<version>`.
 
+## Flutter
+
+`loyaltte_sdk`. Tags `flutter-vX.Y.Z`.
+
+### 0.1.0 (5 Dec 2026)
+
+- First real release: a Flutter plugin that bridges to the native Android core (`android-v0.1.1`) and the iOS core (`v1.0.0`), over Pigeon. Installs as a git dependency; no registry account.
+- init, track, flush, verified identify and sign-out, push registration and receipts, inbox, member card, channel consent, opt-out, status; the native listener and delegate as `Loyaltte.events`; typed `LoyaltteException` with the native codes.
+
 ## API spec
 
 `packages/sdk-spec`, version 1.0.0. The SDK surface and the server API in one OpenAPI document, the contract test suite and the mock server.

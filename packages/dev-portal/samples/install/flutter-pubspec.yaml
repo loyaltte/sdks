@@ -1,0 +1,8 @@
+# region pubspec
+dependencies:
+  loyaltte_sdk:
+    git:
+      url: https://github.com/loyaltte/sdks.git
+      path: packages/sdk-flutter
+      ref: flutter-v0.1.0
+# endregion

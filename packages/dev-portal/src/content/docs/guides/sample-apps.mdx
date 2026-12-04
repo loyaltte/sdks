@@ -44,6 +44,18 @@ packages/sdk-ios/Sample/run-simulator.sh                    # builds and launche
 xcrun simctl push booted com.loyaltte.sample packages/sdk-ios/Sample/sample-push.json   # a push: watch the receipt
 ```
 
+## Flutter
+
+Needs the Flutter SDK, Node, and an Android emulator or iOS simulator. The example is a small Material app that makes real calls (init, track, sign in, inbox, member card, opt out) against the contract mock, with a stand-in "brand server" that holds the identify secret so the app never sees it.
+
+```sh
+node packages/sdk-spec/mock/server.mjs --port 4720 &
+node packages/sdk-flutter/example/brand-server/server.mjs --port 4721 &
+cd packages/sdk-flutter/example && flutter run       # Android emulator or iOS simulator
+```
+
+To see the offline queue: stop the mock, tap **Track event** a few times, start the mock again and tap **Check server**: each event arrives once.
+
 ## React Native and the website
 
 There is no React Native sample app. The [React Native guide](/get-started/react-native/) shows each call, and you can run them against the mock with `Loyaltte.init({ appKey: "lak_mock_publishable_key_0001", endpoint: "http://127.0.0.1:4010" })`.

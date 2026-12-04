@@ -24,7 +24,7 @@ const node = process.execPath;
 const bin = (n) => join(PORTAL, "node_modules", ".bin", n);
 
 if (!flag("--skip-samples")) step("samples", node, ["scripts/check-samples.mjs", ...(flag("--skip-native") ? ["--skip=android,swift"] : [])]);
-if (!flag("--skip-refs")) step("references", node, ["scripts/build-references.mjs", ...(flag("--skip-native") ? ["web", "react-native"] : [])]);
+if (!flag("--skip-refs")) step("references", node, ["scripts/build-references.mjs", ...(flag("--skip-native") ? ["web", "react-native", "flutter"] : [])]);
 step("prepare", node, ["scripts/prepare.mjs"]);
 step("site", bin("astro"), ["build"]);
 

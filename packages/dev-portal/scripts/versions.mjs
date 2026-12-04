@@ -19,6 +19,7 @@ export const versions = {
   ios: grab(read("sdk-ios", "Sources", "LoyaltteSDK", "Options.swift"), /current = "([\d.]+)"/, "iOS"),
   web: JSON.parse(read("sdk-web", "package.json")).version,
   "react-native": JSON.parse(read("sdk-react-native", "package.json")).version,
+  flutter: grab(read("sdk-flutter", "pubspec.yaml"), /^version: ([\d.]+)/m, "Flutter"),
   spec: JSON.parse(read("sdk-spec", "package.json")).version,
 };
 
@@ -28,6 +29,7 @@ export const tags = {
   ios: `v${versions.ios}`,
   web: `web-v${versions.web}`,
   "react-native": `react-native-v${versions["react-native"]}`,
+  flutter: `flutter-v${versions.flutter}`,
 };
 
 if (import.meta.url === `file://${process.argv[1]}`) console.log(JSON.stringify({ versions, tags }, null, 2));
