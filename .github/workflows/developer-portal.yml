@@ -12,9 +12,10 @@ on:
   push:
     branches: [main]
     tags: ["android-v*", "v*", "web-v*", "react-native-v*"]
+  # Every pull request runs the build: android, ios and site are required checks on main, so a pull request
+  # (including the automatic sync's) can only merge once they pass.
   pull_request:
     branches: [main]
-    paths: ["packages/**", ".github/workflows/developer-portal.yml"]
   workflow_dispatch:
 
 permissions:
