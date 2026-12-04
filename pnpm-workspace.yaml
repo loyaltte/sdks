@@ -1,5 +1,7 @@
 packages:
   - "packages/dev-portal"
+  # the React Native package builds, tests and publishes to npm from here (release-npm.yml)
+  - "packages/sdk-react-native"
 allowBuilds:
   esbuild: true
   sharp: true
