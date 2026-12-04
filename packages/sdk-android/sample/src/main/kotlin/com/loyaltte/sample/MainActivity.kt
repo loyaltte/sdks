@@ -91,7 +91,7 @@ class MainActivity : Activity() {
     private fun signIn() = run {
         if (!BrandServer.available) { log("Release build: call your own server for the signature."); return@run }
         // 1. your app asks YOUR server to sign this customer in for this install
-        val signed = BrandServer.signIn("9876500001", Loyaltte.installId)
+        val signed = BrandServer.signIn(BuildConfig.LOYALTTE_CUSTOMER_ID, Loyaltte.installId)
         // 2. the SDK passes the signature on; Loyaltte checks it
         val r = Loyaltte.identify(signed.customerId, signed.signature, signed.timestamp)
         log(if (r.signedIn) "signed in as ${r.firstName}" else "not a member")

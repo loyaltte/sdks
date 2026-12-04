@@ -10,7 +10,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        minSdk = 23
+        minSdk = 24 // firebase-messaging 26 needs 24; the core SDK stays at 23
         consumerProguardFiles("consumer-rules.pro")
     }
 

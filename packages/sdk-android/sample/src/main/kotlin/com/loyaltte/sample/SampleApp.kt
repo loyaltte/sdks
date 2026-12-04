@@ -26,6 +26,14 @@ class SampleApp : Application() {
             ),
         )
         SampleLog.add("SDK ${Loyaltte.SDK_VERSION} started")
+        if (BuildConfig.HAS_FIREBASE) {
+            // Real push: hand Firebase's token to Loyaltte (LoyaltteMessagingService keeps it fresh afterwards).
+            com.google.firebase.messaging.FirebaseMessaging.getInstance().token
+                .addOnSuccessListener { token -> com.loyaltte.sdk.fcm.LoyaltteFcm.registerToken(token); SampleLog.add("push token registered") }
+                .addOnFailureListener { e -> SampleLog.add("push token failed: ${e.message}") }
+        } else {
+            SampleLog.add("no google-services.json: push is simulated")
+        }
     }
 }
 

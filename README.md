@@ -6,7 +6,7 @@ show a customer's points, tier, member card and inbox inside your own app.
 
 | Platform | Package | Version | Guide |
 |---|---|---|---|
-| Android (Kotlin) | `packages/sdk-android` | 0.1.0 | [README](packages/sdk-android/README.md) |
+| Android (Kotlin) | `packages/sdk-android` | 0.1.1 | [README](packages/sdk-android/README.md) |
 | iOS (Swift) | `packages/sdk-ios` | 1.0.0 | [README](packages/sdk-ios/README.md) |
 | Website (`loyaltte.js`) | `packages/sdk-web` | 2.0.0 | [README](packages/sdk-web/README.md) |
 | React Native | `packages/sdk-react-native` | 0.1.0 | [README](packages/sdk-react-native/README.md) |
@@ -18,7 +18,7 @@ show a customer's points, tier, member card and inbox inside your own app.
 
 ```kotlin
 repositories { maven("https://jitpack.io") }
-dependencies { implementation("com.github.loyaltte.sdks:loyaltte-sdk:android-v0.1.0") }
+dependencies { implementation("com.github.loyaltte.sdks:loyaltte-sdk:android-v0.1.1") }
 ```
 
 **iOS** (Swift Package Manager): add `https://github.com/loyaltte/sdks.git` and the `LoyaltteSDK` product.

@@ -8,3 +8,5 @@ DerivedData/
 .shots/
 local.properties
 .DS_Store
+packages/sdk-android/sample/local.loyaltte.properties
+packages/sdk-android/sample/google-services.json
