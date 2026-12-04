@@ -9,17 +9,17 @@ This is a 15-minute guide. The contract behind it (API, retry and queue rules, t
 **Swift Package Manager** (Xcode: File > Add Package Dependencies, or in `Package.swift`):
 
 ```swift
-.package(url: "https://github.com/loyaltte/sdks.git", from: "1.0.0")
+.package(url: "https://github.com/loyaltte/sdks.git", from: "1.1.0")
 // target dependency:
 .product(name: "LoyaltteSDK", package: "loyaltte")
 ```
 
-The SDK is MIT licensed and published from the public mirror `https://github.com/loyaltte/sdks` (a placeholder until release), which holds the SDK folders and `packages/sdk-spec`. The package manifest is at the root of that repository (SwiftPM requires that) and points at `packages/sdk-ios`, so a git tag of the mirror (`v1.0.0`) is a release. The mirror must include the root `Package.swift`, `LoyaltteSDK.podspec` and `LICENSE`. `packages/sdk-ios/Package.swift` also builds and tests standalone from its own folder (`cd packages/sdk-ios && swift test`; the contract tests read `../sdk-spec`). No registry account is needed.
+The SDK is MIT licensed and published from the public mirror `https://github.com/loyaltte/sdks` (a placeholder until release), which holds the SDK folders and `packages/sdk-spec`. The package manifest is at the root of that repository (SwiftPM requires that) and points at `packages/sdk-ios`, so a git tag of the mirror (`v1.1.0`) is a release. The mirror must include the root `Package.swift`, `LoyaltteSDK.podspec` and `LICENSE`. `packages/sdk-ios/Package.swift` also builds and tests standalone from its own folder (`cd packages/sdk-ios && swift test`; the contract tests read `../sdk-spec`). No registry account is needed.
 
 **CocoaPods:**
 
 ```ruby
-pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.0.0'
+pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.0'
 ```
 
 (`pod 'LoyaltteSDK', '~> 1.0'` works once the spec is pushed to CocoaPods trunk, which needs a trunk account: not done yet.)

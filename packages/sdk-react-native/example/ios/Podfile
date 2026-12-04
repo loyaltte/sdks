@@ -16,11 +16,11 @@ end
 
 target 'LoyaltteExample' do
   # Loyaltte's native iOS core. A real app uses the public repository (not on the CocoaPods trunk yet):
-  #   pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.0.0'
+  #   pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.0'
   # This example builds the checkout it lives in instead (the podspec is at the repository root), so the bridge is
   # always tested against the SDK source next to it. LOYALTTE_SDK_GIT=1 switches to the released tag.
   if ENV['LOYALTTE_SDK_GIT'] == '1'
-    pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.0.0'
+    pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.0'
   else
     pod 'LoyaltteSDK', :path => '../../../..'
   end
