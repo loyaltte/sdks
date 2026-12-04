@@ -1,0 +1,36 @@
+---
+import { icon } from "./icons";
+import { versions } from "../../scripts/versions.mjs";
+const cards = [
+  { id: "android", name: "Android", sub: "Kotlin", pkg: "com.loyaltte:loyaltte-sdk", ver: versions.android, tone: "green", ic: "android",
+    start: "/get-started/android/", ref: "/reference/android/", note: "Min SDK 23 (24 for the optional Firebase add-on)." },
+  { id: "ios", name: "iOS", sub: "Swift", pkg: "LoyaltteSDK (Swift Package Manager, CocoaPods)", ver: versions.ios, tone: "slate", ic: "ios",
+    start: "/get-started/ios/", ref: "/reference/ios/documentation/loyalttesdk/", note: "iOS 15 and later. No third-party dependencies." },
+  { id: "web", name: "Website", sub: "loyaltte.js", pkg: "One script tag, no dependencies", ver: versions.web, tone: "blue", ic: "web",
+    start: "/get-started/web/", ref: "/reference/web/", note: "About 6 KB gzipped. Honours Do Not Track." },
+  { id: "rn", name: "React Native", sub: "TypeScript", pkg: "@loyaltte/sdk-react-native", ver: versions["react-native"], tone: "violet", ic: "rn",
+    start: "/get-started/react-native/", ref: "/reference/react-native/", note: "Bring your own push library. Thin by design." },
+  { id: "server", name: "Your servers", sub: "REST API", pkg: "Secret key, OpenAPI 3.1", ver: versions.spec, tone: "amber", ic: "server",
+    start: "/get-started/server/", ref: "/api/", note: "Sign customers in, record bills, read points, receive webhooks." },
+];
+---
+<div class="lp-grid lp-platforms not-content">
+  {cards.map((c) => (
+    <article class={`lp-card lp-tone-${c.tone}`}>
+      <div class="lp-card-head">
+        <span class="lp-tile" set:html={icon(c.ic)} />
+        <div>
+          <h3>{c.name}</h3>
+          <p class="lp-muted">{c.sub}</p>
+        </div>
+        <span class="lp-ver">v{c.ver}</span>
+      </div>
+      <p class="lp-pkg"><code>{c.pkg}</code></p>
+      <p class="lp-note">{c.note}</p>
+      <div class="lp-links">
+        <a href={c.start}>Get started</a>
+        <a href={c.ref}>Reference</a>
+      </div>
+    </article>
+  ))}
+</div>

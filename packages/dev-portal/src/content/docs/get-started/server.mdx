@@ -1,0 +1,46 @@
+---
+title: "Your servers"
+description: "What your server does with Loyaltte: sign customers in, call the REST API with a secret key, and receive signed webhooks."
+---
+
+import { Tabs, TabItem, Aside } from "@astrojs/starlight/components";
+import Sample from "../../../components/Sample.astro";
+
+<p class="lead">Your server has three jobs: vouch for customers, call Loyaltte with a secret key when it needs to read or record something, and receive webhooks when something happens.</p>
+
+## 1. Vouch for customers
+
+Every app and page needs a server endpoint that signs the logged-in customer in with Loyaltte. It is about ten lines. There are examples in Node, Python, PHP, Java and Go, each checked against Loyaltte's identity test vectors: [Sign customers in](/guides/sign-customers-in/).
+
+## 2. Call the REST API
+
+Make a **secret key** under **Settings › API keys** with only the permissions it needs, and keep it in your secret store. Check it with one call:
+
+<Sample file="server/curl/key.sh" region="key" title="Terminal" />
+
+It answers with the account, the mode (`live` or `test`), the key's permissions and its stores.
+
+<Tabs>
+  <TabItem label="Look up a customer">
+    <Sample file="server/curl/lookup.sh" region="lookup" title="Terminal" />
+  </TabItem>
+  <TabItem label="Read points">
+    <Sample file="server/curl/points.sh" region="points" title="Terminal" />
+  </TabItem>
+  <TabItem label="Send events">
+    <Sample file="server/curl/events.sh" region="events" title="Terminal" />
+  </TabItem>
+  <TabItem label="Record a bill">
+    <Sample file="server/curl/bill.sh" region="bill" title="Terminal" />
+  </TabItem>
+</Tabs>
+
+A bill needs an `Idempotency-Key`: send the same key again after a dropped connection and you get the first receipt back (`replayed: true`) instead of a second bill. Every endpoint, with request and response examples, is in the [REST API reference](/api/). Errors and limits: [Errors and rate limits](/guides/errors-and-limits/).
+
+Customer lookups are limited to 60 a minute per key, and a key that only holds `events:write` is a browser-grade key that can't name a customer unless it is marked **Used from a server** in Settings › API keys.
+
+## 3. Receive webhooks
+
+Loyaltte can send each event (a purchase, points earned, a customer reply) to your server as it happens, signed so you can check it. [Webhooks and signature verification](/guides/webhooks/).
+
+<Aside type="caution">A secret key and the identify secret never go in an app or a web page. If either leaks, replace it in Settings at once: the old one stops working immediately.</Aside>

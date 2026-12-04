@@ -1,16 +1,19 @@
 # Loyaltte SDKs
 
+**Documentation: [developers.loyaltte.com](https://developers.loyaltte.com)**: quick start, guides, the REST API and a full function reference for every SDK.
+
 Official SDKs for [Loyaltte](https://loyaltte.com), the loyalty CRM for Indian retail. Use them to send app
 and website events, sign customers in with a signature from your server, register for push notifications, and
 show a customer's points, tier, member card and inbox inside your own app.
 
-| Platform | Package | Version | Guide |
-|---|---|---|---|
-| Android (Kotlin) | `packages/sdk-android` | 0.1.1 | [README](packages/sdk-android/README.md) |
-| iOS (Swift) | `packages/sdk-ios` | 1.0.0 | [README](packages/sdk-ios/README.md) |
-| Website (`loyaltte.js`) | `packages/sdk-web` | 2.0.0 | [README](packages/sdk-web/README.md) |
-| React Native | `packages/sdk-react-native` | 0.1.0 | [README](packages/sdk-react-native/README.md) |
-| API spec, contract tests and mock server | `packages/sdk-spec` | | [README](packages/sdk-spec/README.md) |
+| Platform                                 | Package                     | Version | Guide                                                      |
+| ---------------------------------------- | --------------------------- | ------- | ---------------------------------------------------------- |
+| Android (Kotlin)                         | `packages/sdk-android`      | 0.1.1   | [README](packages/sdk-android/README.md)                   |
+| iOS (Swift)                              | `packages/sdk-ios`          | 1.0.0   | [README](packages/sdk-ios/README.md)                       |
+| Website (`loyaltte.js`)                  | `packages/sdk-web`          | 2.0.0   | [README](packages/sdk-web/README.md)                       |
+| React Native                             | `packages/sdk-react-native` | 0.1.0   | [README](packages/sdk-react-native/README.md)              |
+| API spec, contract tests and mock server | `packages/sdk-spec`         |         | [README](packages/sdk-spec/README.md)                      |
+| Developer portal (source)                | `packages/dev-portal`       |         | [developers.loyaltte.com](https://developers.loyaltte.com) |
 
 ## Install
 

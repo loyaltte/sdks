@@ -1,0 +1,19 @@
+---
+const steps = [
+  { t: "Get your keys", d: "Make a publishable key and an identify secret in Settings › App push.", href: "/start/keys/" },
+  { t: "Install the SDK", d: "One dependency for your platform. No accounts to create.", href: "/start/quick-start/#install-the-sdk" },
+  { t: "Sign a customer in", d: "Add one endpoint to your server. About ten lines in Node, Python, PHP, Java or Go.", href: "/guides/sign-customers-in/" },
+  { t: "See the first event", d: "Send an event from a test device and watch it land in the customer's activity.", href: "/start/quick-start/#see-the-first-event" },
+];
+---
+<ol class="lp-steps not-content">
+  {steps.map((s, i) => (
+    <li>
+      <a href={s.href}>
+        <span class="lp-stepno">{i + 1}</span>
+        <strong>{s.t}</strong>
+        <span>{s.d}</span>
+      </a>
+    </li>
+  ))}
+</ol>

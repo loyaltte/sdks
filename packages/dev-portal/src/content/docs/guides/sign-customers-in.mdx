@@ -1,0 +1,100 @@
+---
+title: "Sign customers in"
+description: "How a customer is signed in safely. Your server signs, the app passes it on. Server examples in Node, Python, PHP, Java and Go, each checked against Loyaltte's test vectors."
+---
+
+import { Tabs, TabItem, Aside } from "@astrojs/starlight/components";
+import Sample from "../../../components/Sample.astro";
+import vectors from "../../../../../sdk-spec/contract/rules/identity.json";
+
+<p class="lead">An SDK never tells Loyaltte who the customer is, because anyone can type a phone number into an app. Your server vouches for the customer with an HMAC signature, and only a valid signature opens a session.</p>
+
+## The contract
+
+1. Your customer logs in to **your** app or site, as they do today.
+2. The app asks **your server** to sign them in with Loyaltte, sending the SDK's install id (`Loyaltte.installId` on Android and iOS, `loyaltte.installId()` on the web).
+3. Your server computes the **hex HMAC-SHA256**, keyed with your **identify secret** (`lps_…`), of this exact text:
+
+   ```text
+   <customerId>:<timestamp>:<installId>
+   ```
+
+   `timestamp` is the current Unix time in seconds. `customerId` is your own customer id (as on their Loyaltte profile) or their 10-digit mobile number, as UTF-8 bytes. Your server returns `customerId`, `timestamp` and `signature`.
+4. The app gives the three values to the SDK (`identify`). Loyaltte recomputes the signature, checks the time window (**15 minutes**, either side) and ties the install to the customer. The call carries `bind: "install"`, which tells Loyaltte the install id is part of the signed text.
+
+Because the install id is signed, a signature copied from a log or a proxy is useless on any other phone or browser. The signature is single-purpose: it opens a session and nothing else.
+
+## Server examples
+
+Each example is a real file that runs in this portal's checks against the contract's test vectors (below). Pick your language.
+
+<Tabs syncKey="server">
+  <TabItem label="Node">
+    <Sample file="server/node/sign.mjs" region="sign" title="sign.mjs" />
+  </TabItem>
+  <TabItem label="Python">
+    <Sample file="server/python/sign.py" region="sign" title="sign.py" />
+  </TabItem>
+  <TabItem label="PHP">
+    <Sample file="server/php/sign.php" region="sign" title="sign.php" />
+  </TabItem>
+  <TabItem label="Java">
+    <Sample file="server/java/LoyaltteSign.java" region="sign" title="LoyaltteSign.java" />
+  </TabItem>
+  <TabItem label="Go">
+    <Sample file="server/go/sign.go" region="sign" title="sign.go" />
+  </TabItem>
+</Tabs>
+
+### The endpoint
+
+The function is the heart of it. Around it you need one route that checks **your own** session and refuses strangers. This one is Node's built-in `http`; the shape is the same in any framework.
+
+<Sample file="server/node/endpoint.mjs" region="endpoint" title="endpoint.mjs" />
+
+Rules for that route:
+
+- **Never trust a customer id sent by the app.** Take it from your own session (`customerOf(req)` above). Otherwise anyone could ask for a signature for anyone.
+- Read the identify secret from your secret store or an environment variable. Never ship it to an app or a page, and never log it.
+- Return `Cache-Control: no-store`, and rate-limit the route like any login-adjacent route.
+- Sign when the customer asks, not ahead of time: the window is 15 minutes.
+
+## Test vectors
+
+Loyaltte publishes test vectors so every language, and every SDK, can prove it signs the same way. They use the secret <code>{vectors.secret}</code>, which is a published test value, not a real secret.
+
+<div class="ld-table-wrap">
+<table>
+  <thead>
+    <tr><th>Customer id</th><th>Timestamp</th><th>Install id</th><th>Install-bound signature</th></tr>
+  </thead>
+  <tbody>
+    {vectors.vectors.map((v) => (
+      <tr>
+        <td><code>{v.customer_id}</code></td>
+        <td>{v.timestamp}</td>
+        <td><code>{v.install_id}</code></td>
+        <td><code style="word-break:break-all">{v.install_bound}</code></td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+</div>
+
+The third row is UTF-8: the signed text is the bytes of `Åsa/ü 日本`, not a transliteration. The portal's check runs all five examples against every row, both the install-bound and the plain form, on every build.
+
+## The older plain form
+
+The first SDKs, and the React Native SDK 0.1, sign without the install id: the text is `<customerId>:<timestamp>` and the call has no `bind`. It still works, with the same 15-minute window, but a plain signature can be replayed by whoever holds it for that long, so use the install-bound form wherever the SDK supports it (Android, iOS and the web do). Every example above takes the install id as `null`/empty for the plain form.
+
+## When it goes wrong
+
+| What you see | Cause |
+| --- | --- |
+| `FORBIDDEN` (403) | The signature is wrong, older than 15 minutes, or made for another install or customer. Check the text you signed, the secret, and that you used this install's id. |
+| `CONFLICT` (409) | Sign-in is not set up for the account (make an identify secret under **Settings › App push**) or it is busy. Don't loop. |
+| `signedIn = false` / `not_member` | The signature was good but that customer is not in your programme. |
+| `SESSION_ENDED` later | The session (about 30 days) ended, or the customer signed out elsewhere. Sign in again. |
+| Signature differs only for some customers | Encoding. Sign UTF-8 bytes, and sign the id exactly as you will pass it to the SDK. |
+
+<Aside type="caution" title="Replacing the identify secret">Replacing it signs every app session out at once. Do it only if the secret leaked.</Aside>

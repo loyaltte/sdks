@@ -1,0 +1,147 @@
+---
+title: "Quick start"
+description: "From nothing to your first event in a Loyaltte account in about 15 minutes, on Android, iOS, the web or React Native."
+sidebar:
+  label: 15-minute quick start
+---
+
+import { Tabs, TabItem, Steps, Aside } from "@astrojs/starlight/components";
+import Sample from "../../../components/Sample.astro";
+
+<p class="lead">You will sign a test customer in from your own server, send one event from a device, and see it on that customer's profile in Loyaltte.</p>
+
+<Aside type="note" title="Before you start">
+You need a Loyaltte account with the **Apps and website SDKs** feature switched on, and a role of owner or admin (they see **Settings › App push**). No store account is needed: the SDKs are libraries and the samples run on an emulator.
+</Aside>
+
+<Steps>
+
+1. ## Get your keys
+
+   In Loyaltte open **Settings › App push**.
+
+   - Under **SDK keys**, name your app and click **Make key**. It starts with `lak_`. This is the **publishable key**: it goes inside your app and is safe to ship.
+   - Under **Sign customers in from your app**, click **Make a secret**. This is the **identify secret** (`lps_…`). It is shown once. Keep it on your server only.
+
+   For a website, open **Settings › Website tracking** and click **Make a website key** instead; it gives you the whole script tag.
+
+   [What each key can do →](/start/keys/)
+
+2. ## Install the SDK
+
+   <Tabs syncKey="platform">
+     <TabItem label="Android">
+       Add JitPack in `settings.gradle.kts`, then the dependency in your app module.
+
+       <Sample file="install/android-settings.gradle.kts" region="repo" title="settings.gradle.kts" />
+       <Sample file="install/android-build.gradle.kts" region="dependencies" title="app/build.gradle.kts" />
+     </TabItem>
+     <TabItem label="iOS">
+       Swift Package Manager:
+
+       <Sample file="install/ios-Package.swift" region="spm" title="Package.swift" />
+
+       Or CocoaPods:
+
+       <Sample file="install/ios-Podfile" region="pods" title="Podfile" />
+     </TabItem>
+     <TabItem label="Website">
+       No install. Paste the tag from **Settings › Website tracking** into every page's `<head>`.
+
+       <Sample file="web/snippet.html" region="snippet" title="index.html" />
+     </TabItem>
+     <TabItem label="React Native">
+       <Sample file="install/rn-install.sh" region="install" title="Terminal" />
+     </TabItem>
+   </Tabs>
+
+   Then start the SDK once, as early as you can.
+
+   <Tabs syncKey="platform">
+     <TabItem label="Android">
+       <Sample file="android/src/main/kotlin/docs/App.kt" region="init" title="App.kt" />
+     </TabItem>
+     <TabItem label="iOS">
+       <Sample file="swift/Sources/Configure.swift" region="configure" title="MyApp.swift" />
+     </TabItem>
+     <TabItem label="Website">
+       The script starts itself. Page views are already being sent.
+     </TabItem>
+     <TabItem label="React Native">
+       <Sample file="react-native/Start.ts" region="init" title="start.ts" />
+     </TabItem>
+   </Tabs>
+
+3. ## Sign a customer in from your server
+
+   An app can never say who its customer is, because anyone can type a phone number. Your server signs the customer in with the identify secret and hands the app a signature. Add one endpoint to your server.
+
+   <Tabs syncKey="server">
+     <TabItem label="Node">
+       <Sample file="server/node/sign.mjs" region="sign" title="sign.mjs" />
+     </TabItem>
+     <TabItem label="Python">
+       <Sample file="server/python/sign.py" region="sign" title="sign.py" />
+     </TabItem>
+     <TabItem label="PHP">
+       <Sample file="server/php/sign.php" region="sign" title="sign.php" />
+     </TabItem>
+     <TabItem label="Java">
+       <Sample file="server/java/LoyaltteSign.java" region="sign" title="LoyaltteSign.java" />
+     </TabItem>
+     <TabItem label="Go">
+       <Sample file="server/go/sign.go" region="sign" title="sign.go" />
+     </TabItem>
+   </Tabs>
+
+   The app asks that endpoint for a signature, sending its install id, and gives the answer to the SDK.
+
+   <Tabs syncKey="platform">
+     <TabItem label="Android">
+       <Sample file="android/src/main/kotlin/docs/SignIn.kt" region="sign-in" title="SignIn.kt" />
+     </TabItem>
+     <TabItem label="iOS">
+       <Sample file="swift/Sources/SignIn.swift" region="sign-in" title="SignIn.swift" />
+     </TabItem>
+     <TabItem label="Website">
+       <Sample file="web/identify.js" region="identify" title="sign-in.js" />
+     </TabItem>
+     <TabItem label="React Native">
+       <Sample file="react-native/SignIn.ts" region="sign-in" title="signIn.ts" />
+     </TabItem>
+   </Tabs>
+
+   The customer id must be one Loyaltte knows: your own id on their profile, or their 10-digit mobile number. [The full sign-in guide](/guides/sign-customers-in/) explains the signature, the 15-minute window and what goes wrong.
+
+4. ## See the first event
+
+   Send an event from the signed-in app or page.
+
+   <Tabs syncKey="platform">
+     <TabItem label="Android">
+       <Sample file="android/src/main/kotlin/docs/Events.kt" region="track" title="Events.kt" />
+     </TabItem>
+     <TabItem label="iOS">
+       <Sample file="swift/Sources/Events.swift" region="track" title="Events.swift" />
+     </TabItem>
+     <TabItem label="Website">
+       <Sample file="web/events.js" region="events" title="events.js" />
+     </TabItem>
+     <TabItem label="React Native">
+       <Sample file="react-native/Start.ts" region="track" title="track.ts" />
+     </TabItem>
+   </Tabs>
+
+   Events are sent in small batches, so wait up to half a minute, or call `flush()`. Then in Loyaltte open **Customers**, find the customer you signed in, and look at **Event log**. You will see the event (for the web events, entries such as **Viewed a product**).
+
+   Events sent before the customer signed in were kept under a random install id. When your server signs the customer in, those earlier events join their profile.
+
+   In **Settings › App push › Devices** you can also see the install, whether it is signed in, and whether a push can reach it.
+
+</Steps>
+
+## What next
+
+- [Get started on your platform](/get-started/android/): push, the member card, the inbox, consent.
+- [Set up push](/guides/push/): each brand uploads its own Firebase and Apple credentials.
+- [Test without an account](/guides/testing/): a mock Loyaltte on your laptop.

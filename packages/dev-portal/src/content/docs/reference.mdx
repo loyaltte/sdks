@@ -1,0 +1,41 @@
+---
+title: "Reference"
+description: "Every SDK function and every REST endpoint. The SDK references are generated from the doc comments in the code, so they cannot drift from it."
+---
+
+import { LinkCard, CardGrid } from "@astrojs/starlight/components";
+
+<p class="lead">Each SDK reference lists every public function with what it does, its parameters, what it returns, the errors it can throw and an example. They are generated from the doc comments in the SDK source on every build, and a public function without documentation fails the build.</p>
+
+<CardGrid>
+  <LinkCard title="REST API" description="Every endpoint, SDK surface and server API, with request and response examples. Rendered from the OpenAPI spec." href="/api/" />
+  <LinkCard title="Android (Kotlin)" description="loyaltte-sdk and loyaltte-sdk-fcm. Generated with Dokka." href="/reference/android/" />
+  <LinkCard title="iOS (Swift)" description="LoyaltteSDK. Generated with DocC." href="/reference/ios/documentation/loyalttesdk/" />
+  <LinkCard title="Website (loyaltte.js)" description="The window.loyaltte object. Generated with TypeDoc." href="/reference/web/" />
+  <LinkCard title="React Native" description="@loyaltte/sdk-react-native. Generated with TypeDoc." href="/reference/react-native/" />
+</CardGrid>
+
+## The spec
+
+The REST reference is rendered from one OpenAPI 3.1 file that the SDKs are also built from. It is generated from the live API and checked against it, so it cannot describe something the server doesn't do.
+
+- [openapi.yaml](/openapi/openapi.yaml) and [openapi.json](/openapi/openapi.json), the same document
+- Import it into Postman, Insomnia or a code generator for your server language.
+
+Two kinds of endpoint, two kinds of key:
+
+| | Path | Key |
+| --- | --- | --- |
+| **SDK** | `/api/v1/sdk/*` | Publishable (`lak_…`), sent as `X-Loyaltte-Key` |
+| **Server API** | `/v1/*` | Secret (`lyt_live_…`), sent as `Authorization: Bearer …` |
+
+## How the references are generated
+
+| Reference | Tool | Source |
+| --- | --- | --- |
+| Android | Dokka | KDoc comments in `packages/sdk-android` |
+| iOS | DocC | Swift doc comments in `packages/sdk-ios`, exported as static HTML |
+| Website | TypeDoc | `packages/sdk-web/src/loyaltte.d.ts` |
+| React Native | TypeDoc | TSDoc comments in `packages/sdk-react-native/src/index.ts` |
+
+If a comment is thin, the fix is in the SDK source, not in this site.

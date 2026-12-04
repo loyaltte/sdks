@@ -1,0 +1,101 @@
+---
+title: "Webhooks"
+description: "Have Loyaltte tell your server the moment something happens, and verify each delivery's signature. Examples in Node, Python, PHP, Java and Go."
+---
+
+import { Tabs, TabItem, Aside } from "@astrojs/starlight/components";
+import Sample from "../../../components/Sample.astro";
+
+<p class="lead">A webhook sends each event to an address on your server as it happens. Each delivery is signed with a secret only you and Loyaltte know, so your server can check it is genuine.</p>
+
+## Set it up
+
+An owner or admin opens **Settings › Webhooks**, clicks **New webhook**, enters the https address and picks the events. Loyaltte shows the **signing secret** (`whsec_…`) once: copy it into your server's secret store. **Send a test** sends a `ping` event.
+
+Webhooks are configured in Settings, not through the API. You can have up to 10 addresses.
+
+## What you receive
+
+A `POST` with a JSON body:
+
+```json
+{
+  "id": "7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1",
+  "type": "purchase.completed",
+  "created_at": "2026-11-16T07:35:00+00:00",
+  "account_id": "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d",
+  "data": {
+    "customer_id": "3f1c2a9e-5b7d-4c11-9a2e-7d4b8c6e1f20",
+    "store_id": "8a2d4e6f-1b3c-4d5e-8f70-9a1b2c3d4e5f",
+    "amount": 4000.0,
+    "channel": "in_store"
+  }
+}
+```
+
+| Header | Holds |
+| --- | --- |
+| `Loyaltte-Signature` | `t=<unix time>,v1=<hex>[,v1=<hex>]`: check it before trusting the body. |
+| `Loyaltte-Event` | The event type, the same as `type`. |
+| `Loyaltte-Delivery` | This delivery's id; the same on a retry. |
+
+`data` always has `customer_id` and `store_id` (either may be null), plus the event's own fields. It carries ids, never a customer's phone number or email: call the [server API](/api/) with the id when you need more. Use `id` to ignore an event you have already handled.
+
+## Event types
+
+| Group | Types |
+| --- | --- |
+| Customers | `customer.created`, `customer.updated`, `customer.merged`, `customer.lifecycle_changed` |
+| Purchases | `purchase.completed` |
+| Loyalty | `loyalty.enrolled`, `loyalty.tier_changed`, `loyalty.points_earned`, `loyalty.portal_viewed`, `loyalty.portal_signed_in` |
+| Rewards | `reward.redeemed`, `reward.issued` |
+| Messages | `message.sent`, `message.delivered`, `message.bounced`, `message.complained`, `message.opened`, `message.clicked`, `message.replied` |
+| Journeys | `journey.entered`, `journey.exited` |
+| Challenges | `challenge.joined`, `challenge.halfway`, `challenge.ending_soon`, `challenge.completed` |
+| Website | `web.page_viewed`, `web.product_viewed`, `web.cart_updated`, `web.checkout_started` |
+| Imports | `import.completed`, `import.failed` |
+
+New types may be added: ignore the ones you don't know.
+
+## Verify the signature
+
+The signature is the hex **HMAC-SHA256**, keyed with the signing secret, of the timestamp, a dot, and the **raw body exactly as received**:
+
+```text
+<t>.<raw body>
+```
+
+1. Split the header on commas and read `t` and every `v1`.
+2. Refuse the delivery if `t` is more than **300 seconds** from now (a captured request can't be replayed later).
+3. Compute the HMAC over `<t>.` followed by the raw bytes of the body.
+4. Compare with each `v1` **in constant time**. During a secret rotation the header carries two `v1` values: accept either.
+
+<Aside type="caution">Use the raw bytes. If your framework parses the JSON first and you serialise it again, the bytes change and the signature fails. In Express use `express.raw()`; in Flask `request.get_data()`.</Aside>
+
+<Tabs syncKey="server">
+  <TabItem label="Node">
+    <Sample file="server/node/verify.mjs" region="verify" title="verify.mjs" />
+  </TabItem>
+  <TabItem label="Python">
+    <Sample file="server/python/verify.py" region="verify" title="verify.py" />
+  </TabItem>
+  <TabItem label="PHP">
+    <Sample file="server/php/verify.php" region="verify" title="verify.php" />
+  </TabItem>
+  <TabItem label="Java">
+    <Sample file="server/java/LoyaltteVerify.java" region="verify" title="LoyaltteVerify.java" />
+  </TabItem>
+  <TabItem label="Go">
+    <Sample file="server/go/verify.go" region="verify" title="verify.go" />
+  </TabItem>
+</Tabs>
+
+Each of these runs in this portal's checks against ten cases: a valid delivery, a rotation, a tampered body, a wrong secret, a timestamp just outside and just inside the five minutes, one from the future, a missing timestamp, a missing signature and garbage.
+
+## Answer quickly, and retries
+
+Answer with any `2xx` within **10 seconds**; do slow work afterwards. Redirects aren't followed. Anything else is retried after about 1 minute, 5 minutes, 30 minutes, then 2, 6, 12 and 24 hours. An address that keeps failing for a whole day is switched off with the reason shown in Settings; switching it on again sends what was waiting. Addresses must be https and on the public internet.
+
+Because a retry can repeat an event, handle events **idempotently**: remember each `id` you have processed and skip repeats.
+
+In **Settings › Webhooks › Recent deliveries** you can see each delivery's result (**Delivered**, **Waiting**, **Will retry**, **Gave up**), the tries it took, and click **Retry**.

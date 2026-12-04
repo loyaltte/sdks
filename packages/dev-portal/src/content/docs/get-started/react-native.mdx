@@ -1,0 +1,60 @@
+---
+title: "React Native"
+description: "Install the Loyaltte SDK for React Native, register push tokens, sign customers in and show the member card and inbox."
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Sample from "../../../components/Sample.astro";
+
+<p class="lead">TypeScript, no native code, no dependencies. It does not bundle a push library: your app gets the token from whatever it already uses (<code>@react-native-firebase/messaging</code>, Expo Notifications) and hands it to Loyaltte.</p>
+
+[Function reference](/reference/react-native/) · [Changelog](/changelog/#react-native) · [Source](https://github.com/loyaltte/sdks/tree/main/packages/sdk-react-native)
+
+## Install
+
+<Sample file="install/rn-install.sh" region="install" title="Terminal" />
+
+## Start it
+
+In Loyaltte, **Settings › App push**: add your Firebase key (Android) and/or Apple key (iPhone), make an **SDK key** (`lak_…`) and an **identify secret** (for your server).
+
+<Sample file="react-native/Start.ts" region="init" title="start.ts" />
+
+Pass `AsyncStorage` as `storage` so the install id and the session survive restarts; without it they live in memory only.
+
+## Register the push token
+
+Register the token at start and again whenever it or the permission changes.
+
+<Sample file="react-native/Push.ts" region="push" title="push.ts" />
+
+On iOS with Firebase pass `provider: "fcm"`; with a raw APNs token (hex) leave the default. [Set up push](/guides/push/).
+
+## Sign the customer in
+
+Your server makes the signature, never the app. This SDK sends no install binding, so the signature is the plain form `HMAC-SHA256(identifySecret, customerId + ":" + timestamp)`; the [server examples](/guides/sign-customers-in/#the-older-plain-form) show it (pass no install id).
+
+<Sample file="react-native/SignIn.ts" region="sign-in" title="signIn.ts" />
+<Sample file="react-native/SignIn.ts" region="sign-out" title="signOut.ts" />
+
+Until an install is signed in it gets no campaign pushes, inbox or points: a phone number typed into the app is never enough.
+
+## Events
+
+<Sample file="react-native/Start.ts" region="track" title="track.ts" />
+
+Events are batched (20, or every 10 seconds) and sent through `Loyaltte.flush()`; call it when the app goes to the background. This SDK keeps its queue in memory.
+
+## Member card, inbox, opt-out
+
+<Sample file="react-native/MemberAndInbox.ts" region="member" title="member.ts" />
+<Sample file="react-native/MemberAndInbox.ts" region="inbox" title="inbox.ts" />
+<Sample file="react-native/MemberAndInbox.ts" region="opt-out" title="optOut.ts" />
+
+## Push data and buttons
+
+A Loyaltte push's data carries `lyt_mid` (the message id), `lyt_link` (where a tap goes), `lyt_image`, `lyt_buttons` (JSON: `[{id: "b1", label, deepLink}]`, up to three) and `lyt_silent` (`"1"` for a silent push), plus your own data keys. `parseNotification(data)` reads them.
+
+On Android, FCM does not draw buttons itself: draw them from `lyt_buttons` (for example with Notifee) and pass the tapped button's id as `action`. On iOS, register categories with actions `b1` to `b3`, and add a Notification Service Extension to show `lyt_image`. The [iOS guide](/get-started/ios/#notification-service-extension) shows the extension.
+
+<Aside type="note">The React Native SDK is the thinnest of the four and is at version 0.1. The Android and iOS SDKs hold the queue on the device, sign with an install binding and keep secrets in the Keychain and Keystore. The [versioning policy](/versioning/) says what to expect while a package is below 1.0.</Aside>

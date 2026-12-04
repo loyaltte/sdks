@@ -1,0 +1,12 @@
+{
+  "extends": ["./common.json"],
+  "entryPoints": ["../../sdk-react-native/src/index.ts"],
+  "tsconfig": "./tsconfig.rn.json",
+  "name": "Loyaltte SDK for React Native",
+  "readme": "./readme.rn.md",
+  "out": "../.generated/reference/react-native",
+  "validation": { "notExported": false, "invalidLink": true, "notDocumented": true },
+  "includeVersion": false,
+  "sourceLinkTemplate": "https://github.com/loyaltte/sdks/blob/main/packages/sdk-react-native/{path}#L{line}",
+  "gitRevision": "main"
+}

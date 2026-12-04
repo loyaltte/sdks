@@ -1,0 +1,41 @@
+---
+title: "How it fits together"
+description: "The pieces of a Loyaltte integration, one picture, and what talks to what."
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+<p class="lead">Every SDK talks to the same versioned API with the same rules, so what this page says holds for Android, iOS, React Native and the web.</p>
+
+## The pieces
+
+| Piece | What it is | Talks to |
+| --- | --- | --- |
+| **Your app or page** | Runs an SDK with the publishable key. | Loyaltte's SDK API (`/api/v1/sdk/*`) and **your server**. |
+| **Your server** | Holds the identify secret and, if you use the server API, a secret key. Signs customers in. | Loyaltte's server API (`/v1/*`). Receives webhooks. |
+| **Loyaltte** | Stores customers, events, points and tiers. Sends pushes through your Firebase and Apple accounts. | Your Firebase and Apple accounts, your webhooks. |
+
+## A customer signs in
+
+1. The customer logs in to **your** app, as they do today.
+2. The app asks **your server** to sign them in with Loyaltte, sending the SDK's install id.
+3. Your server signs `customerId:timestamp:installId` with the identify secret and returns the three values.
+4. The app gives them to the SDK (`identify`). Loyaltte checks the signature, ties the install to the customer and opens a session (about 30 days).
+
+The install's earlier anonymous events become the customer's. From then on the app can read the inbox and member card, and set the customer's channel consent.
+
+## An event travels
+
+`track` returns at once. The SDK keeps the event on the device, sends it in a batch (size and interval come from your Loyaltte settings), retries with backoff if the network or server fails, and gives each event an id so a retry is never counted twice. See [Offline and batching](/guides/offline-and-batching/).
+
+## A push arrives
+
+Loyaltte sends through your Firebase or Apple account. The SDK records **delivered**, **opened** and **dismissed** receipts, which feed your campaign reports. See [Set up push](/guides/push/).
+
+## What the SDKs ask on start
+
+The first call is `GET /sdk/config`: batch size, flush interval, limits, which features your account has on, and whether this SDK version is still supported. Every request carries `X-Loyaltte-SDK: <platform>/<version>`. Loyaltte shows which versions your apps use, and can tell an old SDK to update. It keeps working either way.
+
+<Aside type="tip">
+The API is described once, in an [OpenAPI spec](/api/) generated from the live API and checked against it. The SDKs are built from it and pass the same [contract test suite](/guides/testing/), so they behave the same way.
+</Aside>

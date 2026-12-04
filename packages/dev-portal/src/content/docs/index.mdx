@@ -1,0 +1,57 @@
+---
+title: "Loyaltte Developers"
+description: "SDKs for Android, iOS, React Native and the web, a REST API for your servers, and guides for putting Loyaltte loyalty inside your own apps."
+template: splash
+tableOfContents: false
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import HomeHero from "../../components/HomeHero.astro";
+import Features from "../../components/Features.astro";
+import PlatformCards from "../../components/PlatformCards.astro";
+import QuickSteps from "../../components/QuickSteps.astro";
+import KeysCards from "../../components/KeysCards.astro";
+import Sample from "../../components/Sample.astro";
+
+<HomeHero>
+  <Tabs syncKey="platform">
+    <TabItem label="Android">
+      <Sample file="android/src/main/kotlin/docs/App.kt" region="init" title="App.kt" />
+    </TabItem>
+    <TabItem label="iOS">
+      <Sample file="swift/Sources/Configure.swift" region="configure" title="MyApp.swift" />
+    </TabItem>
+    <TabItem label="Website">
+      <Sample file="web/snippet.html" region="snippet" title="index.html" />
+    </TabItem>
+  </Tabs>
+</HomeHero>
+
+<section class="lp-section">
+  <p class="lp-eyebrow">What you can build</p>
+  <h2>Everything a loyalty programme needs, inside your own product</h2>
+  <p class="lp-lede">One API behind every SDK, so what works on a phone works the same on the web and on your servers.</p>
+  <Features />
+</section>
+
+<section class="lp-section">
+  <p class="lp-eyebrow">Pick your platform</p>
+  <h2>Libraries for every client</h2>
+  <p class="lp-lede">Each one keeps events on the device while offline, retries with backoff, and never counts an event twice.</p>
+  <PlatformCards />
+</section>
+
+<section class="lp-section">
+  <p class="lp-eyebrow">The 15-minute quick start</p>
+  <h2>From nothing to your first event in Loyaltte</h2>
+  <p class="lp-lede">Four steps. No store accounts, no app to publish: the SDKs are libraries, and the samples run on an emulator.</p>
+  <QuickSteps />
+</section>
+
+<section class="lp-section">
+  <p class="lp-eyebrow">Keys, explained</p>
+  <h2>Three secrets, one rule: only a server holds a secret</h2>
+  <p class="lp-lede">A publishable key is public by design. Everything that can change or read your account stays on your server.</p>
+  <KeysCards />
+  <p style="margin-top:1.25rem"><a href="/start/keys/">How the keys work together →</a></p>
+</section>

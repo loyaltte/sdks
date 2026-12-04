@@ -1,0 +1,15 @@
+---
+import Default from "@astrojs/starlight/components/SocialIcons.astro";
+const path = Astro.url.pathname;
+const links = [
+  { href: "/start/quick-start/", label: "Quick start", on: path.startsWith("/start") || path.startsWith("/get-started") },
+  { href: "/guides/sign-customers-in/", label: "Guides", on: path.startsWith("/guides") },
+  { href: "/reference/", label: "SDK reference", on: path.startsWith("/reference") },
+  { href: "/api/", label: "REST API", on: path.startsWith("/api") },
+  { href: "/changelog/", label: "Changelog", on: path.startsWith("/changelog") || path.startsWith("/versioning") },
+];
+---
+<nav class="ld-hnav" aria-label="Sections">
+  {links.map((l) => <a href={l.href} aria-current={l.on ? "true" : undefined}>{l.label}</a>)}
+</nav>
+<Default {...Astro.props}><slot /></Default>

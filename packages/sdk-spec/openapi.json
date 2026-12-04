@@ -26,9 +26,7 @@
       "get": {
         "operationId": "getConfig",
         "summary": "Start-up configuration",
-        "tags": [
-          "SDK"
-        ],
+        "tags": ["SDK"],
         "description": "The SDK's first call: feature flags, batch size and flush interval, the limits the server enforces, and whether the SDK's version (`X-Loyaltte-SDK`) is still supported. Key in `X-Loyaltte-Key`.",
         "security": [
           {
@@ -123,17 +121,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -166,17 +159,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -188,9 +176,7 @@
       "post": {
         "operationId": "registerDevice",
         "summary": "Register or refresh an install and its push token",
-        "tags": [
-          "SDK"
-        ],
+        "tags": ["SDK"],
         "description": "Creates or updates this install. Call it on start, whenever the push token (FCM, APNs or HMS) or the notification permission changes. Send `request_device_secret: true` the first time.",
         "security": [
           {
@@ -223,9 +209,7 @@
                       }
                     ],
                     "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
-                    "examples": [
-                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
-                    ]
+                    "examples": ["lak_8k2Pq0xT1mZr9VhYw3cN7aBd"]
                   },
                   "device_secret": {
                     "anyOf": [
@@ -241,26 +225,17 @@
                   "install_id": {
                     "type": "string",
                     "description": "The SDK's id for this install: made once, kept on the device, 8-128 letters, digits or . _ : -",
-                    "examples": [
-                      "inst_3f2a9c1d7b"
-                    ]
+                    "examples": ["inst_3f2a9c1d7b"]
                   },
                   "platform": {
                     "type": "string",
-                    "enum": [
-                      "android",
-                      "ios"
-                    ]
+                    "enum": ["android", "ios"]
                   },
                   "provider": {
                     "anyOf": [
                       {
                         "type": "string",
-                        "enum": [
-                          "fcm",
-                          "apns",
-                          "hms"
-                        ]
+                        "enum": ["fcm", "apns", "hms"]
                       },
                       {
                         "type": "null"
@@ -282,12 +257,7 @@
                   },
                   "push_permission": {
                     "type": "string",
-                    "enum": [
-                      "granted",
-                      "provisional",
-                      "denied",
-                      "not_determined"
-                    ],
+                    "enum": ["granted", "provisional", "denied", "not_determined"],
                     "default": "not_determined"
                   },
                   "app_version": {
@@ -337,10 +307,7 @@
                 },
                 "additionalProperties": true,
                 "type": "object",
-                "required": [
-                  "install_id",
-                  "platform"
-                ]
+                "required": ["install_id", "platform"]
               }
             }
           },
@@ -358,10 +325,7 @@
                     },
                     "status": {
                       "type": "string",
-                      "enum": [
-                        "active",
-                        "uninstalled"
-                      ]
+                      "enum": ["active", "uninstalled"]
                     },
                     "created": {
                       "type": "boolean"
@@ -388,13 +352,7 @@
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "device_id",
-                    "status",
-                    "created",
-                    "linked",
-                    "reachable"
-                  ]
+                  "required": ["device_id", "status", "created", "linked", "reachable"]
                 }
               }
             }
@@ -427,17 +385,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -470,17 +423,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -513,17 +461,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -556,17 +499,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -578,9 +516,7 @@
       "post": {
         "operationId": "unregisterDevice",
         "summary": "Remove this install's push token",
-        "tags": [
-          "SDK"
-        ],
+        "tags": ["SDK"],
         "description": "The user turned notifications off in the app. Safe to repeat.",
         "security": [
           {
@@ -613,9 +549,7 @@
                       }
                     ],
                     "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
-                    "examples": [
-                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
-                    ]
+                    "examples": ["lak_8k2Pq0xT1mZr9VhYw3cN7aBd"]
                   },
                   "device_secret": {
                     "anyOf": [
@@ -634,9 +568,7 @@
                 },
                 "additionalProperties": true,
                 "type": "object",
-                "required": [
-                  "install_id"
-                ]
+                "required": ["install_id"]
               }
             }
           },
@@ -659,10 +591,7 @@
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "unregistered",
-                    "reachable"
-                  ]
+                  "required": ["unregistered", "reachable"]
                 }
               }
             }
@@ -695,17 +624,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -738,17 +662,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -781,17 +700,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -824,17 +738,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -846,9 +755,7 @@
       "post": {
         "operationId": "identify",
         "summary": "Sign a customer in (verified identity)",
-        "tags": [
-          "SDK"
-        ],
+        "tags": ["SDK"],
         "description": "The brand's server signs the login with the identify secret; the SDK passes it on. Ties the install to the customer (earlier anonymous events become theirs) and opens an app session.",
         "security": [
           {
@@ -881,9 +788,7 @@
                       }
                     ],
                     "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
-                    "examples": [
-                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
-                    ]
+                    "examples": ["lak_8k2Pq0xT1mZr9VhYw3cN7aBd"]
                   },
                   "device_secret": {
                     "anyOf": [
@@ -927,12 +832,7 @@
                 },
                 "additionalProperties": true,
                 "type": "object",
-                "required": [
-                  "install_id",
-                  "customer_id",
-                  "timestamp",
-                  "signature"
-                ]
+                "required": ["install_id", "customer_id", "timestamp", "signature"]
               }
             }
           },
@@ -947,10 +847,7 @@
                   "properties": {
                     "status": {
                       "type": "string",
-                      "enum": [
-                        "signed_in",
-                        "not_member"
-                      ]
+                      "enum": ["signed_in", "not_member"]
                     },
                     "session": {
                       "anyOf": [
@@ -986,9 +883,7 @@
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "status"
-                  ]
+                  "required": ["status"]
                 }
               }
             }
@@ -1021,17 +916,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -1064,17 +954,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -1107,17 +992,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -1150,17 +1030,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -1193,17 +1068,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -1215,9 +1085,7 @@
       "post": {
         "operationId": "signOut",
         "summary": "Sign the customer out",
-        "tags": [
-          "SDK"
-        ],
+        "tags": ["SDK"],
         "security": [
           {
             "publishableKey": []
@@ -1249,9 +1117,7 @@
                       }
                     ],
                     "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
-                    "examples": [
-                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
-                    ]
+                    "examples": ["lak_8k2Pq0xT1mZr9VhYw3cN7aBd"]
                   },
                   "device_secret": {
                     "anyOf": [
@@ -1306,9 +1172,7 @@
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "status"
-                  ]
+                  "required": ["status"]
                 }
               }
             }
@@ -1341,17 +1205,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -1384,17 +1243,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -1427,17 +1281,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -1470,17 +1319,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -1492,9 +1336,7 @@
       "post": {
         "operationId": "trackEvents",
         "summary": "Track events, one or a batch of up to 100",
-        "tags": [
-          "SDK"
-        ],
+        "tags": ["SDK"],
         "description": "Every event carries an `id`: an event whose id was already received is counted as a duplicate, never twice, so a client may retry a whole batch.",
         "security": [
           {
@@ -1527,9 +1369,7 @@
                       }
                     ],
                     "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
-                    "examples": [
-                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
-                    ]
+                    "examples": ["lak_8k2Pq0xT1mZr9VhYw3cN7aBd"]
                   },
                   "device_secret": {
                     "anyOf": [
@@ -1577,10 +1417,7 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "id",
-                        "type"
-                      ]
+                      "required": ["id", "type"]
                     },
                     "type": "array",
                     "maxItems": 100,
@@ -1589,10 +1426,7 @@
                 },
                 "additionalProperties": true,
                 "type": "object",
-                "required": [
-                  "install_id",
-                  "events"
-                ]
+                "required": ["install_id", "events"]
               }
             }
           },
@@ -1634,11 +1468,7 @@
                         },
                         "additionalProperties": true,
                         "type": "object",
-                        "required": [
-                          "index",
-                          "id",
-                          "reason"
-                        ]
+                        "required": ["index", "id", "reason"]
                       },
                       "type": "array"
                     },
@@ -1648,12 +1478,7 @@
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "accepted",
-                    "duplicates",
-                    "rejected",
-                    "dropped_properties"
-                  ]
+                  "required": ["accepted", "duplicates", "rejected", "dropped_properties"]
                 }
               }
             }
@@ -1686,17 +1511,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -1729,17 +1549,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -1772,17 +1587,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -1815,17 +1625,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -1837,9 +1642,7 @@
       "post": {
         "operationId": "sendReceipt",
         "summary": "Push delivered, opened or dismissed",
-        "tags": [
-          "SDK"
-        ],
+        "tags": ["SDK"],
         "security": [
           {
             "publishableKey": []
@@ -1871,9 +1674,7 @@
                       }
                     ],
                     "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
-                    "examples": [
-                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
-                    ]
+                    "examples": ["lak_8k2Pq0xT1mZr9VhYw3cN7aBd"]
                   },
                   "device_secret": {
                     "anyOf": [
@@ -1896,11 +1697,7 @@
                   },
                   "kind": {
                     "type": "string",
-                    "enum": [
-                      "delivered",
-                      "opened",
-                      "dismissed"
-                    ]
+                    "enum": ["delivered", "opened", "dismissed"]
                   },
                   "action": {
                     "anyOf": [
@@ -1916,11 +1713,7 @@
                 },
                 "additionalProperties": true,
                 "type": "object",
-                "required": [
-                  "install_id",
-                  "message_id",
-                  "kind"
-                ]
+                "required": ["install_id", "message_id", "kind"]
               }
             }
           },
@@ -1940,9 +1733,7 @@
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "accepted"
-                  ]
+                  "required": ["accepted"]
                 }
               }
             }
@@ -1975,17 +1766,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -2018,17 +1804,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -2061,17 +1842,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -2104,17 +1880,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -2126,9 +1897,7 @@
       "post": {
         "operationId": "optOut",
         "summary": "This install stops (or starts) getting pushes",
-        "tags": [
-          "SDK"
-        ],
+        "tags": ["SDK"],
         "security": [
           {
             "publishableKey": []
@@ -2160,9 +1929,7 @@
                       }
                     ],
                     "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
-                    "examples": [
-                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
-                    ]
+                    "examples": ["lak_8k2Pq0xT1mZr9VhYw3cN7aBd"]
                   },
                   "device_secret": {
                     "anyOf": [
@@ -2185,9 +1952,7 @@
                 },
                 "additionalProperties": true,
                 "type": "object",
-                "required": [
-                  "install_id"
-                ]
+                "required": ["install_id"]
               }
             }
           },
@@ -2209,10 +1974,7 @@
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "opted_out",
-                    "reachable"
-                  ]
+                  "required": ["opted_out", "reachable"]
                 }
               }
             }
@@ -2245,17 +2007,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -2288,17 +2045,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -2331,17 +2083,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -2374,17 +2121,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -2396,9 +2138,7 @@
       "post": {
         "operationId": "setConsent",
         "summary": "Push opt-in or out, and the customer's channel consent",
-        "tags": [
-          "SDK"
-        ],
+        "tags": ["SDK"],
         "security": [
           {
             "publishableKey": []
@@ -2430,9 +2170,7 @@
                       }
                     ],
                     "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
-                    "examples": [
-                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
-                    ]
+                    "examples": ["lak_8k2Pq0xT1mZr9VhYw3cN7aBd"]
                   },
                   "device_secret": {
                     "anyOf": [
@@ -2483,11 +2221,7 @@
                           "type": "boolean"
                         },
                         "propertyNames": {
-                          "enum": [
-                            "sms",
-                            "whatsapp",
-                            "email"
-                          ]
+                          "enum": ["sms", "whatsapp", "email"]
                         },
                         "type": "object"
                       },
@@ -2572,17 +2306,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -2615,17 +2344,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -2658,17 +2382,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -2701,17 +2420,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -2723,9 +2437,7 @@
       "post": {
         "operationId": "listInbox",
         "summary": "The app inbox, newest first",
-        "tags": [
-          "SDK"
-        ],
+        "tags": ["SDK"],
         "description": "50 a page; `before` is the `created_at` of the last message you have. Needs the session of a sign-in.",
         "security": [
           {
@@ -2758,9 +2470,7 @@
                       }
                     ],
                     "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
-                    "examples": [
-                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
-                    ]
+                    "examples": ["lak_8k2Pq0xT1mZr9VhYw3cN7aBd"]
                   },
                   "device_secret": {
                     "anyOf": [
@@ -2790,9 +2500,7 @@
                 },
                 "additionalProperties": true,
                 "type": "object",
-                "required": [
-                  "session"
-                ]
+                "required": ["session"]
               }
             }
           },
@@ -2880,11 +2588,7 @@
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "messages",
-                    "unread",
-                    "more"
-                  ]
+                  "required": ["messages", "unread", "more"]
                 }
               }
             }
@@ -2917,17 +2621,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -2960,17 +2659,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -3003,17 +2697,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -3046,17 +2735,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -3068,9 +2752,7 @@
       "post": {
         "operationId": "markInboxRead",
         "summary": "Mark inbox messages read",
-        "tags": [
-          "SDK"
-        ],
+        "tags": ["SDK"],
         "security": [
           {
             "publishableKey": []
@@ -3102,9 +2784,7 @@
                       }
                     ],
                     "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
-                    "examples": [
-                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
-                    ]
+                    "examples": ["lak_8k2Pq0xT1mZr9VhYw3cN7aBd"]
                   },
                   "device_secret": {
                     "anyOf": [
@@ -3137,10 +2817,7 @@
                 },
                 "additionalProperties": true,
                 "type": "object",
-                "required": [
-                  "session",
-                  "ids"
-                ]
+                "required": ["session", "ids"]
               }
             }
           },
@@ -3159,9 +2836,7 @@
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "updated"
-                  ]
+                  "required": ["updated"]
                 }
               }
             }
@@ -3194,17 +2869,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -3237,17 +2907,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -3280,17 +2945,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -3323,17 +2983,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -3345,9 +3000,7 @@
       "post": {
         "operationId": "deleteInbox",
         "summary": "Delete inbox messages",
-        "tags": [
-          "SDK"
-        ],
+        "tags": ["SDK"],
         "security": [
           {
             "publishableKey": []
@@ -3379,9 +3032,7 @@
                       }
                     ],
                     "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
-                    "examples": [
-                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
-                    ]
+                    "examples": ["lak_8k2Pq0xT1mZr9VhYw3cN7aBd"]
                   },
                   "device_secret": {
                     "anyOf": [
@@ -3414,10 +3065,7 @@
                 },
                 "additionalProperties": true,
                 "type": "object",
-                "required": [
-                  "session",
-                  "ids"
-                ]
+                "required": ["session", "ids"]
               }
             }
           },
@@ -3436,9 +3084,7 @@
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "updated"
-                  ]
+                  "required": ["updated"]
                 }
               }
             }
@@ -3471,17 +3117,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -3514,17 +3155,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -3557,17 +3193,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -3600,17 +3231,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -3622,9 +3248,7 @@
       "post": {
         "operationId": "getMember",
         "summary": "The member card: points, tier, code and QR",
-        "tags": [
-          "SDK"
-        ],
+        "tags": ["SDK"],
         "description": "Only the signed-in customer's own card (the session of a verified identify): never anyone else's.",
         "security": [
           {
@@ -3657,9 +3281,7 @@
                       }
                     ],
                     "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
-                    "examples": [
-                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
-                    ]
+                    "examples": ["lak_8k2Pq0xT1mZr9VhYw3cN7aBd"]
                   },
                   "device_secret": {
                     "anyOf": [
@@ -3678,9 +3300,7 @@
                 },
                 "additionalProperties": true,
                 "type": "object",
-                "required": [
-                  "session"
-                ]
+                "required": ["session"]
               }
             }
           },
@@ -3779,12 +3399,7 @@
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "points_balance",
-                    "currency",
-                    "rewards",
-                    "vouchers"
-                  ]
+                  "required": ["points_balance", "currency", "rewards", "vouchers"]
                 }
               }
             }
@@ -3817,17 +3432,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -3860,17 +3470,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -3903,17 +3508,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -3946,17 +3546,12 @@
                       },
                       "additionalProperties": true,
                       "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ]
+                      "required": ["code", "message"]
                     }
                   },
                   "additionalProperties": true,
                   "type": "object",
-                  "required": [
-                    "error"
-                  ]
+                  "required": ["error"]
                 }
               }
             }
@@ -3967,9 +3562,7 @@
     "/v1/key": {
       "get": {
         "operationId": "checkKey",
-        "tags": [
-          "Server API"
-        ],
+        "tags": ["Server API"],
         "summary": "Check your key",
         "description": "Which account and mode (live or test) the key is for, its permissions and stores. A good first call.\n\nAny server key (not a key that can only send website and app events).",
         "x-scope": null,
@@ -3987,18 +3580,12 @@
                 "example": {
                   "key_id": "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e",
                   "mode": "live",
-                  "scopes": [
-                    "bills:write",
-                    "customers:read",
-                    "customers:write"
-                  ],
+                  "scopes": ["bills:write", "customers:read", "customers:write"],
                   "account": {
                     "id": "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d",
                     "name": "Kaveri Living & Co."
                   },
-                  "stores": [
-                    "8a2d4e6f-1b3c-4d5e-8f70-9a1b2c3d4e5f"
-                  ]
+                  "stores": ["8a2d4e6f-1b3c-4d5e-8f70-9a1b2c3d4e5f"]
                 }
               }
             }
@@ -4064,9 +3651,7 @@
     "/v1/events": {
       "post": {
         "operationId": "serverTrackEvents",
-        "tags": [
-          "Server API"
-        ],
+        "tags": ["Server API"],
         "summary": "Send website and app events",
         "description": "Up to 100 events a call, at most 256 KB: `page_viewed`, `product_viewed`, `cart_updated`, `checkout_started` or any name of your own. Say who it was with `anonymous_id` (the visitor) and/or `customer` (phone, email or your external_id). Give each event an `id` so a resend is counted once. Events older than 7 days are turned down. A key used in a web page may be sent as `key` in the body, and must hold only this permission.\n\nKey permission: **Send website and app events** (`events:write`).",
         "x-scope": "events:write",
@@ -4157,9 +3742,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "events"
-                ],
+                "required": ["events"],
                 "properties": {
                   "key": {
                     "type": "string",
@@ -4170,9 +3753,7 @@
                     "maxItems": 100,
                     "items": {
                       "type": "object",
-                      "required": [
-                        "type"
-                      ],
+                      "required": ["type"],
                       "properties": {
                         "id": {
                           "type": "string",
@@ -4245,9 +3826,7 @@
     "/v1/identify": {
       "post": {
         "operationId": "serverIdentify",
-        "tags": [
-          "Server API"
-        ],
+        "tags": ["Server API"],
         "summary": "Say who a visitor is",
         "description": "Ties a visitor's `anonymous_id` to a customer, by phone, email or external_id. Earlier events from that visitor become the customer's, and later ones are theirs as they arrive. Limited to 120 calls a minute per key.\n\nKey permission: **Send website and app events** (`events:write`).",
         "x-scope": "events:write",
@@ -4336,9 +3915,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "anonymous_id"
-                ],
+                "required": ["anonymous_id"],
                 "properties": {
                   "key": {
                     "type": "string",
@@ -4375,9 +3952,7 @@
     "/v1/customers/lookup": {
       "get": {
         "operationId": "lookupCustomer",
-        "tags": [
-          "Server API"
-        ],
+        "tags": ["Server API"],
         "summary": "Look up a customer",
         "description": "Finds a customer by `phone`, `email` or `external_id` (your own id), matched the way Loyaltte matches everywhere: +91 or 0 in front of a mobile doesn't matter, email is not case sensitive, and your id is checked first. `found` is false when there's no such customer. Contact details are masked unless you sent them. Lookups have their own limit, 60 a minute per key (429 past it), and are counted per key.\n\nKey permission: **Read customers** (`customers:read`).",
         "x-scope": "customers:read",
@@ -4399,9 +3974,7 @@
                     "name": "Ananya Rao",
                     "phone": "9876543210",
                     "email": "a•••@example.com",
-                    "external_ids": [
-                      "SHOP-10442"
-                    ],
+                    "external_ids": ["SHOP-10442"],
                     "member": true,
                     "program": "Kaveri Circle",
                     "tier": "Gold",
@@ -4532,9 +4105,7 @@
     "/v1/customers/{customer_id}": {
       "get": {
         "operationId": "getCustomer",
-        "tags": [
-          "Server API"
-        ],
+        "tags": ["Server API"],
         "summary": "Get a customer",
         "description": "The profile summary: membership and tier, points and what they're worth, lifetime spend, visits and consent. No birth date or address; phone and email are masked.\n\nKey permission: **Read customers** (`customers:read`).",
         "x-scope": "customers:read",
@@ -4555,9 +4126,7 @@
                     "name": "Ananya Rao",
                     "phone": "98••••••10",
                     "email": "a•••@example.com",
-                    "external_ids": [
-                      "SHOP-10442"
-                    ],
+                    "external_ids": ["SHOP-10442"],
                     "member": true,
                     "program": "Kaveri Circle",
                     "tier": "Gold",
@@ -4647,9 +4216,7 @@
     "/v1/customers/{customer_id}/points": {
       "get": {
         "operationId": "getCustomerPoints",
-        "tags": [
-          "Server API"
-        ],
+        "tags": ["Server API"],
         "summary": "Get a points balance",
         "description": "The balance, lifetime earned and redeemed, and points expiring in the next 30 days.\n\nKey permission: **Read points** (`points:read`).",
         "x-scope": "points:read",
@@ -4745,9 +4312,7 @@
     "/v1/bills/preview": {
       "post": {
         "operationId": "previewBill",
-        "tags": [
-          "Server API"
-        ],
+        "tags": ["Server API"],
         "summary": "Preview a bill",
         "description": "Works out a bill without recording it: the voucher, the most points that can be spent and what they take off, what's payable and the points it will earn (`earn`). `problems` lists anything that would stop it going through.\n\nKey permission: **Record bills and returns** (`bills:write`).",
         "x-scope": "bills:write",
@@ -4876,9 +4441,7 @@
     "/v1/bills": {
       "post": {
         "operationId": "recordBill",
-        "tags": [
-          "Server API"
-        ],
+        "tags": ["Server API"],
         "summary": "Record a bill",
         "description": "Records the sale with the same engine as the till: points earned by the program's rules (tiers, bonuses, product and category rules when you send `items`), points or a voucher spent, all together or not at all. Identify the customer by `customer.phone`, `customer_id`, `external_id` or `email`, or leave `customer` out for a walk-in. `bill_number` is unique per bill: the same bill again returns the first receipt with `replayed: true`; a different bill (another store, amount or customer) with a number already used is refused with 409. `how_identified` says how the till found the customer (phone, qr, member_code, or pos, the default). `occurred_at` needs a timezone offset and can be at most 7 days in the past and 5 minutes ahead (400 with `fields.occurred_at` otherwise). An item's `sku` finds that product or variant in the catalogue (not case sensitive), so the bill line points at the exact size or flavour sold; an unknown SKU adds a product, listed under **Needs details** on the Catalogue page.\n\nKey permission: **Record bills and returns** (`bills:write`).",
         "x-scope": "bills:write",
@@ -5034,9 +4597,7 @@
     "/v1/returns": {
       "post": {
         "operationId": "recordReturn",
-        "tags": [
-          "Server API"
-        ],
+        "tags": ["Server API"],
         "summary": "Record a return",
         "description": "A full or part return against an earlier bill. Earned points come back off for the share returned (never below zero), and points spent on the bill go back. `return_number` is unique per return; the same one again records nothing new (`replayed: true`).\n\nKey permission: **Record bills and returns** (`bills:write`).",
         "x-scope": "bills:write",
@@ -5175,22 +4736,14 @@
         "operationId": "receiveWebhook",
         "summary": "An event Loyaltte sends to your server",
         "description": "Check `Loyaltte-Signature` (`t=<unix time>,v1=<hex>[,v1=<hex>]`) before trusting the body: the signature is the hex HMAC-SHA256, keyed with the signing secret (`whsec_…`), of `<t>` + `.` + the raw body exactly as received. Compare in constant time; refuse a `t` more than 300 seconds from now (replay); during a secret rotation accept either `v1`. Headers: `Loyaltte-Event` (the type), `Loyaltte-Delivery` (this delivery's id, the same on a retry).",
-        "tags": [
-          "Server API"
-        ],
+        "tags": ["Server API"],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "id",
-                  "type",
-                  "created_at",
-                  "account_id",
-                  "data"
-                ],
+                "required": ["id", "type", "created_at", "account_id", "data"],
                 "properties": {
                   "id": {
                     "type": "string",
@@ -5373,12 +4926,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": [
-                  "phone",
-                  "qr",
-                  "member_code",
-                  "pos"
-                ]
+                "enum": ["phone", "qr", "member_code", "pos"]
               },
               {
                 "type": "null"
@@ -5390,11 +4938,7 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "store_id",
-          "amount",
-          "bill_number"
-        ],
+        "required": ["store_id", "amount", "bill_number"],
         "title": "BillIn"
       },
       "BillPreviewIn": {
@@ -5498,12 +5042,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": [
-                  "phone",
-                  "qr",
-                  "member_code",
-                  "pos"
-                ]
+                "enum": ["phone", "qr", "member_code", "pos"]
               },
               {
                 "type": "null"
@@ -5515,10 +5054,7 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "store_id",
-          "amount"
-        ],
+        "required": ["store_id", "amount"],
         "title": "BillPreviewIn"
       },
       "CounterLineIn": {
@@ -5582,9 +5118,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "amount"
-        ],
+        "required": ["amount"],
         "title": "CounterLineIn"
       },
       "CustomerRef": {
@@ -5647,10 +5181,7 @@
         "properties": {
           "error": {
             "type": "object",
-            "required": [
-              "code",
-              "message"
-            ],
+            "required": ["code", "message"],
             "properties": {
               "code": {
                 "type": "string",
@@ -5706,11 +5237,7 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "bill_number",
-          "return_number",
-          "amount"
-        ],
+        "required": ["bill_number", "return_number", "amount"],
         "title": "ReturnIn"
       }
     },
@@ -5719,7 +5246,7 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-Loyaltte-Key",
-        "description": "Publishable (for apps and websites): `lak_…`, from Settings > Integrations > API keys."
+        "description": "Publishable (for apps and websites): `lak_…`, made in Settings › App push (also listed under Settings › API keys as Publishable)."
       },
       "publishableKeyInBody": {
         "type": "apiKey",
@@ -5747,15 +5274,7 @@
     "multiplier": 2,
     "jitter": "full",
     "max_attempts": 8,
-    "retry_statuses": [
-      408,
-      425,
-      429,
-      500,
-      502,
-      503,
-      504
-    ],
+    "retry_statuses": [408, 425, 429, 500, 502, 503, 504],
     "honour_retry_after": true
   },
   "x-sdk-platforms": [

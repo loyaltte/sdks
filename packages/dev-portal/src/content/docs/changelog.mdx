@@ -1,0 +1,50 @@
+---
+title: "Changelog"
+description: "What changed in each Loyaltte SDK release, per SDK, newest first."
+---
+
+<p class="lead">One list per SDK, newest first. Each SDK has its own version and its own git tag in the <a href="https://github.com/loyaltte/sdks/tags">public repository</a>. How versions are numbered and retired: <a href="/versioning/">versioning and deprecation</a>.</p>
+
+## Android
+
+Artifacts `com.github.loyaltte.sdks:loyaltte-sdk` and `loyaltte-sdk-fcm`. Tags `android-vX.Y.Z`.
+
+### 0.1.1 (4 Dec 2026)
+
+- `loyaltte-sdk-fcm` requires minSdk 24 (`firebase-messaging` 26 needs it). The core `loyaltte-sdk` stays at minSdk 23.
+
+### 0.1.0 (4 Dec 2026)
+
+- First release.
+
+## iOS
+
+Swift package and CocoaPod `LoyaltteSDK`. Tags `vX.Y.Z`.
+
+### 1.0.0 (4 Dec 2026)
+
+- First release: events with an offline queue, push with receipts and a Notification Service Extension helper, the inbox, the member card, verified sign-in, consent and opt-out. iOS 15 and later, no dependencies.
+
+## Website
+
+`loyaltte.js`. Tags `web-vX.Y.Z`.
+
+### 2.0.0 (4 Dec 2026)
+
+- Moved to the SDK API (`/api/v1/sdk/*`) with a publishable `lak_` key, batching, backoff with `Retry-After`, an offline queue in `localStorage` and idempotent event ids.
+- **Verified sign-in only**: `loyaltte.identify({ customerId, timestamp, signature })`. `identify({ phone })` and `identify({ email })` are no longer sent from the browser; they log a console warning.
+- New: `installId()`, `flush()`, `pending()`, `signOut()` (rotates the visitor id).
+- Page addresses lose their query string and fragment before sending, except `utm_*` tags.
+- Tags with a website key (`lyt_…`) keep working through the previous API.
+
+## React Native
+
+`@loyaltte/sdk-react-native`. Tags `react-native-vX.Y.Z`.
+
+### 0.1.0 (4 Dec 2026)
+
+- First release: push registration, receipts, events, the inbox, the member card and opt-out. Sends `X-Loyaltte-SDK: react-native/<version>`.
+
+## API spec
+
+`packages/sdk-spec`, version 1.0.0. The SDK surface and the server API in one OpenAPI document, the contract test suite and the mock server.

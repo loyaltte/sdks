@@ -1,0 +1,25 @@
+/* TypeDoc skin: Loyaltte's tokens (packages/ui globals.css). The portal bar is added by scripts/postprocess-reference.mjs. */
+:root {
+  --light-color-background: #ffffff;
+  --light-color-background-secondary: #f8f9fb;
+  --light-color-background-navbar: #ffffff;
+  --light-color-text: #2a3446;
+  --light-color-text-aside: #5d6879;
+  --light-color-link: #1746bf;
+  --light-color-accent: #e4e7ec;
+  --light-color-active-menu-item: #edf3ff;
+  --dark-color-background: #111113;
+  --dark-color-background-secondary: #151518;
+  --dark-color-background-navbar: #111113;
+  --dark-color-text: #dcdce0;
+  --dark-color-text-aside: #9fa1a8;
+  --dark-color-link: #86abf6;
+  --dark-color-accent: #26262b;
+  --dark-color-active-menu-item: #172036;
+}
+body {
+  font-family: "Bai Jamjuree", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+code, pre {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}

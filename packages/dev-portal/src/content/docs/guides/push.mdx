@@ -1,0 +1,93 @@
+---
+title: "Set up push"
+description: "Firebase for Android, APNs for iOS with a Notification Service Extension, and Huawei. Why each brand uploads its own credentials in Settings › App push."
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import Sample from "../../../components/Sample.astro";
+
+<p class="lead">Loyaltte sends a brand's pushes through the brand's own Firebase and Apple accounts. You upload the credentials once, in Settings, and the SDK registers each install's token and reports receipts.</p>
+
+## Why each brand uploads its own credentials
+
+A push token only works with credentials from the app it belongs to. Firebase issues a token per Firebase project, and Apple issues one per app and developer team. So the sender has to be you:
+
+- Pushes come **from your app**, with your app's name and icon, not from a shared Loyaltte sender.
+- You stay in control. Turn the credentials off in Firebase or Apple at any moment and pushes stop.
+- Loyaltte stores the credentials **encrypted** and never shows them again. They live under **Settings › App push**, and only owners and admins can change them.
+
+While your account is in test mode, only devices marked **Test device** get real pushes (Settings › App push › Devices); the rest are counted as simulated.
+
+## Android: Firebase Cloud Messaging
+
+<Aside type="note" title="Two minimum versions">
+The core SDK (`loyaltte-sdk`) supports **minSdk 23**. The Firebase add-on (`loyaltte-sdk-fcm`) declares **minSdk 24**, because `firebase-messaging` 26 needs it. An app with minSdk 23 can use the core alone, with HMS or any provider of its own, or raise its minSdk to 24 to use the Firebase add-on.
+</Aside>
+
+<Steps>
+
+1. Create (or open) your project in the Firebase console and add your Android app. Download `google-services.json`, add the **google-services** plugin to your app, as Firebase's own setup guide describes.
+
+2. In Firebase: **Project settings › Service accounts › Generate new private key**. This downloads a `.json` file.
+
+3. In Loyaltte: **Settings › App push › Firebase**, upload the file (or paste its text) and click **Check and save**. Loyaltte checks the key with Firebase and stores it encrypted.
+
+4. Add the SDK's Firebase helper (`loyaltte-sdk-fcm`) to your app and register the service. The [Android guide](/get-started/android/#push) shows the code.
+
+5. Switch on **Send app pushes** at the top of the page.
+
+</Steps>
+
+The helper records a **delivered** receipt when a push arrives, draws it (with its buttons) when your app is in the foreground, and records **opened** and **dismissed**. Android 13 and later ask for the notification permission: tell the SDK the answer with `refreshPushPermission()`.
+
+## iOS: APNs
+
+<Steps>
+
+1. In your Apple Developer account: **Certificates, IDs & Profiles › Keys**, make a key with **Apple Push Notifications service (APNs)** enabled, and download the `.p8` file. Apple lets you download it once.
+
+2. Note three values: the **Key ID** (10 characters, beside the key), your **Team ID** (under Membership) and your app's **Bundle ID** (for example `com.yourbrand.app`).
+
+3. In Loyaltte: **Settings › App push › Apple (iPhone)**, upload the `.p8` and fill in Key ID, Team ID and Bundle ID. Pick **Production** for App Store and TestFlight builds, or **Development** for builds run from Xcode, then **Check and save**.
+
+4. In your app, enable the **Push Notifications** capability, install the SDK's notification handling and hand over the token. The [iOS guide](/get-started/ios/#push-apns) shows the code.
+
+</Steps>
+
+If your iPhone app uses Firebase for push, upload the Firebase key instead (and pass `provider: "fcm"` from React Native).
+
+### Notification Service Extension
+
+A Notification Service Extension is a small extra target in your app that iOS runs when a push arrives, even when the app is closed. With the SDK's helper it attaches the picture, turns the push's buttons into real buttons and sends the **delivered** receipt. It needs the same **App Group** and **Keychain access group** as the app, because the extension reads the install secret from the shared Keychain.
+
+<Sample file="swift/Sources/NotificationService.swift" region="nse" title="NotificationService.swift" />
+
+Without the groups the extension still shows pictures and buttons, and the delivered receipt then comes from the app instead.
+
+## Huawei (HMS)
+
+The core Android SDK has no push dependency, so any provider plugs in through the same call. Huawei tokens go in with `PushProvider.HMS`:
+
+<Sample file="android/src/main/kotlin/docs/Hms.kt" region="hms" title="Hms.kt" />
+
+<Aside type="caution" title="Huawei tokens are stored, but not sent to yet">
+Loyaltte keeps Huawei tokens and shows those installs as not reachable. It cannot send to Huawei devices yet, so a campaign will not reach them. Registering the token now means those installs are ready when sending exists.
+</Aside>
+
+## What a Loyaltte push carries
+
+Every push's data holds Loyaltte's own keys next to your data keys:
+
+| Key | Meaning |
+| --- | --- |
+| `lyt_mid` | The campaign message id. The receipts name it. A push without it is not Loyaltte's. |
+| `lyt_link` | Where a tap should go. Open it only if it is `https` or your own app's scheme. The SDKs enforce this for you. |
+| `lyt_image` | A picture address (https). |
+| `lyt_buttons` | JSON, up to three: `[{ "id": "b1", "label": "…", "deepLink": "…" }]`. |
+| `lyt_silent` | `"1"` for a data-only push: nothing is shown. |
+
+## Check it works
+
+1. Run the app on your phone and sign a customer in.
+2. In **Settings › App push › Devices**, find your phone, switch on **Test device** and click **Send test**.
+3. Tap the push. The device row, and the campaign's report, show delivered and opened.

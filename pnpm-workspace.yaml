@@ -1,0 +1,9 @@
+packages:
+  - "packages/dev-portal"
+allowBuilds:
+  esbuild: true
+  sharp: true
+  unrs-resolver: false
+  vue-demi: false
+autoInstallPeers: true
+strictPeerDependencies: false

@@ -1,0 +1,34 @@
+{
+  "name": "@loyaltte/dev-portal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Loyaltte developer portal (developers.loyaltte.com): guides, the REST reference and the generated SDK references. Static site.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "astro dev --port 4321",
+    "preview": "astro preview --port 4322",
+    "refs": "node scripts/build-references.mjs",
+    "refs:web": "node scripts/build-references.mjs web react-native",
+    "samples": "node scripts/check-samples.mjs",
+    "samples:fast": "node scripts/check-samples.mjs --only=js,server,ts",
+    "site": "node scripts/prepare.mjs && astro build",
+    "links": "node scripts/check-links.mjs",
+    "build": "node scripts/build-all.mjs",
+    "test": "node scripts/check-samples.mjs --only=js,server"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.36.0",
+    "@fontsource/bai-jamjuree": "^5.2.0",
+    "@fontsource/jetbrains-mono": "^5.2.0",
+    "@scalar/api-reference": "^1.86.1",
+    "astro": "^5.14.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "pagefind": "^1.6.0",
+    "typedoc": "^0.28.0",
+    "typescript": "^5.7.3",
+    "yaml": "^2.6.0"
+  }
+}
