@@ -37,4 +37,4 @@ writeFileSync(join(PORTAL, "dist", ".nojekyll"), "");
 // one search over the guides and the references (Starlight indexed only the guides)
 step("search", bin("pagefind"), ["--site", "dist"]);
 step("links", node, ["scripts/check-links.mjs"]);
-console.log("\nportal built: dist/ (CNAME developers.loyaltte.com)");
+console.log("\nportal built: dist/ (published to developers.loyaltte.com by the loyaltte/sdks workflow)");

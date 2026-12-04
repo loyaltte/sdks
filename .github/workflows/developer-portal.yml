@@ -1,9 +1,11 @@
-# Builds the developer portal (packages/dev-portal) and publishes it to GitHub Pages at https://developers.loyaltte.com
-# on every push to main and every release tag. Lives in the public repository loyaltte/sdks (free Actions there).
+# Builds the developer portal (packages/dev-portal) and publishes it to https://developers.loyaltte.com
+# (private S3 bucket behind CloudFront in ap-south-1, the same pattern as loyaltte.com and docs.loyaltte.com;
+# stacks in the monorepo's infra/developers) on every push to main. Lives in the public repository loyaltte/sdks
+# (free macOS runners there, needed for the iOS reference).
 # Source in the private monorepo: packages/sdk-public/.github/workflows/developer-portal.yml (scripts/sync-public-sdks.sh copies it).
 #
-# Pages setup (once, by the repo admin): Settings > Pages > Source: "GitHub Actions"; custom domain developers.loyaltte.com
-# (the CNAME file ships in the site). DNS: CNAME developers -> loyaltte.github.io
+# Repo variables (Settings > Secrets and variables > Actions > Variables): DEV_PORTAL_DEPLOY_ROLE_ARN,
+# DEV_PORTAL_BUCKET, DEV_PORTAL_DISTRIBUTION_ID. The role trusts only main of this repo (GitHub OIDC, no secrets).
 name: developer-portal
 
 on:
@@ -90,19 +92,37 @@ jobs:
         run: node packages/dev-portal/scripts/check-samples.mjs --only=js,ts,server,curl,install
       - name: Site, search and link check (the Android and iOS references come from the jobs above)
         run: node packages/dev-portal/scripts/build-all.mjs --skip-samples --skip-refs
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: packages/dev-portal/dist }
+      # One archive: the iOS reference has file names with ":" that upload-artifact refuses.
+      - name: Pack the site
+        run: tar -czf site.tgz -C packages/dev-portal/dist .
+      - uses: actions/upload-artifact@v4
+        with: { name: site, path: site.tgz, retention-days: 3 }
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: site
     runs-on: ubuntu-latest
     permissions:
-      pages: write
+      contents: read
       id-token: write
     environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      name: developers.loyaltte.com
+      url: https://developers.loyaltte.com
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: site-archive }
+      - name: Unpack the site
+        run: mkdir -p site && tar -xzf site-archive/site.tgz -C site
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.DEV_PORTAL_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - name: Upload to S3 and refresh CloudFront
+        run: |
+          # Fingerprinted Astro assets can be cached for a year; everything else (pages, references, search index)
+          # for 5 minutes, and the invalidation below clears CloudFront at once.
+          aws s3 sync site "s3://${{ vars.DEV_PORTAL_BUCKET }}" --delete \
+            --exclude "*" --include "_astro/*" --cache-control "public,max-age=31536000,immutable"
+          aws s3 sync site "s3://${{ vars.DEV_PORTAL_BUCKET }}" --delete \
+            --exclude "_astro/*" --cache-control "public,max-age=300"
+          aws cloudfront create-invalidation --distribution-id "${{ vars.DEV_PORTAL_DISTRIBUTION_ID }}" --paths "/*"

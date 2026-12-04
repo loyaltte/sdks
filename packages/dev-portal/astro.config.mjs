@@ -1,4 +1,4 @@
-// The Loyaltte developer portal (D-325): Astro Starlight, static output, deployed to GitHub Pages
+// The Loyaltte developer portal (D-325): Astro Starlight, static output, deployed to S3 + CloudFront (infra/developers)
 // (custom domain developers.loyaltte.com) from the public repo loyaltte/sdks.
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
