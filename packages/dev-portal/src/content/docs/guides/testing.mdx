@@ -1,0 +1,86 @@
+---
+title: "Test with the mock server and contract suite"
+description: "Run a mock Loyaltte on your laptop, make it fail on demand, and run the contract suite every SDK passes. No account needed."
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Sample from "../../../components/Sample.astro";
+
+<p class="lead">The public repository ships a mock Loyaltte and the contract test suite the SDKs are built from. You can develop and test an integration without an account, offline.</p>
+
+## The mock server
+
+It serves the whole SDK surface from memory, validates every request and every answer against the OpenAPI spec, and can misbehave on demand. It needs only Node.
+
+```sh
+git clone https://github.com/loyaltte/sdks.git && cd sdks
+node packages/sdk-spec/mock/server.mjs --port 4010
+```
+
+| | Value |
+| --- | --- |
+| Publishable key | `lak_mock_publishable_key_0001` |
+| Identify secret | `lps_mock_identify_secret_0001` |
+| A member | phone `9876500001` (Asha Verma, Gold, 1,240 points) |
+| Not a member | `0000000000` |
+
+Point an SDK at it: `baseUrl = "http://10.0.2.2:4010"` on the Android emulator (a debuggable build with a network security config that allows it), `http://127.0.0.1:4010` in an iOS debug build. Release builds only accept https.
+
+### Make it fail
+
+These control endpoints exist only on the mock:
+
+| Endpoint | Does |
+| --- | --- |
+| `POST /__mock/reset` | forget everything |
+| `GET /__mock/state` | devices, sessions, every event stored, receipts, inbox, consent |
+| `GET /__mock/requests` | every SDK call received, in order |
+| `POST /__mock/fail` | the next matching call fails (`status`, `retry_after`); `processFirst` stores it and loses the reply |
+| `POST /__mock/limit` | 429 with `Retry-After` after `max` calls |
+| `POST /__mock/clock` | move the server's clock (sign-in and session expiry) |
+| `POST /__mock/config` | change what `GET /sdk/config` answers |
+
+```sh
+# the next events call answers 503, then works
+curl -X POST localhost:4010/__mock/fail -H 'content-type: application/json' \
+  -d '{"operationId":"trackEvents","status":503}'
+```
+
+## The contract suite
+
+`packages/sdk-spec/contract` holds everything an SDK must do, as language-neutral data:
+
+- **`vectors/`**: wire vectors: requests and the answers expected, error cases, batching, idempotency.
+- **`rules/`**: the numbers and rules an SDK implements: retry and backoff, batching, the offline queue, ids, identity (including the HMAC [test vectors](/guides/sign-customers-in/#test-vectors)).
+- **`scenarios/`**: what an SDK must do end to end, in neutral verbs, asserted against the mock.
+
+```sh
+pnpm -C packages/sdk-spec test      # the suite checks itself (needs only Node)
+pnpm -C packages/sdk-spec mock      # the mock on http://127.0.0.1:4010
+# run the wire vectors against any server:
+pnpm -C packages/sdk-spec contract -- --base-url http://127.0.0.1:4010
+```
+
+The same vectors run against Loyaltte's real API in its own tests. So a vector that passes on both proves the mock and production agree: an SDK that passes against the mock is correct against production.
+
+## Run an SDK's own tests
+
+```sh
+# Android: JVM unit tests + the contract suite (it starts the mock; needs node)
+cd packages/sdk-android && ./gradlew build test
+
+# iOS: unit tests, the contract scenarios and all wire vectors
+cd packages/sdk-ios && swift test
+
+# website: the shared scenarios in a headless browser
+pnpm -C packages/sdk-web test
+
+# React Native
+pnpm -C packages/sdk-react-native test
+```
+
+## Test your server's signing
+
+The identify test vectors are the proof your signing code is right. Take any row from [Sign customers in](/guides/sign-customers-in/#test-vectors), sign with the secret `lps_contract_test_secret_0000000000`, and compare. Your function must return the published signature byte for byte, including the UTF-8 customer id.
+
+<Aside type="note">The mock has no push and sends nothing. For real pushes use a test device with your own Firebase or Apple credentials: see [Set up push](/guides/push/).</Aside>

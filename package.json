@@ -1,0 +1,10 @@
+{
+  "name": "loyaltte-sdks",
+  "private": true,
+  "license": "MIT",
+  "description": "Workspace root of the public Loyaltte SDK repository. It exists only so the developer portal can be built here; the SDKs are not npm packages of this root.",
+  "packageManager": "pnpm@11.20.0",
+  "engines": {
+    "node": ">=22"
+  }
+}

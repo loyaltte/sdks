@@ -18,47 +18,113 @@
  * Every call goes to /api/v1/sdk/* with the app key in the JSON body.
  */
 
-/** Sent as X-Loyaltte-SDK on every call (D-321): Loyaltte shows the versions in use per account. */
+/**
+ * The SDK version, sent as `X-Loyaltte-SDK: react-native/<version>` on every call. Loyaltte shows the versions in use per
+ * account.
+ */
 export const SDK_VERSION = "0.1.0";
 
+/**
+ * The platform this install runs on.
+ */
 export type Platform = "android" | "ios";
+/**
+ * Where a push token comes from: `"fcm"` (Firebase) or `"apns"` (Apple). Defaults to `"apns"` on iOS and `"fcm"` on Android.
+ */
 export type PushProvider = "fcm" | "apns";
+/**
+ * The notification permission as the app reports it with the push token.
+ */
 export type PushPermission = "granted" | "provisional" | "denied" | "not_determined";
 
-/** Somewhere to keep the install id and the app session (AsyncStorage fits). */
+/**
+ * Somewhere to keep the install id and the app session. `@react-native-async-storage/async-storage` fits as it is.
+ */
 export interface KeyValueStore {
+  /**
+   * Reads a value.
+   *
+   * @param key - The storage key.
+   * @returns The stored text, or `null` when there is none.
+   */
   getItem(key: string): Promise<string | null>;
+  /**
+   * Stores a value.
+   *
+   * @param key - The storage key.
+   * @param value - The text to keep.
+   */
   setItem(key: string, value: string): Promise<void>;
+  /**
+   * Deletes a value.
+   *
+   * @param key - The storage key.
+   */
   removeItem(key: string): Promise<void>;
 }
 
+/**
+ * What {@link Loyaltte.init} needs.
+ */
 export interface LoyaltteConfig {
+  /**
+   * The publishable key (`lak_…`) from Settings › App push. It is safe to ship in the app. Must start with `lak_`.
+   */
   appKey: string;
   /** Your Loyaltte API address, without /api/v1. */
   endpoint: string;
-  /** Defaults to react-native's Platform.OS when available. */
+  /**
+   * `"android"` or `"ios"`. Defaults to react-native's `Platform.OS` when it can be read; otherwise `registerPush` throws.
+   */
   platform?: Platform;
+  /**
+   * Your app's version, sent with the push registration.
+   */
   appVersion?: string;
+  /**
+   * The operating-system version, sent with the push registration.
+   */
   osVersion?: string;
+  /**
+   * The device locale, sent with the push registration.
+   */
   locale?: string;
   /** Defaults to memory only: pass AsyncStorage so the install id survives restarts. */
   storage?: KeyValueStore;
   /** For tests, or a custom HTTP stack. */
   fetch?: typeof fetch;
-  /** Events are sent in batches: after this many, or `flushIntervalMs`. */
+  /**
+   * Events are sent when this many are queued (default 20).
+   */
   batchSize?: number;
+  /**
+   * Or this many milliseconds after the first queued event (default 10,000).
+   */
   flushIntervalMs?: number;
 }
 
+/**
+ * What your server returns to sign a customer in; pass it to {@link LoyaltteClient.identify}.
+ */
 export interface IdentifyInput {
-  /** Your own customer id (on their Loyaltte profile) or their 10-digit mobile. */
+  /**
+   * Your own customer id (on their Loyaltte profile) or their 10-digit mobile number, exactly as signed.
+   */
   customerId: string;
-  /** Unix seconds, signed together with the id on your server. */
+  /**
+   * Unix seconds your server signed at. The signature is valid for 15 minutes.
+   */
   timestamp: number;
-  /** Hex HMAC-SHA256 of "<customerId>:<timestamp>" with your app identify secret. */
+  /**
+   * Hex HMAC-SHA256 of `"<customerId>:<timestamp>"` with your identify secret, made on your server. This SDK does not send
+   * an install binding, so it uses the plain form.
+   */
   signature: string;
 }
 
+/**
+ * One message in the signed-in customer's inbox.
+ */
 export interface InboxMessage {
   id: string;
   title: string;
@@ -72,16 +138,31 @@ export interface InboxMessage {
   read: boolean;
 }
 
+/**
+ * One page of the inbox, newest first.
+ */
 export interface Inbox {
   messages: InboxMessage[];
+  /**
+   * How many messages in the whole inbox are unread.
+   */
   unread: number;
+  /**
+   * `true` when older messages exist: pass the last message's `createdAt` as `before` to {@link LoyaltteClient.getInbox}.
+   */
   more: boolean;
 }
 
-/** The member card (points, tier, rewards, vouchers): the rewards site's own read. */
+/**
+ * The member card as the server sends it, with keys in camelCase: `pointsBalance`, `pointsValue`, `currency`, `tier`,
+ * `rewards`, `vouchers`, and `memberCard` with the member `code` and the rotating `qr` (`token`, `expiresAt`,
+ * `refreshAfter`).
+ */
 export type MemberCard = Record<string, unknown>;
 
-/** What Loyaltte puts in every push's data. */
+/**
+ * What Loyaltte puts in every push's data, parsed by {@link parseNotification}.
+ */
 export interface LoyaltteNotification {
   messageId: string;
   deepLink: string | null;
@@ -92,6 +173,13 @@ export interface LoyaltteNotification {
   data: Record<string, string>;
 }
 
+/**
+ * Thrown when Loyaltte refuses a call. Branch on `status` and `code`, not the message.
+ *
+ * `status` is the HTTP status (401 for a call that needs a signed-in customer before one is). Useful codes:
+ * `VALIDATION_ERROR`, `FORBIDDEN` (a wrong or stale signature), `NOT_FOUND` (an unknown key, an unregistered install or
+ * an ended session: sign in again), `TOO_MANY_REQUESTS` (wait `Retry-After`), `MODULE_OFF`, `CONFLICT`.
+ */
 export class LoyaltteError extends Error {
   constructor(
     message: string,
@@ -139,7 +227,17 @@ function detectPlatform(): Platform | undefined {
   }
 }
 
-/** Reads Loyaltte's fields out of a push's data (FCM `data`, or the APNs payload). */
+/**
+ * Reads Loyaltte's fields out of a push's data (FCM `data`, or the APNs payload).
+ *
+ * @param raw - The push's data.
+ * @returns The parsed notification, or `null` when it is not a Loyaltte push (no `lyt_mid`).
+ * @example
+ * ```ts
+ * const n = parseNotification(remoteMessage.data);
+ * if (n) console.log(n.messageId, n.buttons);
+ * ```
+ */
 export function parseNotification(
   raw: Record<string, unknown> | null | undefined,
 ): LoyaltteNotification | null {
@@ -183,6 +281,10 @@ function camel(value: unknown): unknown {
   return value;
 }
 
+/**
+ * The SDK. Most apps use the shared instance through {@link Loyaltte}; create one directly for tests or when you need
+ * more than one.
+ */
 export class LoyaltteClient {
   private config: Required<
     Pick<LoyaltteConfig, "appKey" | "endpoint" | "batchSize" | "flushIntervalMs">
@@ -194,6 +296,10 @@ export class LoyaltteClient {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private installId: string | null = null;
 
+  /**
+   * @param config - See {@link LoyaltteConfig}.
+   * @throws Error when `appKey` does not start with `lak_`, `endpoint` is empty, or no `fetch` is available.
+   */
   constructor(config: LoyaltteConfig) {
     if (!config.appKey?.startsWith("lak_"))
       throw new Error("Loyaltte: appKey starts with lak_ (Settings › App push).");
@@ -210,7 +316,11 @@ export class LoyaltteClient {
     this.http = f;
   }
 
-  /** This install's id: made once, kept in storage. Also the anonymous id of its events. */
+  /**
+   * This install's id: made once and kept in storage. Also the anonymous id of its events.
+   *
+   * @returns The id (`inst_…`).
+   */
   async getInstallId(): Promise<string> {
     if (this.installId) return this.installId;
     let id = await this.storage.getItem(KEY_INSTALL);
@@ -248,6 +358,19 @@ export class LoyaltteClient {
 
   /** Registers (or updates) this install and its push token. Call it whenever
    * the token or the notification permission changes. */
+  /**
+   * Registers (or updates) this install and its push token. Call it whenever the token or the notification permission
+   * changes.
+   *
+   * @param token - The FCM or APNs token, or `null` to register the install without one.
+   * @param options - `permission` (default `"not_determined"`) and `provider` (default by platform).
+   * @returns `deviceId`, whether a push can `reachable` this install, and whether it is `linked` to a customer.
+   * @throws LoyaltteError for a refused call (a wrong key is 404 `NOT_FOUND`); Error when the platform cannot be detected.
+   * @example
+   * ```ts
+   * await Loyaltte.registerPush(token, { permission: "granted" });
+   * ```
+   */
   async registerPush(
     token: string | null,
     options: { permission?: PushPermission; provider?: PushProvider } = {},
@@ -267,6 +390,20 @@ export class LoyaltteClient {
 
   /** Ties this install to a customer, with a signature made on your server.
    * Returns "not_member" for someone who isn't in your programme. */
+  /**
+   * Ties this install to a customer, with a signature made on your server.
+   *
+   * @param input - The `customerId`, `timestamp` and `signature` your server made.
+   * @returns `status: "signed_in"`, or `"not_member"` for someone who is not in your programme. The session is kept in
+   *   storage for the inbox and member card.
+   * @throws LoyaltteError `FORBIDDEN` (403) for a wrong or stale signature, `CONFLICT` (409) when sign-in is not set up or
+   *   is busy.
+   * @example
+   * ```ts
+   * const signed = await mySignIn(); // { customerId, timestamp, signature }, from your server
+   * const { status } = await Loyaltte.identify(signed);
+   * ```
+   */
   async identify(
     input: IdentifyInput,
   ): Promise<{ status: "signed_in" | "not_member"; firstName?: string }> {
@@ -284,14 +421,28 @@ export class LoyaltteClient {
     return { status: result.status, firstName: result.firstName };
   }
 
-  /** On sign-out: ends the session and unties the install. */
+  /**
+   * On sign-out: forgets the session at once and tells Loyaltte to untie this install from the customer.
+   *
+   * @throws LoyaltteError when the server could not be told (the session is gone locally either way).
+   */
   async signOut(): Promise<void> {
     const session = await this.storage.getItem(KEY_SESSION);
     await this.storage.removeItem(KEY_SESSION);
     await this.post("sign-out", { install_id: await this.getInstallId(), session });
   }
 
-  /** Queues an event (sent in batches). Never throws. */
+  /**
+   * Queues an event, sent in batches. Never throws.
+   *
+   * @param type - The event name. Names Loyaltte writes itself (`push_*`, `app_signed_in`, `app_uninstalled`, `web.*`) are
+   *   refused by the server.
+   * @param properties - Simple key-values. Keys named like personal data are dropped by the server.
+   * @example
+   * ```ts
+   * Loyaltte.track("product_viewed", { sku: "K-1", price: 499 });
+   * ```
+   */
   track(type: string, properties: Json = {}): void {
     this.queue.push({
       id: randomId().slice(5),
@@ -309,7 +460,12 @@ export class LoyaltteClient {
     }
   }
 
-  /** Sends queued events now (e.g. when the app goes to the background). */
+  /**
+   * Sends queued events now, for example when the app goes to the background. A refused batch is dropped; a failed one
+   * (network, 5xx, 429) is put back and the error is thrown.
+   *
+   * @throws LoyaltteError or the network error when the batch could not be delivered.
+   */
   async flush(): Promise<void> {
     if (this.timer) {
       clearTimeout(this.timer);
@@ -343,13 +499,26 @@ export class LoyaltteClient {
     return n;
   }
 
-  /** Call when a push arrives (foreground or background handler). */
+  /**
+   * Call when a push arrives (foreground or background handler). Records the `delivered` receipt.
+   *
+   * @param data - The push's data.
+   * @returns The parsed notification, or `null` when it is not Loyaltte's.
+   */
   handleNotificationReceived(data: Json | null | undefined): Promise<LoyaltteNotification | null> {
     return this.receipt("delivered", data);
   }
 
   /** Call when a push (or one of its buttons, b1..b3) is tapped. Returns
    * where to go: the button's link, else the push's own. */
+  /**
+   * Call when a push, or one of its buttons, is tapped. Records `opened`.
+   *
+   * @param data - The push's data.
+   * @param options - `action`: the tapped button (`"b1"` to `"b3"`).
+   * @returns The notification and where to go (the button's link, else the push's own), or `null` when it is not
+   *   Loyaltte's. The link is untrusted: open it only if it is `https` or your own scheme.
+   */
   async handleNotificationOpen(
     data: Json | null | undefined,
     options: { action?: string } = {},
@@ -360,6 +529,12 @@ export class LoyaltteClient {
     return { notification: n, deepLink: button?.deepLink || n.deepLink };
   }
 
+  /**
+   * Call when a push is swiped away. Records `dismissed`.
+   *
+   * @param data - The push's data.
+   * @returns The parsed notification, or `null` when it is not Loyaltte's.
+   */
   handleNotificationDismissed(data: Json | null | undefined): Promise<LoyaltteNotification | null> {
     return this.receipt("dismissed", data);
   }
@@ -372,10 +547,24 @@ export class LoyaltteClient {
 
   /** The signed-in customer's inbox, newest first (50 a page; pass the last
    * message's createdAt as `before` for the next page). */
+  /**
+   * The signed-in customer's inbox, newest first (50 a page).
+   *
+   * @param before - The last message's `createdAt` of the page you have, for the next page.
+   * @returns The page.
+   * @throws LoyaltteError with status 401 before `identify`, 404 when the session ended (sign in again).
+   */
   async getInbox(before?: string): Promise<Inbox> {
     return this.post("inbox", { session: await this.session(), before });
   }
 
+  /**
+   * Marks inbox messages read.
+   *
+   * @param ids - Message ids, or `"all"`.
+   * @returns How many messages changed.
+   * @throws LoyaltteError as {@link LoyaltteClient.getInbox}.
+   */
   async markRead(ids: string[] | "all"): Promise<number> {
     const r = await this.post<{ updated: number }>("inbox/read", {
       session: await this.session(),
@@ -384,6 +573,13 @@ export class LoyaltteClient {
     return r.updated;
   }
 
+  /**
+   * Deletes inbox messages.
+   *
+   * @param ids - Message ids, or `"all"`.
+   * @returns How many messages were deleted.
+   * @throws LoyaltteError as {@link LoyaltteClient.getInbox}.
+   */
   async deleteInboxMessages(ids: string[] | "all"): Promise<number> {
     const r = await this.post<{ updated: number }>("inbox/delete", {
       session: await this.session(),
@@ -392,16 +588,32 @@ export class LoyaltteClient {
     return r.updated;
   }
 
-  /** Points, tier, rewards and vouchers: the same card as the website widget. */
+  /**
+   * Points, tier, rewards and vouchers, the member code and the QR for the till. The QR rotates: ask again after
+   * `memberCard.qr.refreshAfter`.
+   *
+   * @returns The {@link MemberCard}.
+   * @throws LoyaltteError as {@link LoyaltteClient.getInbox}.
+   */
   async getMember(): Promise<MemberCard> {
     return this.post("member", { session: await this.session() });
   }
 
-  /** This install stops getting pushes (optIn() starts them again). */
+  /**
+   * This install stops getting pushes. ({@link LoyaltteClient.optIn} starts them again.) This SDK does not collect events
+   * by itself, so nothing else changes.
+   *
+   * @throws LoyaltteError when the install is not registered (call `registerPush` first).
+   */
   async optOut(): Promise<void> {
     await this.post("opt-out", { install_id: await this.getInstallId(), opted_out: true });
   }
 
+  /**
+   * Reverses {@link LoyaltteClient.optOut}.
+   *
+   * @throws LoyaltteError when the install is not registered.
+   */
   async optIn(): Promise<void> {
     await this.post("opt-out", { install_id: await this.getInstallId(), opted_out: false });
   }
@@ -414,27 +626,83 @@ function client(): LoyaltteClient {
   return shared;
 }
 
-/** The app-wide instance. */
+/**
+ * The app-wide instance: call {@link Loyaltte.init} once, then use the other functions from anywhere. Each one is the
+ * same as the method of the same name on {@link LoyaltteClient}.
+ */
 export const Loyaltte = {
+  /**
+   * Creates the app-wide client. Call it once, early.
+   *
+   * @param config - See {@link LoyaltteConfig}.
+   * @returns The client (also used by the other functions here).
+   * @throws Error for a key that does not start with `lak_`, an empty endpoint, or no `fetch`.
+   * @example
+   * ```ts
+   * Loyaltte.init({ appKey: "lak_…", endpoint: "https://api.loyaltte.com", platform: "android" });
+   * ```
+   */
   init(config: LoyaltteConfig): LoyaltteClient {
     shared = new LoyaltteClient(config);
     return shared;
   },
+  /**
+   * Registers this install and its push token. See {@link LoyaltteClient.registerPush}.
+   */
   registerPush: (...a: Parameters<LoyaltteClient["registerPush"]>) => client().registerPush(...a),
+  /**
+   * Signs a customer in with your server's signature. See {@link LoyaltteClient.identify}.
+   */
   identify: (input: IdentifyInput) => client().identify(input),
+  /**
+   * Signs the customer out. See {@link LoyaltteClient.signOut}.
+   */
   signOut: () => client().signOut(),
+  /**
+   * Queues an event. See {@link LoyaltteClient.track}.
+   */
   track: (type: string, properties?: Json) => client().track(type, properties),
+  /**
+   * Sends queued events now. See {@link LoyaltteClient.flush}.
+   */
   flush: () => client().flush(),
+  /**
+   * Records that a push arrived. See {@link LoyaltteClient.handleNotificationReceived}.
+   */
   handleNotificationReceived: (data: Json | null | undefined) =>
     client().handleNotificationReceived(data),
+  /**
+   * Records a tap on a push and returns where to go. See {@link LoyaltteClient.handleNotificationOpen}.
+   */
   handleNotificationOpen: (data: Json | null | undefined, options?: { action?: string }) =>
     client().handleNotificationOpen(data, options),
+  /**
+   * Records that a push was swiped away. See {@link LoyaltteClient.handleNotificationDismissed}.
+   */
   handleNotificationDismissed: (data: Json | null | undefined) =>
     client().handleNotificationDismissed(data),
+  /**
+   * The customer's inbox. See {@link LoyaltteClient.getInbox}.
+   */
   getInbox: (before?: string) => client().getInbox(before),
+  /**
+   * Marks inbox messages read. See {@link LoyaltteClient.markRead}.
+   */
   markRead: (ids: string[] | "all") => client().markRead(ids),
+  /**
+   * Deletes inbox messages. See {@link LoyaltteClient.deleteInboxMessages}.
+   */
   deleteInboxMessages: (ids: string[] | "all") => client().deleteInboxMessages(ids),
+  /**
+   * The member card. See {@link LoyaltteClient.getMember}.
+   */
   getMember: () => client().getMember(),
+  /**
+   * Stops pushes to this install. See {@link LoyaltteClient.optOut}.
+   */
   optOut: () => client().optOut(),
+  /**
+   * Starts pushes again. See {@link LoyaltteClient.optIn}.
+   */
   optIn: () => client().optIn(),
 };

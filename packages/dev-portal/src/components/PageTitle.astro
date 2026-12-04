@@ -1,0 +1,5 @@
+---
+import Default from "@astrojs/starlight/components/PageTitle.astro";
+const hide = Astro.url.pathname === "/";
+---
+{hide ? <span id="_top"></span> : <Default {...Astro.props}><slot /></Default>}

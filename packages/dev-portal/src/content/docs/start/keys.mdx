@@ -1,0 +1,59 @@
+---
+title: "Keys, explained"
+description: "The publishable key, the secret key, the identify secret, the install secret and the webhook signing secret. What each one is for and where it lives."
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import KeysCards from "../../../components/KeysCards.astro";
+
+<p class="lead">Loyaltte has two kinds of key and three secrets. The rule that ties them together is simple: anything that can read or change your account stays on your server.</p>
+
+<KeysCards />
+
+## Publishable key (`lak_…`)
+
+Shown in Loyaltte as **Publishable (for apps and websites)**. Make one per app under **Settings › App push › SDK keys**, or under **Settings › Website tracking** for a site.
+
+It identifies your app to Loyaltte and can do four things: register an install, send events, report push receipts, and read the inbox and member card of the customer **your server** signed in. It cannot read other customers or any account data.
+
+Assume an attacker has it, because anyone can read it out of an app or a page. What the worst case looks like: someone sends junk events with it. Those are rate limited per key and per install, and event names Loyaltte writes itself can't be forged. If a publishable key leaks, turn it off and make a new one.
+
+The SDKs send it as `X-Loyaltte-Key` (the older SDKs send `app_key` in the body, which still works). Every SDK refuses to start with a secret key.
+
+## Secret key (`lyt_live_…`, `lyt_test_…`)
+
+Shown as **Secret (for servers)**. Make one under **Settings › API keys**, with only the permissions that system needs (`customers:read`, `bills:write`, and so on). It is shown once.
+
+A secret key calls the [server API](/api/): look up a customer, record a bill, read points. Send it as `Authorization: Bearer lyt_live_…`. A test key (`lyt_test_…`) runs the same rules but keeps nothing and sends nothing. A secret key is refused at the SDK door, and a publishable key is refused by every server route.
+
+## Identify secret (`lps_…`)
+
+Made under **Settings › App push › Sign customers in from your app**. Your server uses it to sign a customer in: the hex HMAC-SHA256 of `customerId:timestamp:installId`. Only a valid signature opens a session for the inbox, the member card and consent. See [Sign customers in](/guides/sign-customers-in/).
+
+Replacing it signs every app session out at once. Do that only if it leaked.
+
+## Install secret
+
+Not something you handle. When an SDK first registers an install it asks Loyaltte for an **install secret** and keeps it in the device's secure storage (Android Keystore, iOS Keychain). From then on only that install can change its push token, opt out, report receipts or send events. Knowing an install id is not enough to hijack its pushes or forge its receipts.
+
+## Webhook signing secret (`whsec_…`)
+
+Shown once when you add a webhook under **Settings › Webhooks**. Your server uses it to check that a delivery really came from Loyaltte. See [Webhooks](/guides/webhooks/).
+
+## Push credentials are yours, not ours
+
+To send a push to your app, Loyaltte needs credentials that belong to your app: a Firebase service account key (Android, and iPhone apps that use Firebase) and an Apple auth key (`.p8`) with your Key ID, Team ID and Bundle ID. **Each brand uploads its own**, under **Settings › App push**.
+
+<Aside type="note" title="Why">
+A push token only works with credentials from the app it belongs to. Firebase issues a token per Firebase project, and Apple issues it per app and team. So pushes go out through your own Firebase and Apple accounts: they come from your app, carry your app's identity, and can be revoked by you at any time. Loyaltte stores the credentials encrypted and never shows them again. See [Set up push](/guides/push/).
+</Aside>
+
+## Where each one lives
+
+| Secret | Looks like | Lives in | Never in |
+| --- | --- | --- | --- |
+| Publishable key | `lak_…` | The app, the page | Nowhere secret to protect: it is public by design |
+| Secret key | `lyt_live_…` | Your server's secret store | An app, a page, a repository |
+| Identify secret | `lps_…` | Your server's secret store | An app, a page |
+| Webhook signing secret | `whsec_…` | Your server's secret store | Anywhere public |
+| Firebase key, Apple key | `.json`, `.p8` | Loyaltte (uploaded once, encrypted) | An app |

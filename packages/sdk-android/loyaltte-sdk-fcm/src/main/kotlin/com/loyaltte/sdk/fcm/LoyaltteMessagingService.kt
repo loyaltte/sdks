@@ -15,11 +15,21 @@ import com.google.firebase.messaging.RemoteMessage
  * Extend it to add your own handling for pushes that aren't Loyaltte's.
  */
 open class LoyaltteMessagingService : FirebaseMessagingService() {
+    /**
+     * Gives Loyaltte the new FCM token.
+     *
+     * @param token the new token.
+     */
     override fun onNewToken(token: String) {
         super.onNewToken(token)
         LoyaltteFcm.onNewToken(token)
     }
 
+    /**
+     * Records the `delivered` receipt for a Loyaltte push and shows it when the app is in the foreground.
+     *
+     * @param message the message FCM delivered.
+     */
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
         LoyaltteFcm.onMessageReceived(this, message)

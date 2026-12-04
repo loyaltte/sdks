@@ -1,0 +1,26 @@
+---
+import { icon } from "./icons";
+---
+<section class="lp-hero not-content">
+  <div class="lp-hero-copy">
+    <p class="lp-eyebrow">Loyaltte for developers</p>
+    <h1>Put your loyalty programme inside your own app, site and till.</h1>
+    <p class="lp-sub">
+      Native SDKs for Android and iOS, React Native, a one-file website tracker and a REST API for your servers.
+      Customers sign in safely, you send events, push reaches the phone, and the app shows points, tier and a
+      member card. All open source, all tested against one shared contract.
+    </p>
+    <div class="lp-cta">
+      <a class="lp-btn lp-btn-primary" href="/start/quick-start/">Start the 15-minute quick start <span set:html={icon("arrow")} /></a>
+      <a class="lp-btn" href="/api/">Browse the REST API</a>
+    </div>
+    <ul class="lp-proof">
+      <li><span set:html={icon("check")} /> MIT licensed</li>
+      <li><span set:html={icon("check")} /> One OpenAPI spec</li>
+      <li><span set:html={icon("check")} /> Every code sample compiled in CI</li>
+    </ul>
+  </div>
+  <div class="lp-hero-code not-content">
+    <slot />
+  </div>
+</section>

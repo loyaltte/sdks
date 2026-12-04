@@ -3605,7 +3605,8 @@ components:
       type: apiKey
       in: header
       name: X-Loyaltte-Key
-      description: 'Publishable (for apps and websites): `lak_…`, from Settings > Integrations > API keys.'
+      description: 'Publishable (for apps and websites): `lak_…`, made in Settings › App push (also listed under
+        Settings › API keys as Publishable).'
     publishableKeyInBody:
       type: apiKey
       in: header

@@ -1,0 +1,108 @@
+# Builds the developer portal (packages/dev-portal) and publishes it to GitHub Pages at https://developers.loyaltte.com
+# on every push to main and every release tag. Lives in the public repository loyaltte/sdks (free Actions there).
+# Source in the private monorepo: packages/sdk-public/.github/workflows/developer-portal.yml (scripts/sync-public-sdks.sh copies it).
+#
+# Pages setup (once, by the repo admin): Settings > Pages > Source: "GitHub Actions"; custom domain developers.loyaltte.com
+# (the CNAME file ships in the site). DNS: CNAME developers -> loyaltte.github.io
+name: developer-portal
+
+on:
+  push:
+    branches: [main]
+    tags: ["android-v*", "v*", "web-v*", "react-native-v*"]
+  pull_request:
+    branches: [main]
+    paths: ["packages/**", ".github/workflows/developer-portal.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: developer-portal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Dokka: the Android reference, and the Kotlin samples compiled against the SDK
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - name: Kotlin samples compile against the SDK
+        run: node packages/dev-portal/scripts/check-samples.mjs --only=android
+        env: { ANDROID_HOME: /usr/local/lib/android/sdk }
+      - name: Dokka
+        run: node packages/dev-portal/scripts/build-references.mjs android
+        env: { ANDROID_HOME: /usr/local/lib/android/sdk }
+      - uses: actions/upload-artifact@v4
+        with: { name: ref-android, path: packages/dev-portal/.generated/reference/android, retention-days: 3 }
+
+  # DocC: the iOS reference (needs Xcode), and the Swift samples built for the iOS Simulator
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - name: Swift samples build against the SDK
+        run: node packages/dev-portal/scripts/check-samples.mjs --only=swift
+      - name: DocC
+        run: node packages/dev-portal/scripts/build-references.mjs ios
+      # DocC names files after Swift symbols, e.g. "!=(_:_:).json", and upload-artifact refuses ":" in paths,
+      # so the reference travels as one archive.
+      - name: Pack the DocC output
+        run: tar -czf ref-ios.tgz -C packages/dev-portal/.generated/reference/ios .
+      - uses: actions/upload-artifact@v4
+        with: { name: ref-ios, path: ref-ios.tgz, retention-days: 3 }
+
+  site:
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: actions/setup-go@v5
+        with: { go-version: stable }
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.3" }
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with: { name: ref-android, path: packages/dev-portal/.generated/reference/android }
+      - uses: actions/download-artifact@v4
+        with: { name: ref-ios, path: ref-ios-archive }
+      - name: Unpack the DocC output
+        run: mkdir -p packages/dev-portal/.generated/reference/ios && tar -xzf ref-ios-archive/ref-ios.tgz -C packages/dev-portal/.generated/reference/ios
+      - name: TypeDoc (website and React Native references)
+        run: node packages/dev-portal/scripts/build-references.mjs web react-native
+      - name: Samples (website, React Native, server examples in five languages, curl, install lines)
+        run: node packages/dev-portal/scripts/check-samples.mjs --only=js,ts,server,curl,install
+      - name: Site, search and link check (the Android and iOS references come from the jobs above)
+        run: node packages/dev-portal/scripts/build-all.mjs --skip-samples --skip-refs
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: packages/dev-portal/dist }
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: site
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

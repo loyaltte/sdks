@@ -1,6 +1,7 @@
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.dokka")
     `maven-publish`
     signing
 }
@@ -43,3 +44,15 @@ dependencies {
 
 extra["POM_DESCRIPTION"] = "Loyaltte SDK for Android: Firebase Cloud Messaging helper (optional)"
 apply(from = "../publishing.gradle.kts")
+
+// Reference docs (`./gradlew dokkaGenerate`): every public declaration must be documented, or the build says so.
+dokka {
+    dokkaSourceSets.configureEach {
+        reportUndocumented.set(true)
+        sourceLink {
+            localDirectory.set(file("src/main/kotlin"))
+            remoteUrl("https://github.com/loyaltte/sdks/blob/main/packages/sdk-android/loyaltte-sdk-fcm/src/main/kotlin")
+            remoteLineSuffix.set("#L")
+        }
+    }
+}

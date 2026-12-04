@@ -1,0 +1,67 @@
+---
+title: "Website (loyaltte.js)"
+description: "Add the Loyaltte tracker to a website with one script tag, send product and cart events, and sign customers in with a signature from your server."
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Sample from "../../../components/Sample.astro";
+
+<p class="lead">One script, no dependencies, about 6 KB gzipped. Page views are sent for you; you add products, carts and your own events.</p>
+
+[Function reference](/reference/web/) · [Changelog](/changelog/#website) · [Source](https://github.com/loyaltte/sdks/tree/main/packages/sdk-web)
+
+## Add the tag
+
+In Loyaltte open **Settings › Website tracking** and click **Make a website key**. It gives you the exact tag, with your publishable key filled in. Paste it into every page's `<head>` (or your site builder's custom-code box).
+
+<Sample file="web/snippet.html" region="snippet" title="index.html" />
+
+| Attribute | Meaning |
+| --- | --- |
+| `data-key` | Your publishable key (`lak_…`). A website key (`lyt_…`) still works through the older API. |
+| `data-endpoint` | Your Loyaltte API address including `/api/v1`. |
+| `data-auto-page="false"` | Stops the automatic page view and the single-page-app navigation hooks. |
+| `data-widget-key` | The website key (`lyt_…`) for the rewards widget and on-site messages, when `data-key` is a publishable key. |
+
+From then on every page view is recorded, including in single-page shops: the script watches the history API.
+
+## Send products, carts and checkouts
+
+<Sample file="web/events.js" region="events" title="events.js" />
+
+Events are kept in the browser's `localStorage` while the shopper is offline, sent in batches, sent again if the network drops, and never counted twice (each has an id). Page addresses lose their query string and fragment before they are sent, except `utm_*` tags. [Standard event names](/guides/events/).
+
+## Sign a customer in
+
+A page can't prove who a visitor is, so **your server** does. The page asks your server for a signature, passing the visitor id (`loyaltte.installId()`), and hands the answer to Loyaltte. The signature covers the visitor id, so one copied from a log is useless in another browser.
+
+<Sample file="web/identify.js" region="identify" title="sign-in.js" />
+
+Your server's endpoint is the same as for the apps: see [Sign customers in](/guides/sign-customers-in/), with examples in five languages. Phone numbers and emails are **never** sent from a browser: `identify({ phone })` logs a console warning and sends nothing.
+
+<Sample file="web/identify.js" region="sign-out" title="sign-out.js" />
+
+## Privacy built in
+
+- **Do Not Track** and **Global Privacy Control** switch the tracker off entirely: nothing is sent or stored.
+- Personal-data property names (`email`, `phone`, `mobile`, `name`, `address`, `password`, `token`) are dropped before sending.
+- The visitor id is random and lives in the site's own storage. If storage is blocked, the tracker keeps events for the current page view only.
+
+See [Consent and privacy](/guides/consent-and-privacy/).
+
+## Check what is waiting
+
+<Sample file="web/flush.js" region="flush" title="debug.js" />
+
+## Troubleshooting
+
+| You see | It means |
+| --- | --- |
+| `loyaltte.enabled` is `false` | No valid key in `data-key`, or Do Not Track or Global Privacy Control is on, or the browser has no `fetch`. |
+| Console: `identify needs { customerId, timestamp, signature }` | You called `identify` with a phone or email. Sign in with a signature from your server. |
+| Console: "This publishable key isn't active" | The key is wrong or turned off. Check `data-key`. |
+| `identify` returns `status: "error"`, `code: 403` | The signature is wrong, older than 15 minutes, or not made with `loyaltte.installId()`. |
+| Events not in Loyaltte yet | They are batched (about 30 seconds by default) and sent when the page is hidden. Call `loyaltte.flush()`. |
+| `loyaltte.supported` is `false` | This `loyaltte.js` is older than your account supports. Reload it from your Loyaltte address. |
+
+<Aside type="note" title="Older tags keep working">A tag with a website key (`lyt_…`) in `data-key` still runs through the previous API, so pages that work today do not break. Move to a publishable key to use verified sign-in.</Aside>

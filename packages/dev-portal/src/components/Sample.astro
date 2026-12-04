@@ -1,0 +1,49 @@
+---
+// Shows a code sample that is also a real file under samples/, compiled or run by `pnpm samples` (scripts/check-samples.mjs).
+// So nothing on this site can show code that does not build. `region` picks the part between
+// `// region <name>` and `// endregion` (or `# region` / `<!-- region -->`); without it the whole file is shown.
+import { Code } from "@astrojs/starlight/components";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+interface Props {
+  file: string;
+  region?: string;
+  title?: string;
+  lang?: string;
+}
+const { file, region, title, lang } = Astro.props;
+
+const LANGS: Record<string, string> = {
+  kt: "kotlin", swift: "swift", js: "js", mjs: "js", ts: "ts", tsx: "tsx", py: "python", php: "php",
+  java: "java", go: "go", sh: "bash", html: "html", xml: "xml", json: "json", kts: "kotlin", yml: "yaml",
+};
+const ext = file.split(".").pop() ?? "";
+const root = join(process.cwd(), "samples");
+const raw = readFileSync(join(root, file), "utf8").replace(/\r\n/g, "\n");
+const MARK = /^\s*(?:\/\/|#|<!--)\s*(region|endregion)\b\s*([\w-]*)\s*(?:-->)?\s*$/;
+
+const lines = raw.split("\n");
+let keep: string[];
+if (region) {
+  keep = [];
+  let inside = false;
+  let found = false;
+  for (const line of lines) {
+    const m = MARK.exec(line);
+    if (m && m[1] === "region" && m[2] === region) { inside = true; found = true; continue; }
+    if (m && m[1] === "endregion" && inside) { inside = false; continue; }
+    if (inside && !m) keep.push(line);
+  }
+  if (!found) throw new Error(`Sample ${file}: no region "${region}"`);
+} else {
+  keep = lines.filter((l) => !MARK.test(l));
+}
+// "// docs: @main" is shown as "@main" (a line the compiled file has to keep as a comment)
+keep = keep.map((l) => l.replace(/^(\s*)\/\/ docs: (.*)$/, "$1$2"));
+// dedent
+const indent = Math.min(...keep.filter((l) => l.trim()).map((l) => l.match(/^ */)![0].length), 99);
+let code = keep.map((l) => l.slice(Math.min(indent, l.length))).join("\n").replace(/^\n+|\n+$/g, "");
+const shownTitle = title ?? file.split("/").pop();
+---
+<Code code={code} lang={lang ?? LANGS[ext] ?? "text"} title={shownTitle} />

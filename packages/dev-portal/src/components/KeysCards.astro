@@ -1,0 +1,32 @@
+---
+import { icon } from "./icons";
+---
+<div class="lp-grid lp-keys not-content">
+  <article class="lp-card lp-key">
+    <div class="lp-card-head"><span class="lp-tile lp-tile-green" set:html={icon("key")} /><div><h3>Publishable key</h3><p class="lp-muted">For apps and websites</p></div></div>
+    <p class="lp-keyval"><code>lak_…</code></p>
+    <ul>
+      <li>Safe to ship inside an app or a web page. Assume anyone can read it.</li>
+      <li>Registers an install, sends events and receipts, reads the signed-in customer's own card and inbox. Nothing else.</li>
+      <li>Make one under <strong>Settings › App push › Make an SDK key</strong>.</li>
+    </ul>
+  </article>
+  <article class="lp-card lp-key">
+    <div class="lp-card-head"><span class="lp-tile lp-tile-amber" set:html={icon("shield")} /><div><h3>Secret key</h3><p class="lp-muted">For your servers only</p></div></div>
+    <p class="lp-keyval"><code>lyt_live_…</code></p>
+    <ul>
+      <li>Never in an app or a page. The SDKs refuse to start with one.</li>
+      <li>Does whatever its permissions allow: look up customers, record bills, read points.</li>
+      <li>Make one under <strong>Settings › API keys</strong>.</li>
+    </ul>
+  </article>
+  <article class="lp-card lp-key">
+    <div class="lp-card-head"><span class="lp-tile lp-tile-violet" set:html={icon("code")} /><div><h3>Identify secret</h3><p class="lp-muted">Signs customers in</p></div></div>
+    <p class="lp-keyval"><code>lps_…</code></p>
+    <ul>
+      <li>Lives on your server. It signs <code>customer : time : install</code> so the app can prove who is signed in.</li>
+      <li>A signature is useless on another phone and expires in 15 minutes.</li>
+      <li>Make one under <strong>Settings › App push</strong>.</li>
+    </ul>
+  </article>
+</div>

@@ -1,0 +1,91 @@
+---
+title: "Error codes and rate limits"
+description: "Every error the API and the SDKs report, what each means, what to do, and the rate limits that apply to apps and to servers."
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+<p class="lead">A failed call answers with an HTTP status and one <code>error</code> object. Branch on the status and <code>code</code>, never on the message.</p>
+
+## The error shape
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "To add a new customer, send their mobile number.",
+    "requestId": "req_7f3a9c1e2b4d6f8a0c1e",
+    "fields": { "phone": "required" }
+  }
+}
+```
+
+- `code` is stable. `message` is written for people and may be reworded.
+- `requestId` is also in the `X-Request-Id` response header. Quote it to support.
+- `fields` says which field or header is wrong; for a `403` on the server API it names the permission the key needs (`scope`).
+- New codes may be added: treat an unknown one by its HTTP status.
+
+## Codes
+
+| Status | Code | Means | What to do |
+| --- | --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | Something in the request is wrong, or the body is over the size limit. | Fix the request. Don't retry it unchanged. For a batch of events, the SDKs drop that batch so it can never block the queue. |
+| 401 | `UNAUTHORIZED` | Server API: no key, or a mistyped, revoked or expired one. | Check the key. |
+| 403 | `FORBIDDEN` | SDK: a bad or stale signature, or a wrong install secret. Server API: the key lacks the permission (`fields.scope`). | Fix the signature or the permission. |
+| 403 | `MODULE_OFF` | The feature isn't part of the account's plan, or event intake or push is switched off. | The SDKs stop that kind of call until the next config refresh. |
+| 404 | `NOT_FOUND` | SDK: an unknown or turned-off key, an unregistered install, or an ended session. Server API: it doesn't exist in this account. | A key: stop and show a configuration error. A session: sign the customer in again. Don't retry. |
+| 409 | `CONFLICT` | Sign-in isn't set up or is busy; or a clash with what is recorded. | Read the message. Don't loop. |
+| 409 | `INSUFFICIENT_POINTS`, `IDEMPOTENCY_CONFLICT`, `IDEMPOTENCY_IN_PROGRESS` | Server API: not enough points; a reused Idempotency-Key for a different request; the first request with this key is still running. | Show the balance; use a new key; retry shortly with the same key. |
+| 413 | | The body is too large. | Send fewer events per request. |
+| 429 | `TOO_MANY_REQUESTS` | Over a rate limit. The answer has `Retry-After` (seconds). | Wait that long, then retry. |
+| 5xx | | Something went wrong on Loyaltte's side. | Retry with backoff (the SDKs do), with the same Idempotency-Key on the server API. |
+
+## What the SDKs call them
+
+| Situation | Android `ErrorCode` | iOS `LoyaltteError` | React Native `LoyaltteError` |
+| --- | --- | --- | --- |
+| Not started | `NOT_INITIALIZED` | `.notConfigured` | an `Error` from `init` |
+| Needs a signed-in customer | `NOT_SIGNED_IN` | `.notSignedIn` | `status` 401 |
+| Session ended | `SESSION_ENDED` | `.sessionEnded` | `status` 404 |
+| No connection | `NO_CONNECTION` | `.noConnection` | the network error |
+| Key wrong or off | `INVALID_KEY` | `.invalidKey` | `status` 404, `NOT_FOUND` |
+| Bad signature | `FORBIDDEN` | `.forbidden` | `status` 403 |
+| Feature off | `MODULE_OFF` | `.moduleOff` | `MODULE_OFF` |
+| Request invalid | `VALIDATION` | `.rejected` (400) | `status` 400 |
+| Busy or not set up | `CONFLICT` | `.conflict` | `status` 409 |
+| Slow down | `RATE_LIMITED` | `.server` (429) | `status` 429 |
+| Server failed | `SERVER_ERROR` | `.server` | `status` 5xx |
+| Gave up retrying | `RETRIES_EXHAUSTED` | `.network` | the error |
+| Event refused before sending | `EVENT_REJECTED` | the delegate's `didFail` | n/a |
+
+On Android and iOS the listener or delegate also hears paused states (`INVALID_KEY`, `EVENTS_OFF`, `PUSH_OFF`, `OPTED_OUT`): the SDK stopped sending something by itself, and nothing is lost: events stay queued.
+
+## Rate limits
+
+When a limit is reached the answer is `429` with `Retry-After`. The SDKs wait for it (and never less than their own backoff). Redis being unavailable never blocks you: limits fail open.
+
+### SDK API (publishable key)
+
+| Per | Limit |
+| --- | --- |
+| Address | a per-address cap, so one network can't flood a key |
+| Publishable key | 3,000 a minute |
+| Account | 6,000 a minute |
+| Install | 300 a minute across all routes, 60 per route, and **10 for `identify`** |
+| Session | 120 a minute |
+| Request | 64 KB body, 100 events per batch |
+
+A publishable key's limit is shared by every install of the app. A new event name can be started 30 times a day per key.
+
+### Server API (secret key)
+
+| Limit | Value |
+| --- | --- |
+| A key | **300 calls a minute** (events from a browser have their own, larger allowance) |
+| Customer lookups | 60 a minute per key, on top of the above |
+| Unknown redemption codes | after 20 unknown codes in an hour a key gets 429 on those calls until the hour is up |
+| Request | 256 KB, up to 100 events |
+
+Every server answer carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (seconds until the minute starts again).
+
+<Aside type="tip">A steady stream works better than bursts. If you sync many records at once, spread them out; for moving history in bulk, a spreadsheet import in Loyaltte is faster than the API.</Aside>

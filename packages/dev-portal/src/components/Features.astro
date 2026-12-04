@@ -1,0 +1,18 @@
+---
+import { icon } from "./icons";
+const items = [
+  { ic: "shield", t: "Sign customers in safely", d: "Your server vouches for the customer with a signed token. An app can never claim to be someone else.", href: "/guides/sign-customers-in/" },
+  { ic: "bolt", t: "Track what they do", d: "Page views, products, carts and your own events. Kept on the device offline, sent in batches, counted once.", href: "/guides/events/" },
+  { ic: "bell", t: "Reach them with push", d: "Firebase, APNs and Huawei tokens, with delivered, opened and dismissed receipts that feed your reports.", href: "/guides/push/" },
+  { ic: "card", t: "Show the member card", d: "Points, tier, a member code and a rotating QR for the till, plus the message inbox, inside your own app.", href: "/get-started/android/#member-card" },
+];
+---
+<div class="lp-grid lp-features not-content">
+  {items.map((i) => (
+    <a class="lp-feature" href={i.href}>
+      <span class="lp-tile lp-tile-blue" set:html={icon(i.ic)} />
+      <h3>{i.t}</h3>
+      <p>{i.d}</p>
+    </a>
+  ))}
+</div>

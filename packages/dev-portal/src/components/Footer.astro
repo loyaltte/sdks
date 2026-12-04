@@ -1,0 +1,25 @@
+---
+import Default from "@astrojs/starlight/components/Footer.astro";
+---
+<Default {...Astro.props}><slot /></Default>
+<div class="ld-foot">
+  <span>© Loyaltte. The SDKs are open source under the MIT licence.</span>
+  <span>
+    <a href="https://github.com/loyaltte/sdks">GitHub</a> ·
+    <a href="https://loyaltte.com">loyaltte.com</a>
+  </span>
+</div>
+<style>
+  .ld-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    justify-content: space-between;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--ld-line);
+    color: var(--ld-fg2);
+    font-size: 0.8rem;
+  }
+  .ld-foot a { color: inherit; }
+</style>

@@ -1,0 +1,55 @@
+---
+// The REST API reference: the OpenAPI spec (packages/sdk-spec/openapi.json, generated from the live API) rendered by Scalar.
+import "@fontsource/jetbrains-mono/400.css";
+import { CSS, EARLY, bar } from "../../../scripts/lib/bar.mjs";
+
+const config = JSON.stringify({
+  url: "/openapi/openapi.json",
+  layout: "modern",
+  theme: "default",
+  hideClientButton: false,
+  withDefaultFonts: false,
+  showDeveloperTools: "never",
+  telemetry: false,
+  agent: { disabled: true },
+  mcp: { disabled: true },
+  defaultHttpClient: { targetKey: "shell", clientKey: "curl" },
+  metaData: { title: "Loyaltte REST API" },
+});
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>REST API | Loyaltte Developers</title>
+    <meta name="description" content="Every Loyaltte endpoint: the SDK surface (publishable key) and the server APIs (secret key), with request and response examples." />
+    <link rel="icon" href="/favicon.svg" />
+    <Fragment set:html={EARLY} />
+    <style is:inline set:html={CSS}></style>
+    <style is:inline>
+      html, body { margin: 0; }
+      body { background: #fff; }
+      html.lp-dark body { background: #111113; }
+      :root { --scalar-custom-header-height: 46px; }
+      .lp-bar { position: sticky; top: 0; }
+    </style>
+    <link rel="stylesheet" href="/fonts/bai.css" />
+    <link rel="stylesheet" href="/scalar-theme.css" />
+  </head>
+  <body>
+    <Fragment set:html={bar("api")} />
+    <script id="api-reference" type="application/json" data-configuration={config}></script>
+    <script is:inline>
+      // the portal's light/dark choice, then Scalar
+      (function () {
+        var el = document.getElementById("api-reference");
+        var c = JSON.parse(el.getAttribute("data-configuration"));
+        c.forceDarkModeState = document.documentElement.classList.contains("lp-dark") ? "dark" : "light";
+        c.hideDarkModeToggle = true;
+        el.setAttribute("data-configuration", JSON.stringify(c));
+      })();
+    </script>
+    <script src="/_scalar/standalone.js" is:inline></script>
+  </body>
+</html>

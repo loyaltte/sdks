@@ -1,6 +1,7 @@
 import Foundation
 
-/// The notification permission the app reports with the push token.
+/// The notification permission the app reports with the push token. Pass it to ``Loyaltte/setPushToken(_:permission:)``
+/// or ``Loyaltte/setPushPermission(_:)``.
 public enum PushPermission: String, Sendable, Codable {
     case granted, provisional, denied
     case notDetermined = "not_determined"
@@ -11,14 +12,18 @@ public enum ConsentChannel: String, Sendable, CaseIterable {
     case sms, whatsapp, email
 }
 
+/// The answer to ``Loyaltte/identify(customerId:signature:timestamp:)``.
 public struct IdentifyResult: Sendable, Equatable {
     public enum Status: String, Sendable { case signedIn = "signed_in", notMember = "not_member" }
+    /// `.signedIn`, or `.notMember` when the signature was good but the customer is not in the programme.
     public let status: Status
     public let firstName: String?
     public let sessionExpiresAt: Date?
+    /// `true` when `status` is `.signedIn`.
     public var isSignedIn: Bool { status == .signedIn }
 }
 
+/// One message in the customer's inbox.
 public struct InboxMessage: Sendable, Equatable, Identifiable {
     public let id: String
     public let title: String
@@ -34,9 +39,12 @@ public struct InboxMessage: Sendable, Equatable, Identifiable {
     let createdAtRaw: String
 }
 
+/// One page of the customer's inbox. Read the next page with ``Loyaltte/inbox(before:)`` and `nextPageCursor`.
 public struct Inbox: Sendable, Equatable {
     public let messages: [InboxMessage]
+    /// How many messages in the whole inbox (not just this page) are unread.
     public let unread: Int
+    /// `true` when older messages exist.
     public let more: Bool
     /// Pass to `Loyaltte.inbox(before:)` for the next page (nil on the last page).
     public var nextPageCursor: String? { more ? messages.last?.createdAtRaw : nil }
@@ -67,17 +75,20 @@ public struct MemberCard: Sendable, Equatable {
     public let sessionExpiresAt: Date?
 }
 
+/// The customer's own yes or no on one messaging channel.
 public struct ChannelConsent: Sendable, Equatable {
     public let channel: String
     public let subscribed: Bool
     public let status: String
 }
 
+/// This install's push state and the signed-in customer's channel choices. See ``Loyaltte/consent()``.
 public struct ConsentResult: Sendable, Equatable {
     /// Whether this install is opted out of pushes (nil when the call did not cover push).
     public let pushOptedOut: Bool?
     /// Whether a push can reach this install now (token, permission and opt-in all fine).
     public let pushReachable: Bool?
+    /// The signed-in customer's choice per channel; empty when nobody is signed in.
     public let channels: [ChannelConsent]
 }
 

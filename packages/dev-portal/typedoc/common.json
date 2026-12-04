@@ -1,0 +1,27 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "excludePrivate": true,
+  "excludeProtected": true,
+  "excludeInternal": true,
+  "hideGenerator": true,
+  "searchInComments": true,
+  "sort": ["kind", "required-first", "alphabetical"],
+  "githubPages": false,
+  "validation": { "notExported": true, "invalidLink": true, "notDocumented": true },
+  "requiredToBeDocumented": [
+    "Enum",
+    "Variable",
+    "Function",
+    "Class",
+    "Interface",
+    "Method",
+    "Accessor",
+    "TypeAlias"
+  ],
+  "treatWarningsAsErrors": true,
+  "customCss": "./reference.css",
+  "navigationLinks": {
+    "Developer portal": "https://developers.loyaltte.com/",
+    "REST API": "https://developers.loyaltte.com/api/"
+  }
+}

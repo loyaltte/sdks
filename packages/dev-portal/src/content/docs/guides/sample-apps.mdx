@@ -1,0 +1,53 @@
+---
+title: "Sample apps"
+description: "How to run the Android and iOS sample apps on an emulator or simulator against a mock Loyaltte. No account, no store listing."
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+<p class="lead">The sample apps exist to show the SDK working end to end: sign in, track events, the member card, the inbox and a simulated push receipt. They are never published to a store; they run on an emulator or simulator.</p>
+
+Both talk to a fake "brand server" that exists only in debug builds, and to the [mock Loyaltte](/guides/testing/). Get the code first:
+
+```sh
+git clone https://github.com/loyaltte/sdks.git && cd sdks
+```
+
+## Android
+
+Needs JDK 17, the Android SDK (platform `android-35`) and Node.
+
+```sh
+export JAVA_HOME=$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home
+export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
+
+node packages/sdk-spec/mock/server.mjs --port 4011 &      # the mock Loyaltte
+cd packages/sdk-android && ./gradlew :sample:installDebug  # with an emulator running
+```
+
+The sample reaches the mock at `10.0.2.2:4011` (the emulator's name for your computer), with the mock's publishable key. It signs in through the fake brand server, tracks events, shows the member card with its QR and the inbox, and simulates a push receipt.
+
+To run the SDK's own emulator smoke test (real Keystore, files, HTTP):
+
+```sh
+$ANDROID_HOME/emulator/emulator -avd loyaltte_test -no-window -no-audio -no-snapshot &
+./gradlew :loyaltte-sdk:connectedDebugAndroidTest
+```
+
+## iOS
+
+Needs Xcode and Node. The sample is a SwiftUI app with a Notification Service Extension target; its project is generated with XcodeGen.
+
+```sh
+node packages/sdk-spec/mock/server.mjs --port 4012 &       # key lak_mock_publishable_key_0001
+packages/sdk-ios/Sample/run-simulator.sh                    # builds and launches it in the simulator
+xcrun simctl push booted com.loyaltte.sample packages/sdk-ios/Sample/sample-push.json   # a push: watch the receipt
+```
+
+## React Native and the website
+
+There is no React Native sample app. The [React Native guide](/get-started/react-native/) shows each call, and you can run them against the mock with `Loyaltte.init({ appKey: "lak_mock_publishable_key_0001", endpoint: "http://127.0.0.1:4010" })`.
+
+For a website, open any page that loads `loyaltte.js` with `data-endpoint="http://127.0.0.1:4010/api/v1"` and the mock's key.
+
+<Aside type="note" title="Samples on this portal">Every code sample on this site is also a small checked file (`packages/dev-portal/samples`) that is compiled or run on every build, so none of them can quietly stop working.</Aside>

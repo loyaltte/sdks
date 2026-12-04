@@ -21,22 +21,38 @@ import com.loyaltte.sdk.PushProvider
  * call [onNewToken] and [onMessageReceived] from it.
  */
 object LoyaltteFcm {
+    /**
+     * The notification channel Loyaltte pushes are shown in on Android 8 and later ("Offers and updates").
+     */
     const val CHANNEL_ID = "loyaltte_default"
     internal const val EXTRA_PREFIX = "lyt.data."
     internal const val EXTRA_ACTION = "lyt.action"
 
-    /** From `FirebaseMessagingService.onNewToken`. */
+    /**
+     * Call from `FirebaseMessagingService.onNewToken`: gives Loyaltte the new token.
+     *
+     * @param token the new FCM token.
+     */
     @JvmStatic
     fun onNewToken(token: String) = Loyaltte.setPushToken(token, PushProvider.FCM)
 
-    /** Hand Loyaltte the token you already have (for example `FirebaseMessaging.getInstance().token` at start-up). */
+    /**
+     * Hands Loyaltte the token you already have, for example `FirebaseMessaging.getInstance().token` at start-up.
+     *
+     * @param token the FCM token, or `null` to forget it.
+     */
     @JvmStatic
     fun registerToken(token: String?) = Loyaltte.setPushToken(token, PushProvider.FCM)
 
     /**
-     * From `FirebaseMessagingService.onMessageReceived`. Records a `delivered` receipt and, when the app is in the
-     * foreground (FCM shows nothing itself then), draws the notification with its buttons.
-     * @return true when it was a Loyaltte push (so you can skip your own handling), false otherwise.
+     * Call from `FirebaseMessagingService.onMessageReceived`. Records a `delivered` receipt and, when the app is in the
+     * foreground (FCM shows nothing itself then), draws the notification with its buttons. A tap goes through
+     * [LoyaltteOpenActivity] (records `opened`, then opens the deep link or your app); a swipe records `dismissed`.
+     *
+     * @param context the service.
+     * @param message the message FCM delivered.
+     * @param show set `false` to record the receipt but draw nothing yourself.
+     * @return `true` when it was a Loyaltte push (so you can skip your own handling), `false` otherwise.
      */
     @JvmStatic
     @JvmOverloads
@@ -50,9 +66,12 @@ object LoyaltteFcm {
     }
 
     /**
-     * When the app was in the background, FCM drew the notification and a tap opens your launcher activity with the
-     * push's data as intent extras. Call this with that intent (onCreate and onNewIntent): it records `opened`
-     * and returns the deep link (or null).
+     * When the app was in the background, FCM drew the notification itself, and a tap opens your launcher activity with the
+     * push's data as intent extras. Call this with that intent in `onCreate` and `onNewIntent`: it records `opened` once.
+     *
+     * @param context the activity.
+     * @param intent the launch intent.
+     * @return the deep link, only if it is `https` or one of your own app's links; otherwise `null`.
      */
     @JvmStatic
     fun handleIntent(context: Context, intent: Intent?): String? {

@@ -1,0 +1,71 @@
+---
+title: "Consent and privacy"
+description: "What the SDKs collect and never collect, how customer consent and opt-out work, and what to declare in your privacy notice and in the app stores. Engineering guidance for DPDP compliance."
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Sample from "../../../components/Sample.astro";
+
+<p class="lead">The SDKs are built to collect as little as possible and to make the customer's "no" take effect at once. This page says exactly what they do, so you can describe it accurately in your privacy notice.</p>
+
+<Aside type="note" title="Guidance, not legal advice">
+India's Digital Personal Data Protection Act (DPDP) puts the duties of a data fiduciary on you, the brand. This page describes the behaviour of the SDKs so your team and your counsel can map it onto your notice and consent flows.
+</Aside>
+
+## What the SDKs collect
+
+| Data | Why | Where it is kept |
+| --- | --- | --- |
+| **Install id**: a random id made on first launch (a new one after a reinstall) | Ties events and pushes to one app install | On the device; not backed up, so a restored phone is a new install |
+| **Push token** and the notification permission | To send pushes the customer allowed | Loyaltte, with the install |
+| **Customer id**, only after **your server** signed the customer in | To attach the install's activity to the customer | Loyaltte |
+| **Events** you choose to send | Segments, journeys and reports | The device queue until sent, then Loyaltte |
+| **Push receipts** (delivered, opened, dismissed) | Campaign reports | Loyaltte |
+| **App version, OS version, locale** | Push registration | Loyaltte |
+
+## What they never collect
+
+- **No advertising identifier** (IDFA, GAID), no IDFV, no hardware id: the install id is random and is never derived from any of them.
+- **No phone number or email from the device.** Who the customer is comes only from the signature your server made. Event properties whose keys look like personal data (`email`, `phone`, `mobile`, `name`, `address`, `password`, `token`) are dropped on the device, at any depth.
+- **No location, contacts or screen content.**
+- **No data in logs.** Debug logging is off by default and prints operation names, counts and status codes only, never keys, sessions, signatures, tokens or event contents.
+
+## Customer consent
+
+There are two separate things, and they are the customer's to decide:
+
+- **Channel consent**: the signed-in customer's yes or no for `sms`, `whatsapp` and `email`. Show your own consent screen, and write the customer's answer with `setChannelConsent`. Campaigns respect it.
+- **Push, per install**: `setPushEnabled(false)` stops pushes to this install and works offline (it is kept and sent later). The system notification permission is separate and is asked by your app.
+
+<Sample file="android/src/main/kotlin/docs/Consent.kt" region="consent" title="Android" />
+<Sample file="swift/Sources/Consent.swift" region="consent" title="iOS" />
+
+Only call `setChannelConsent` with what the customer chose. Never pre-tick a box on their behalf.
+
+## Opt-out
+
+`optOut()` is the customer saying "no thanks" to Loyaltte in your app:
+
+- pushes to this install stop (Loyaltte is told, offline too);
+- the SDK stops collecting events and **empties its queue**;
+- it survives restarts, and `track` does nothing until `optIn()`.
+
+On the web, **Do Not Track** and **Global Privacy Control** switch the tracker off completely: nothing is sent or stored. Web page addresses lose their query string and fragment before sending (except `utm_*` tags), so an email address in a link never leaves the page.
+
+## Retention on the device
+
+Events wait on the device only until they are sent: at most 1,000, none older than 7 days (older ones are dropped). The queue and state files hold no secret and no personal data. The session and the install secret live in the iOS Keychain or the Android Keystore (encrypted, this device only, not synced), never in plain text.
+
+## For your App Store and Google Play declarations
+
+**Apple.** The iOS package ships a privacy manifest (`PrivacyInfo.xcprivacy`) that declares no tracking and no tracking domains, and these data types, all linked to the user, none used for tracking: Device ID (the install id and push token), User ID (the customer id you pass to `identify`), Product Interaction (your events) and Other Usage Data (push receipts). It uses **no required-reason APIs**. Add the matching types to your app's privacy label for the features you use.
+
+**Google Play.** Map the same table onto the Data safety form: an install id and push token (device or other ids), the customer id (user ids), and your events (app interactions), collected for app functionality and analytics. Android's Auto Backup does not copy the SDK's state.
+
+## Your checklist
+
+- Explain in your notice that you use Loyaltte, what you send it (the table above plus what you put in events) and why.
+- Ask for consent before you write a channel to "yes".
+- Offer a visible way to opt out, wired to `optOut()`.
+- Don't put personal data, or sensitive categories, into event properties.
+- Keep the identify secret and secret keys on your server.
