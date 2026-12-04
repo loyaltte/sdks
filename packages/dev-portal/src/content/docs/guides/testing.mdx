@@ -77,6 +77,10 @@ pnpm -C packages/sdk-web test
 
 # React Native
 pnpm -C packages/sdk-react-native test
+
+# Flutter: Dart tests, the Kotlin bridge, and the Swift bridge (from the example app)
+cd packages/sdk-flutter && flutter test
+cd packages/sdk-flutter/android && ./gradlew testDebugUnitTest
 ```
 
 ## Test your server's signing

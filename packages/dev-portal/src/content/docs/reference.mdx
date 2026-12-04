@@ -12,6 +12,7 @@ import { LinkCard, CardGrid } from "@astrojs/starlight/components";
   <LinkCard title="Android (Kotlin)" description="loyaltte-sdk and loyaltte-sdk-fcm. Generated with Dokka." href="/reference/android/" />
   <LinkCard title="iOS (Swift)" description="LoyaltteSDK. Generated with DocC." href="/reference/ios/documentation/loyalttesdk/" />
   <LinkCard title="Website (loyaltte.js)" description="The window.loyaltte object. Generated with TypeDoc." href="/reference/web/" />
+  <LinkCard title="Flutter (Dart)" description="loyaltte_sdk. Generated with dartdoc." href="/reference/flutter/" />
   <LinkCard title="React Native" description="@loyaltte/sdk-react-native. Generated with TypeDoc." href="/reference/react-native/" />
 </CardGrid>
 
@@ -37,5 +38,6 @@ Two kinds of endpoint, two kinds of key:
 | iOS | DocC | Swift doc comments in `packages/sdk-ios`, exported as static HTML |
 | Website | TypeDoc | `packages/sdk-web/src/loyaltte.d.ts` |
 | React Native | TypeDoc | TSDoc comments in `packages/sdk-react-native/src/index.ts` |
+| Flutter | dartdoc | Dart doc comments in `packages/sdk-flutter/lib` (a missing one fails `flutter analyze`) |
 
 If a comment is thin, the fix is in the SDK source, not in this site.

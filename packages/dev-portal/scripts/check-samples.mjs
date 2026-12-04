@@ -9,6 +9,7 @@
 //   curl     every curl sample names a real operation of the OpenAPI spec and sends valid JSON
 //   android  the Kotlin samples compile against the Android SDK (gradle :docs-samples:compileDebugKotlin)
 //   swift    the Swift samples build against the iOS SDK for the iOS Simulator (xcodebuild)
+//   dart     the Dart samples pass `flutter analyze` against the Flutter plugin (needs the Flutter SDK)
 //
 //   node scripts/check-samples.mjs                  everything
 //   node scripts/check-samples.mjs --only=js,server a subset
@@ -26,7 +27,7 @@ const SAMPLES = join(PORTAL, "samples");
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1]?.split(",");
 const only = arg("only");
 const skip = arg("skip") ?? [];
-const GROUPS = ["js", "ts", "server", "curl", "install", "android", "swift"];
+const GROUPS = ["js", "ts", "server", "curl", "install", "android", "swift", "dart"];
 const wanted = GROUPS.filter((g) => (!only || only.includes(g)) && !skip.includes(g));
 
 const results = [];
@@ -287,6 +288,10 @@ async function checkInstall() {
   record("install", spm.includes(`from: "${versions.ios}"`) && spm.includes('package: "sdks"'), "SwiftPM line uses the released version and the package identity \"sdks\"");
   const rn = read("install", "rn-install.sh");
   record("install", rn.includes(`--branch ${tags["react-native"]}`), `React Native install uses ${tags["react-native"]}`);
+  const fpub = read("install", "flutter-pubspec.yaml");
+  record("install", fpub.includes(`ref: ${tags.flutter}`) && fpub.includes("path: packages/sdk-flutter"), `Flutter install uses ${tags.flutter}`);
+  const fpod = read("install", "flutter-Podfile");
+  record("install", fpod.includes(`:tag => '${tags.ios}'`), `Flutter CocoaPods line uses ${tags.ios}`);
   if (process.argv.includes("--online")) {
     const dir = join(PORTAL, ".generated", "spm-check");
     sh("rm", ["-rf", dir]);
@@ -320,6 +325,14 @@ function checkSwift() {
   record("swift", r.ok, r.ok ? "Swift samples build against LoyaltteSDK for the iOS Simulator" : `xcodebuild failed:\n${r.out.split("\n").filter((l) => /error:/.test(l)).join("\n")}`);
 }
 
+function checkDart() {
+  const dir = join(SAMPLES, "flutter");
+  const pub = sh("flutter", ["pub", "get"], { cwd: dir });
+  if (!pub.ok) return record("dart", false, `flutter pub get failed (is the Flutter SDK installed?):\n${pub.out.slice(-600)}`);
+  const r = sh("flutter", ["analyze", "--no-pub"], { cwd: dir });
+  record("dart", r.ok, r.ok ? "Dart samples pass flutter analyze against the Flutter plugin" : `flutter analyze failed:\n${r.out}`);
+}
+
 // ------------------------------------------------------------------------------------------------ run
 const mock = createMock();
 const port = await mock.listen(0);
@@ -332,6 +345,7 @@ try {
   if (wanted.includes("install")) await checkInstall();
   if (wanted.includes("android")) checkAndroid();
   if (wanted.includes("swift")) checkSwift();
+  if (wanted.includes("dart")) checkDart();
 } catch (e) {
   record("harness", false, e.stack ?? String(e));
 } finally {

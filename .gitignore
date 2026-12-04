@@ -10,6 +10,10 @@ local.properties
 .DS_Store
 packages/sdk-android/sample/local.loyaltte.properties
 packages/sdk-android/sample/google-services.json
+packages/sdk-flutter/example/dart_defines.local.json
+.dart_tool/
+.flutter-plugins-dependencies
+Pods/
 # the sample apps' local settings (real push needs your own Firebase file; never commit either)
 # developer portal
 packages/dev-portal/dist/

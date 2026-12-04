@@ -11,6 +11,7 @@ export const REFS = [
   ["ios", "iOS", "/reference/ios/documentation/loyalttesdk/"],
   ["web", "Website", "/reference/web/"],
   ["react-native", "React Native", "/reference/react-native/"],
+  ["flutter", "Flutter", "/reference/flutter/"],
 ];
 
 export const CSS = `

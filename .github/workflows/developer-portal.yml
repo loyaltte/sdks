@@ -11,7 +11,7 @@ name: developer-portal
 on:
   push:
     branches: [main]
-    tags: ["android-v*", "v*", "web-v*", "react-native-v*"]
+    tags: ["android-v*", "v*", "web-v*", "react-native-v*", "flutter-v*"]
   # Every pull request runs the build: android, ios and site are required checks on main, so a pull request
   # (including the automatic sync's) can only merge once they pass.
   pull_request:
@@ -66,6 +66,23 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: ref-ios, path: ref-ios.tgz, retention-days: 3 }
 
+  # Not a required check: the Flutter plugin (analyze, tests) and its example app built for the iOS Simulator.
+  flutter:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: Analyze and test the plugin
+        working-directory: packages/sdk-flutter
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Example app builds for the iOS Simulator (SwiftPM resolves the core from this repository)
+        working-directory: packages/sdk-flutter/example
+        run: flutter build ios --simulator --debug --no-codesign
+
   site:
     needs: [android, ios]
     runs-on: ubuntu-latest
@@ -81,16 +98,19 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with: { php-version: "8.3" }
       - run: pnpm install --frozen-lockfile
+      # dartdoc (the Flutter reference) and the Dart samples need the Flutter SDK
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
       - uses: actions/download-artifact@v4
         with: { name: ref-android, path: packages/dev-portal/.generated/reference/android }
       - uses: actions/download-artifact@v4
         with: { name: ref-ios, path: ref-ios-archive }
       - name: Unpack the DocC output
         run: mkdir -p packages/dev-portal/.generated/reference/ios && tar -xzf ref-ios-archive/ref-ios.tgz -C packages/dev-portal/.generated/reference/ios
-      - name: TypeDoc (website and React Native references)
-        run: node packages/dev-portal/scripts/build-references.mjs web react-native
-      - name: Samples (website, React Native, server examples in five languages, curl, install lines)
-        run: node packages/dev-portal/scripts/check-samples.mjs --only=js,ts,server,curl,install
+      - name: TypeDoc and dartdoc (website, React Native and Flutter references)
+        run: node packages/dev-portal/scripts/build-references.mjs web react-native flutter
+      - name: Samples (website, React Native, Dart, server examples in five languages, curl, install lines)
+        run: node packages/dev-portal/scripts/check-samples.mjs --only=js,ts,dart,server,curl,install
       - name: Site, search and link check (the Android and iOS references come from the jobs above)
         run: node packages/dev-portal/scripts/build-all.mjs --skip-samples --skip-refs
       # One archive: the iOS reference has file names with ":" that upload-artifact refuses.

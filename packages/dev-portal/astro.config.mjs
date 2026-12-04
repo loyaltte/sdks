@@ -14,7 +14,7 @@ export default defineConfig({
     starlight({
       title: "Loyaltte Developers",
       description:
-        "SDKs for Android, iOS, React Native and the web, a REST API for your servers, and guides for building Loyaltte loyalty into your own apps.",
+        "SDKs for Android, iOS, React Native, Flutter and the web, a REST API for your servers, and guides for building Loyaltte loyalty into your own apps.",
       logo: { src: "./src/assets/logo-mark.svg", alt: "Loyaltte" },
       favicon: "/favicon.svg",
       customCss: [
@@ -75,6 +75,7 @@ export default defineConfig({
             { slug: "get-started/ios" },
             { slug: "get-started/web" },
             { slug: "get-started/react-native" },
+            { slug: "get-started/flutter" },
             { slug: "get-started/server" },
           ],
         },
@@ -101,6 +102,7 @@ export default defineConfig({
             { label: "iOS (Swift)", link: "/reference/ios/documentation/loyalttesdk/" },
             { label: "Website (loyaltte.js)", link: "/reference/web/" },
             { label: "React Native", link: "/reference/react-native/" },
+            { label: "Flutter (Dart)", link: "/reference/flutter/" },
           ],
         },
         {

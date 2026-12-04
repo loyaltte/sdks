@@ -15,7 +15,9 @@ const files = [];
 (function walk(d) {
   for (const n of readdirSync(d)) {
     const p = join(d, n);
-    statSync(p).isDirectory() ? walk(p) : n.endsWith(".html") && files.push(p);
+    // dartdoc's "*-sidebar.html" are fragments fetched into pages in other folders: their links are relative to the page
+    // that includes them, so each page is checked through the real page, not the fragment.
+    statSync(p).isDirectory() ? walk(p) : n.endsWith(".html") && !/\/reference\/flutter\/.*-sidebar\.html$/.test(p) && files.push(p);
   }
 })(DIST);
 
@@ -42,7 +44,7 @@ for (const file of files) {
   // no <script> bodies: they hold code, not links
   const body = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, (m) => m.replace(/>[\s\S]*<\/script>/, "></script>")).replace(/<noscript>[\s\S]*?<\/noscript>/g, "");
   for (const m of body.matchAll(/\s(?:href|src)="([^"]*)"/g)) {
-    const raw = m[1].trim();
+    const raw = m[1].trim().replace(/&#47;/g, "/").replace(/&amp;/g, "&");
     if (!raw || /^(mailto:|tel:|data:|javascript:|blob:)/.test(raw)) continue;
     if (/^(https?:)?\/\//.test(raw)) {
       external.add(raw.split("#")[0]);

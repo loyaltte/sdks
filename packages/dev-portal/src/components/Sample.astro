@@ -16,7 +16,7 @@ const { file, region, title, lang } = Astro.props;
 
 const LANGS: Record<string, string> = {
   kt: "kotlin", swift: "swift", js: "js", mjs: "js", ts: "ts", tsx: "tsx", py: "python", php: "php",
-  java: "java", go: "go", sh: "bash", html: "html", xml: "xml", json: "json", kts: "kotlin", yml: "yaml",
+  java: "java", go: "go", dart: "dart", sh: "bash", html: "html", xml: "xml", json: "json", kts: "kotlin", yml: "yaml",
 };
 const ext = file.split(".").pop() ?? "";
 const root = join(process.cwd(), "samples");

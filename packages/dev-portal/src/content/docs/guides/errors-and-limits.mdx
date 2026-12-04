@@ -42,23 +42,23 @@ import { Aside } from "@astrojs/starlight/components";
 
 ## What the SDKs call them
 
-| Situation | Android `ErrorCode` | iOS `LoyaltteError` | React Native `LoyaltteError` |
-| --- | --- | --- | --- |
-| Not started | `NOT_INITIALIZED` | `.notConfigured` | an `Error` from `init` |
-| Needs a signed-in customer | `NOT_SIGNED_IN` | `.notSignedIn` | `status` 401 |
-| Session ended | `SESSION_ENDED` | `.sessionEnded` | `status` 404 |
-| No connection | `NO_CONNECTION` | `.noConnection` | the network error |
-| Key wrong or off | `INVALID_KEY` | `.invalidKey` | `status` 404, `NOT_FOUND` |
-| Bad signature | `FORBIDDEN` | `.forbidden` | `status` 403 |
-| Feature off | `MODULE_OFF` | `.moduleOff` | `MODULE_OFF` |
-| Request invalid | `VALIDATION` | `.rejected` (400) | `status` 400 |
-| Busy or not set up | `CONFLICT` | `.conflict` | `status` 409 |
-| Slow down | `RATE_LIMITED` | `.server` (429) | `status` 429 |
-| Server failed | `SERVER_ERROR` | `.server` | `status` 5xx |
-| Gave up retrying | `RETRIES_EXHAUSTED` | `.network` | the error |
-| Event refused before sending | `EVENT_REJECTED` | the delegate's `didFail` | n/a |
+| Situation | Android `ErrorCode` | iOS `LoyaltteError` | React Native `LoyaltteError` | Flutter `LoyaltteErrorCode` |
+| --- | --- | --- | --- | --- |
+| Not started | `NOT_INITIALIZED` | `.notConfigured` | an `Error` from `init` | `notInitialized` |
+| Needs a signed-in customer | `NOT_SIGNED_IN` | `.notSignedIn` | `status` 401 | `notSignedIn` |
+| Session ended | `SESSION_ENDED` | `.sessionEnded` | `status` 404 | `sessionEnded` |
+| No connection | `NO_CONNECTION` | `.noConnection` | the network error | `noConnection` |
+| Key wrong or off | `INVALID_KEY` | `.invalidKey` | `status` 404, `NOT_FOUND` | `invalidKey` |
+| Bad signature | `FORBIDDEN` | `.forbidden` | `status` 403 | `forbidden` |
+| Feature off | `MODULE_OFF` | `.moduleOff` | `MODULE_OFF` | `moduleOff` |
+| Request invalid | `VALIDATION` | `.rejected` (400) | `status` 400 | `validation` |
+| Busy or not set up | `CONFLICT` | `.conflict` | `status` 409 | `conflict` |
+| Slow down | `RATE_LIMITED` | `.server` (429) | `status` 429 | `rateLimited` |
+| Server failed | `SERVER_ERROR` | `.server` | `status` 5xx | `serverError` |
+| Gave up retrying | `RETRIES_EXHAUSTED` | `.network` | the error | `retriesExhausted` |
+| Event refused before sending | `EVENT_REJECTED` | the delegate's `didFail` | n/a | `eventRejected` (in `Loyaltte.events`) |
 
-On Android and iOS the listener or delegate also hears paused states (`INVALID_KEY`, `EVENTS_OFF`, `PUSH_OFF`, `OPTED_OUT`): the SDK stopped sending something by itself, and nothing is lost: events stay queued.
+On Android and iOS the listener or delegate (in Flutter, `Loyaltte.events`) also hears paused states (`INVALID_KEY`, `EVENTS_OFF`, `PUSH_OFF`, `OPTED_OUT`): the SDK stopped sending something by itself, and nothing is lost: events stay queued.
 
 ## Rate limits
 

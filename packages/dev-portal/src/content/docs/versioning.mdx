@@ -17,9 +17,9 @@ Each SDK follows [semantic versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 | A new function or option, backwards compatible | minor | 1.0.0 to 1.1.0 |
 | A removed or changed function, or a higher minimum platform version | major (or minor, below 1.0) | 1.x to 2.0.0 |
 
-**Below 1.0** (Android 0.1 and React Native 0.1 today) the API is settling: a minor version can change it, and the changelog says so. Pin the exact version until 1.0.
+**Below 1.0** (Android 0.1, React Native 0.1 and Flutter 0.1 today) the API is settling: a minor version can change it, and the changelog says so. Pin the exact version until 1.0.
 
-A release is a git tag of the public repository: `android-vX.Y.Z`, `vX.Y.Z` (iOS), `web-vX.Y.Z`, `react-native-vX.Y.Z`. Installing a version means pointing at its tag, so a release never changes underneath you.
+A release is a git tag of the public repository: `android-vX.Y.Z`, `vX.Y.Z` (iOS), `web-vX.Y.Z`, `react-native-vX.Y.Z`, `flutter-vX.Y.Z`. Installing a version means pointing at its tag, so a release never changes underneath you.
 
 The SDK reports its version on every request as `X-Loyaltte-SDK: <platform>/<version>`, so the Loyaltte team can see which versions your apps run.
 
