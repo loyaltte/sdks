@@ -500,6 +500,9 @@ actor LoyaltteCore {
             if let v = settings.osVersion { body["os_version"] = String(v.prefix(32)) }
             if let v = settings.locale { body["locale"] = String(v.prefix(16)) }
             if deviceSecret == nil { body["request_device_secret"] = true }
+            // While the customer is opted out the server stores this install opted out in the same call, so no
+            // campaign can reach it before the follow-up opt-out below. Never sent as false.
+            if state.trackingOptedOut { body["opted_out"] = true }
             let result = await call(.registerDevice, body, attempts: attempts, expired: expired)
             let verdict = classify(result, op: .registerDevice, session: false)
             if case .ok(let json) = result {

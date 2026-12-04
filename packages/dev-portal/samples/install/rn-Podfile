@@ -1,4 +1,4 @@
 # region pod
 # ios/Podfile, inside your app's target. The React Native module finds this pod; autolinking adds the module itself.
-pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.1'
+pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.2'
 # endregion

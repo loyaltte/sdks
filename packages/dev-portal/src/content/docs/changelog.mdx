@@ -9,6 +9,10 @@ description: "What changed in each Loyaltte SDK release, per SDK, newest first."
 
 Artifacts `com.github.loyaltte.sdks:loyaltte-sdk` and `loyaltte-sdk-fcm`. Tags `android-vX.Y.Z`.
 
+### 0.1.3 (5 Dec 2026)
+
+- **Fix:** closes the short window before the opt-out follow-up. A registration made while the customer is opted out now carries `opted_out: true`, so the server stores the install opted out in the same call and no campaign can reach it in between. The follow-up opt-out from 0.1.2 stays, as the safety net for a server that ignores the field. The field is omitted when the customer is not opted out. Needs the API with spec 1.1.0 to take effect; older servers ignore it.
+
 ### 0.1.2 (4 Dec 2026)
 
 - **Fix:** an opt-out now survives the server losing the install. Whenever the SDK registers again while the customer is opted out (a new push token, a repeated registration, a fresh install record), it tells the server "no pushes" straight afterwards and retries until the server confirms, across restarts and offline spells. Before, such an install could come back opted in.
@@ -25,6 +29,10 @@ Artifacts `com.github.loyaltte.sdks:loyaltte-sdk` and `loyaltte-sdk-fcm`. Tags `
 ## iOS
 
 Swift package and CocoaPod `LoyaltteSDK`. Tags `vX.Y.Z`.
+
+### 1.1.2 (5 Dec 2026)
+
+- **Fix:** closes the short window before the opt-out follow-up. A registration made while the customer is opted out now carries `opted_out: true`, so the server stores the install opted out in the same call and no campaign can reach it in between. The follow-up opt-out from 1.1.1 stays, as the safety net for a server that ignores the field. The field is omitted when the customer is not opted out. Needs the API with spec 1.1.0 to take effect; older servers ignore it.
 
 ### 1.1.1 (4 Dec 2026)
 
@@ -83,4 +91,8 @@ Swift package and CocoaPod `LoyaltteSDK`. Tags `vX.Y.Z`.
 
 ## API spec
 
-`packages/sdk-spec`, version 1.0.0. The SDK surface and the server API in one OpenAPI document, the contract test suite and the mock server.
+`packages/sdk-spec`, version 1.1.0. The SDK surface and the server API in one OpenAPI document, the contract test suite and the mock server.
+
+### 1.1.0 (5 Dec 2026)
+
+- `POST /sdk/devices` takes an optional `opted_out` boolean and answers with `opted_out`. `true` stores the install opted out in the same call as the registration, new or existing. Omitted or `false` leaves the server's opt-out as it is: registering never opts an install back in (`/sdk/opt-out` and `/sdk/consent` do). Additive; SDKs that don't send it see no change.

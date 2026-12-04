@@ -9,7 +9,7 @@ This is a 15-minute guide. The contract behind it (API, retry and queue rules, t
 **Swift Package Manager** (Xcode: File > Add Package Dependencies, or in `Package.swift`):
 
 ```swift
-.package(url: "https://github.com/loyaltte/sdks.git", from: "1.1.1")
+.package(url: "https://github.com/loyaltte/sdks.git", from: "1.1.2")
 // target dependency:
 .product(name: "LoyaltteSDK", package: "loyaltte")
 ```
@@ -19,7 +19,7 @@ The SDK is MIT licensed and published from the public mirror `https://github.com
 **CocoaPods:**
 
 ```ruby
-pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.1'
+pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.2'
 ```
 
 (`pod 'LoyaltteSDK', '~> 1.0'` works once the spec is pushed to CocoaPods trunk, which needs a trunk account: not done yet.)

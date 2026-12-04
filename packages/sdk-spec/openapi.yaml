@@ -3,7 +3,7 @@
 openapi: 3.1.0
 info:
   title: Loyaltte SDK and server API
-  version: 1.0.0
+  version: 1.1.0
   description: 'The contract every Loyaltte SDK (Android, iOS, React Native, Flutter, web, and the server SDKs)
     is built from, generated from the live API and checked against it.
 
@@ -221,6 +221,14 @@ paths:
                   - type: 'null'
                   description: 'Send true when registering: the answer then carries `device_secret`, once. Keep
                     it with the install id and send it on every later call for this install.'
+                opted_out:
+                  anyOf:
+                  - type: boolean
+                  - type: 'null'
+                  description: 'Send true while the user has opted out locally: the install is stored opted out
+                    in the same transaction as the registration (new or existing), so no campaign can reach it in
+                    between. Omit it, or send false, to leave the server''s opt-out as it is: registering never
+                    opts an install back in (use `/sdk/opt-out` or `/sdk/consent`).'
               additionalProperties: true
               type: object
               required:
@@ -249,6 +257,10 @@ paths:
                   reachable:
                     type: boolean
                     description: True when a campaign push can reach this install now.
+                  opted_out:
+                    type: boolean
+                    description: The install's opt-out as the server holds it now.
+                    default: false
                   device_secret:
                     anyOf:
                     - type: string
