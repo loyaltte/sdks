@@ -18,11 +18,11 @@ show a customer's points, tier, member card and inbox inside your own app.
 
 ```kotlin
 repositories { maven("https://jitpack.io") }
-dependencies { implementation("com.github.apurvtyagi.loyaltte-sdks:loyaltte-sdk:android-v0.1.0") }
+dependencies { implementation("com.github.loyaltte.sdks:loyaltte-sdk:android-v0.1.0") }
 ```
 
-**iOS** (Swift Package Manager): add `https://github.com/apurvtyagi/loyaltte-sdks.git` and the `LoyaltteSDK` product.
-CocoaPods: `pod 'LoyaltteSDK', :git => 'https://github.com/apurvtyagi/loyaltte-sdks.git', :tag => 'v1.0.0'`.
+**iOS** (Swift Package Manager): add `https://github.com/loyaltte/sdks.git` and the `LoyaltteSDK` product.
+CocoaPods: `pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.0.0'`.
 
 **Website**: copy the snippet from Settings › Website tracking in your Loyaltte account.
 

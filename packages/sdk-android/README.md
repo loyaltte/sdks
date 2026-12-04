@@ -30,9 +30,9 @@ In your app's `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    implementation("com.github.apurvtyagi.loyaltte-sdks:loyaltte-sdk:android-v0.1.0")
+    implementation("com.github.loyaltte.sdks:loyaltte-sdk:android-v0.1.0")
     // only if you use Firebase Cloud Messaging for push:
-    implementation("com.github.apurvtyagi.loyaltte-sdks:loyaltte-sdk-fcm:android-v0.1.0")
+    implementation("com.github.loyaltte.sdks:loyaltte-sdk-fcm:android-v0.1.0")
 }
 ```
 
@@ -265,6 +265,6 @@ export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools      # platform
 
 ### Releasing
 
-1. Tag the commit: `git tag android-v0.1.0 && git push origin android-v0.1.0`. JitPack builds it with [`jitpack.yml`](../../jitpack.yml) (repo root; it builds this folder). Open `https://jitpack.io/#apurvtyagi/loyaltte-sdks` once to trigger the build and read the log. JitPack builds public repositories for free.
+1. Tag the commit: `git tag android-v0.1.0 && git push origin android-v0.1.0`. JitPack builds it with [`jitpack.yml`](../../jitpack.yml) (repo root; it builds this folder). Open `https://jitpack.io/#loyaltte/sdks` once to trigger the build and read the log. JitPack builds public repositories for free.
 2. The version in the artifact and in `X-Loyaltte-SDK` comes from `-PVERSION_NAME` (the tag without `android-v`), default `0.1.0` in the root `build.gradle.kts`.
 3. **Maven Central is configured and disabled.** `publishing.gradle.kts` adds the Sonatype repository and signing only when `-PpublishToCentral=true` and `centralUsername`, `centralPassword`, `signingKey`, `signingPassword` exist in `~/.gradle/gradle.properties`. Nothing secret is in the repo. It needs a Central Portal account with the `com.loyaltte` namespace verified.

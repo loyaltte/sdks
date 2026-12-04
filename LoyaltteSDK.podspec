@@ -15,7 +15,7 @@ Pod::Spec.new do |s|
   s.homepage     = 'https://loyaltte.com'
   s.license      = { :type => 'MIT', :file => 'packages/sdk-ios/LICENSE' }
   s.author       = { 'Loyaltte' => 'dev@loyaltte.com' }
-  s.source       = { :git => 'https://github.com/apurvtyagi/loyaltte-sdks.git', :tag => "v#{s.version}" }
+  s.source       = { :git => 'https://github.com/loyaltte/sdks.git', :tag => "v#{s.version}" }
 
   s.platform              = :ios, '15.0'
   s.swift_versions        = ['5.9']

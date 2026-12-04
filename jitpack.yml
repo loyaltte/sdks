@@ -2,11 +2,11 @@
 # The SDK lives in packages/sdk-android of this monorepo, so the build is pointed there.
 #
 #   git tag android-v0.1.0 && git push origin android-v0.1.0
-#   -> https://jitpack.io/#apurvtyagi/loyaltte-sdks  (press "Get it" on the tag; the first request builds it)
+#   -> https://jitpack.io/#loyaltte/sdks  (press "Get it" on the tag; the first request builds it)
 #
 # Artifacts (JitPack's multi-module naming: com.github.<user>.<repo>:<module>:<tag>):
-#   com.github.apurvtyagi.loyaltte-sdks:loyaltte-sdk:android-v0.1.0
-#   com.github.apurvtyagi.loyaltte-sdks:loyaltte-sdk-fcm:android-v0.1.0   (optional, Firebase Cloud Messaging helper)
+#   com.github.loyaltte.sdks:loyaltte-sdk:android-v0.1.0
+#   com.github.loyaltte.sdks:loyaltte-sdk-fcm:android-v0.1.0   (optional, Firebase Cloud Messaging helper)
 jdk:
   - openjdk17
 install:

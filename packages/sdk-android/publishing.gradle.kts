@@ -22,7 +22,7 @@ afterEvaluate {
                 pom {
                     name.set(project.name)
                     description.set(moduleDescription)
-                    url.set("https://github.com/apurvtyagi/loyaltte-sdks")
+                    url.set("https://github.com/loyaltte/sdks")
                     licenses {
                         license {
                             name.set("MIT License")
@@ -37,8 +37,8 @@ afterEvaluate {
                         }
                     }
                     scm {
-                        url.set("https://github.com/apurvtyagi/loyaltte-sdks")
-                        connection.set("scm:git:https://github.com/apurvtyagi/loyaltte-sdks.git")
+                        url.set("https://github.com/loyaltte/sdks")
+                        connection.set("scm:git:https://github.com/loyaltte/sdks.git")
                     }
                 }
             }
