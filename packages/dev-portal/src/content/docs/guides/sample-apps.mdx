@@ -56,9 +56,11 @@ cd packages/sdk-flutter/example && flutter run       # Android emulator or iOS s
 
 To see the offline queue: stop the mock, tap **Track event** a few times, start the mock again and tap **Check server**: each event arrives once.
 
-## React Native and the website
+## React Native
 
-There is no React Native sample app. The [React Native guide](/get-started/react-native/) shows each call, and you can run them against the mock with `Loyaltte.init({ appKey: "lak_mock_publishable_key_0001", endpoint: "http://127.0.0.1:4010" })`.
+`packages/sdk-react-native/example` is a React Native app (0.88) for the Android emulator and the iOS simulator. It points at the contract mock by default and makes real calls: start, track, push token, sign in with a signature made by a small separate brand server, inbox, member card, push receipts, **the offline queue** and opt-out. `npm run drive` presses the buttons from outside and checks what the mock received. See its README.
+
+## The website
 
 For a website, open any page that loads `loyaltte.js` with `data-endpoint="http://127.0.0.1:4010/api/v1"` and the mock's key.
 

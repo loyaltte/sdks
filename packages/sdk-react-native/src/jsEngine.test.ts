@@ -53,7 +53,8 @@ describe("LoyaltteClient", () => {
       locale: "en-IN",
     });
     const res = await c.registerPush("ab".repeat(32), { permission: "granted" });
-    expect(res).toEqual({ deviceId: "d1", reachable: true, linked: false });
+    expect(res).toMatchObject({ deviceId: "d1", reachable: true, linked: false });
+    expect(res.installId).toMatch(/^inst_[0-9a-f]{32}$/);
     const { url, body } = server.calls[0]!;
     expect(url).toBe("https://api.example/api/v1/sdk/devices");
     expect(body).toMatchObject({

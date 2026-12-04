@@ -9,7 +9,7 @@ public final class LoyaltteSign {
 
     /**
      * Hex HMAC-SHA256, keyed with your identify secret, of "customerId:timestamp:installId".
-     * Pass installId = null for the older plain form "customerId:timestamp" (React Native 0.1 sends no install binding).
+     * Pass installId = null for the older plain form "customerId:timestamp".
      */
     public static Signed signIdentity(String identifySecret, String customerId, String installId, long timestamp) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");

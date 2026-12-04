@@ -162,7 +162,7 @@ final class Harness: @unchecked Sendable {
     private var collected: [CoreEvent] = []
     var core: LoyaltteCore!
 
-    init(transport: HTTPTransport, random: RandomSource = FixedRandom([0.5]), sdk: String = LoyalttteVersion.identifier,
+    init(transport: HTTPTransport, random: RandomSource = FixedRandom([0.5]), sdk: String = LoyaltteVersion.identifier,
          runsTimer: Bool = false, baseURL: URL = URL(string: "https://example.test")!, key: String = "lak_test_key_0001") {
         self.transport = transport
         self.random = random

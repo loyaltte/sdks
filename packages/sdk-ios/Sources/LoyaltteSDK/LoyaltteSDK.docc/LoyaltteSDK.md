@@ -96,4 +96,4 @@ Written guides, the server-side signing examples and the REST API are at <https:
 ### Versions
 
 - ``Loyaltte/sdkVersion``
-- ``LoyalttteVersion``
+- ``LoyaltteVersion``

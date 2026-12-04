@@ -1,0 +1,88 @@
+// The Android half of @loyaltte/sdk-react-native: a TurboModule over the native Loyaltte Android SDK.
+// The SDK comes from JitPack (built from the tag android-v<version> of github.com/loyaltte/sdks), no account needed.
+//
+// Settings you can put in the app's android/gradle.properties:
+//   Loyaltte_sdkVersion=android-v0.1.1     the Loyaltte Android SDK tag to use (default below)
+//   Loyaltte_fcm=true                      also add com.loyaltte:loyaltte-sdk-fcm (the optional Firebase helper)
+//   Loyaltte_sdkLocal=true                 resolve the SDK from mavenLocal() (./gradlew publishToMavenLocal in packages/sdk-android)
+buildscript {
+    def kotlin_version = rootProject.ext.has('kotlinVersion') ? rootProject.ext.get('kotlinVersion') : (project.properties['Loyaltte_kotlinVersion'] ?: '2.2.0')
+
+    repositories {
+        mavenCentral()
+        google()
+    }
+
+    dependencies {
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version")
+        classpath("com.android.tools.build:gradle:9.2.1")
+    }
+}
+
+def getExtOrDefault(name, defaultValue) {
+    return rootProject.ext.has(name) ? rootProject.ext.get(name) : defaultValue
+}
+
+apply plugin: 'com.android.library'
+
+// With AGP 9 Kotlin is built in unless the app opts out (android.builtInKotlin=false); older AGP needs the plugin.
+def shouldApplyKotlinPlugin() {
+    def agpMajor = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger()
+    if (agpMajor <= 8) return true
+    def prop = providers.gradleProperty("android.builtInKotlin").orNull
+    return prop != null ? !prop.toBoolean() : false
+}
+if (shouldApplyKotlinPlugin()) {
+    apply plugin: 'kotlin-android'
+}
+apply plugin: "com.facebook.react"
+
+android {
+    namespace "com.loyaltte.reactnative"
+    compileSdkVersion getExtOrDefault('compileSdkVersion', 36)
+
+    if (rootProject.hasProperty("ndkPath")) ndkPath rootProject.ext.ndkPath
+    if (rootProject.hasProperty("ndkVersion")) ndkVersion rootProject.ext.ndkVersion
+
+    defaultConfig {
+        minSdkVersion getExtOrDefault('minSdkVersion', 24)
+        targetSdkVersion getExtOrDefault('targetSdkVersion', 36)
+    }
+
+    buildFeatures { buildConfig true }
+
+    lintOptions { abortOnError false }
+
+    testOptions {
+        unitTests.all {
+            it.testLogging { events("failed", "skipped"); showStandardStreams = false }
+        }
+    }
+}
+
+repositories {
+    google()
+    mavenCentral()
+    if (project.findProperty("Loyaltte_sdkLocal") == "true") mavenLocal()
+    maven {
+        url "https://jitpack.io"
+        content { includeGroup "com.github.loyaltte.sdks" }
+    }
+}
+
+def sdkTag = project.findProperty("Loyaltte_sdkVersion") ?: "android-v0.1.1"
+def local = project.findProperty("Loyaltte_sdkLocal") == "true"
+def coords = { String module -> local ? "com.loyaltte:${module}:${sdkTag.replace('android-v', '')}" : "com.github.loyaltte.sdks:${module}:${sdkTag}" }
+
+dependencies {
+    implementation "com.facebook.react:react-android"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
+    api coords("loyaltte-sdk")
+    if (project.findProperty("Loyaltte_fcm") == "true") {
+        api coords("loyaltte-sdk-fcm")
+    }
+
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2"
+    testImplementation "org.json:json:20250517"
+}

@@ -15,7 +15,7 @@ final class CoreBehaviourTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(t.requests.count, 3)
         for r in t.requests {
             XCTAssertEqual(r.headers["X-Loyaltte-Key"], "lak_test_key_0001", r.op)
-            XCTAssertEqual(r.headers["X-Loyaltte-SDK"], "ios/\(LoyalttteVersion.current)", r.op)
+            XCTAssertEqual(r.headers["X-Loyaltte-SDK"], "ios/\(LoyaltteVersion.current)", r.op)
             XCTAssertNil(r.body["app_key"], "the key is a header, not in the body")
         }
     }
@@ -401,6 +401,16 @@ final class CoreBehaviourTests: XCTestCase {
         await h.settle()
         d = await h.core.diagnostics()
         XCTAssertEqual(d.queueLength, 1)
+    }
+
+    func testOptOutStopsPushReceipts() async throws {
+        let t = ScriptedTransport()
+        let h = Harness(transport: t)
+        await h.core.start()
+        await h.core.optOut()
+        await h.core.recordReceipt(kind: "delivered", messageId: "msg-123456", action: nil)
+        await h.settle()
+        XCTAssertTrue(t.requests("receipts").isEmpty, "no receipt leaves the phone while opted out")
     }
 
     func testOptOutSurvivesARestart() async throws {

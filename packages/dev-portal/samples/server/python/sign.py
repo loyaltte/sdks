@@ -7,7 +7,7 @@ import time
 def sign_loyaltte_identity(identify_secret: str, customer_id: str, install_id: str | None, timestamp: int | None = None) -> dict:
     """Hex HMAC-SHA256, keyed with your identify secret, of "<customer_id>:<timestamp>:<install_id>".
 
-    Pass install_id=None for the older plain form "<customer_id>:<timestamp>" (React Native 0.1 sends no install binding).
+    Pass install_id=None for the older plain form "<customer_id>:<timestamp>".
     """
     timestamp = int(time.time()) if timestamp is None else timestamp
     text = f"{customer_id}:{timestamp}:{install_id}" if install_id else f"{customer_id}:{timestamp}"

@@ -208,6 +208,6 @@ The sample (`packages/sdk-ios/Sample`, simulator only, never published) configur
 packages/sdk-ios/scripts/test.sh     # swift test + xcodebuild test on an iOS simulator, with the contract mock started for you
 ```
 
-The tests: unit tests (queue, retry and jitter on a fake clock, batching, HMAC vectors, event rules, parsing), a **contract scenario player** that runs all of `packages/sdk-spec/contract/scenarios` and a Swift interpreter of all of `contract/vectors`, both against the mock. The development manifest is `packages/sdk-ios/Package.swift`; the install manifest at the repository root mirrors its library target. A new SDK version: change `LoyalttteVersion.current`, the podspec version, then tag `vX.Y.Z` on the mirror.
+The tests: unit tests (queue, retry and jitter on a fake clock, batching, HMAC vectors, event rules, parsing), a **contract scenario player** that runs all of `packages/sdk-spec/contract/scenarios` and a Swift interpreter of all of `contract/vectors`, both against the mock. The development manifest is `packages/sdk-ios/Package.swift`; the install manifest at the repository root mirrors its library target. A new SDK version: change `LoyaltteVersion.current`, the podspec version, then tag `vX.Y.Z` on the mirror.
 
 The minimum is iOS 15: it is the floor Xcode 27's simulator SDK can build and test, so the promised floor is the tested one (`pod lib lint LoyaltteSDK.podspec` passes on the real spec).

@@ -35,10 +35,10 @@ Events queued before a sign-out stay queued and are sent as normal: events never
 
 | | Android | iOS | Website | React Native | Flutter |
 | --- | --- | --- | --- | --- | --- |
-| Queue storage | append-only file in no-backup storage | file in Application Support | `localStorage`, merged across tabs | **memory only** | the native core's (as Android or iOS) |
-| Background | flushes when the last activity stops; no WorkManager | `beginBackgroundTask` | `fetch` with `keepalive` on page hide | call `flush()` yourself | the native core's |
-| Retries | full jitter, 8 attempts | full jitter, 8 attempts (3 for calls a person waits on) | full jitter, backoff from config | none: a failed batch is put back and the error thrown | the native core's |
-| Connectivity | connectivity callback | `NWPathMonitor` | the `online` event | n/a | the native core's |
+| Queue storage | append-only file in no-backup storage | file in Application Support | `localStorage`, merged across tabs | the native core's (as Android or iOS) | the native core's (as Android or iOS) |
+| Background | flushes when the last activity stops; no WorkManager | `beginBackgroundTask` | `fetch` with `keepalive` on page hide | the native core's | the native core's |
+| Retries | full jitter, 8 attempts | full jitter, 8 attempts (3 for calls a person waits on) | full jitter, backoff from config | the native core's | the native core's |
+| Connectivity | connectivity callback | `NWPathMonitor` | the `online` event | the native core's | the native core's |
 
 <Aside type="tip" title="Guaranteed sending while the app is closed (Android)">
 The SDK does not depend on WorkManager. If you need events sent while the app is closed, schedule your own WorkManager job that calls <code>Loyaltte.flush()</code>. If Android kills the process first, the queue is on disk and goes out at the next start.

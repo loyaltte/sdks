@@ -36,7 +36,7 @@ public struct InboxMessage: Sendable, Equatable, Identifiable {
     public let createdAt: Date?
     public let read: Bool
     /// The server's own timestamp text: pass it as `before` for the next page.
-    let createdAtRaw: String
+    public let createdAtRaw: String
 }
 
 /// One page of the customer's inbox. Read the next page with ``Loyaltte/inbox(before:)`` and `nextPageCursor`.

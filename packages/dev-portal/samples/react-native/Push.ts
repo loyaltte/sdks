@@ -5,6 +5,7 @@ import { Loyaltte } from "../../../sdk-react-native/src/index.ts";
 
 // region push
 export async function onToken(token: string) {
+  // Android: the FCM token. iOS: the APNs device token as hex text (provider "fcm" if you use Firebase on iOS).
   await Loyaltte.registerPush(token, { permission: "granted" }); // call again when the token or permission changes
 }
 
