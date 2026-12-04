@@ -26,23 +26,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Each job below skips its own work when nothing it reads has changed: the inputs are hashed, and if a cache entry
+  # for that hash exists (made by an earlier run on main or on this branch), the job reuses its output and finishes in
+  # seconds. It still reports success, so the required checks (android, ios, site) are satisfied without rebuilding,
+  # e.g. a Flutter-only change no longer rebuilds Dokka and DocC. Any change to an input, to the portal scripts or
+  # to this file rebuilds as before.
+
   # Dokka: the Android reference, and the Kotlin samples compiled against the SDK
   android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: packages/dev-portal/.generated/reference/android
+          key: ref-android-${{ hashFiles('packages/sdk-android/**', 'packages/dev-portal/samples/android/**', 'packages/dev-portal/scripts/**', '.github/workflows/developer-portal.yml') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
-      - uses: actions/setup-node@v4
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - uses: pnpm/action-setup@v4
-      - run: pnpm install --frozen-lockfile
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
       - name: Kotlin samples compile against the SDK
+        if: steps.cache.outputs.cache-hit != 'true'
         run: node packages/dev-portal/scripts/check-samples.mjs --only=android
         env: { ANDROID_HOME: /usr/local/lib/android/sdk }
       - name: Dokka
+        if: steps.cache.outputs.cache-hit != 'true'
         run: node packages/dev-portal/scripts/build-references.mjs android
         env: { ANDROID_HOME: /usr/local/lib/android/sdk }
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: packages/dev-portal/.generated/reference/android
+          key: ${{ steps.cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
         with: { name: ref-android, path: packages/dev-portal/.generated/reference/android, retention-days: 3 }
 
@@ -51,37 +73,70 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ref-ios.tgz
+          key: ref-ios-${{ hashFiles('packages/sdk-ios/**', 'Package.swift', 'LoyaltteSDK.podspec', 'packages/dev-portal/samples/swift/**', 'packages/dev-portal/scripts/**', '.github/workflows/developer-portal.yml') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - uses: pnpm/action-setup@v4
-      - run: pnpm install --frozen-lockfile
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
       - name: Swift samples build against the SDK
+        if: steps.cache.outputs.cache-hit != 'true'
         run: node packages/dev-portal/scripts/check-samples.mjs --only=swift
       - name: DocC
+        if: steps.cache.outputs.cache-hit != 'true'
         run: node packages/dev-portal/scripts/build-references.mjs ios
       # DocC names files after Swift symbols, e.g. "!=(_:_:).json", and upload-artifact refuses ":" in paths,
-      # so the reference travels as one archive.
+      # so the reference travels (and is cached) as one archive.
       - name: Pack the DocC output
+        if: steps.cache.outputs.cache-hit != 'true'
         run: tar -czf ref-ios.tgz -C packages/dev-portal/.generated/reference/ios .
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ref-ios.tgz
+          key: ${{ steps.cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
         with: { name: ref-ios, path: ref-ios.tgz, retention-days: 3 }
 
   # Not a required check: the Flutter plugin (analyze, tests) and its example app built for the iOS Simulator.
+  # Skipped when neither the plugin nor the iOS core it builds against has changed since a passing run.
   flutter:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .ci-passed-flutter
+          key: flutter-passed-${{ hashFiles('packages/sdk-flutter/**', 'packages/sdk-ios/Sources/**', 'Package.swift', '.github/workflows/developer-portal.yml') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: subosito/flutter-action@v2
         with: { channel: stable, cache: true }
       - name: Analyze and test the plugin
+        if: steps.cache.outputs.cache-hit != 'true'
         working-directory: packages/sdk-flutter
         run: |
           flutter pub get
           flutter analyze
           flutter test
       - name: Example app builds for the iOS Simulator (SwiftPM resolves the core from this repository)
+        if: steps.cache.outputs.cache-hit != 'true'
         working-directory: packages/sdk-flutter/example
         run: flutter build ios --simulator --debug --no-codesign
+      - name: Remember this pass
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: echo "${{ github.sha }}" > .ci-passed-flutter
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .ci-passed-flutter
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
   site:
     needs: [android, ios]

@@ -4,6 +4,8 @@ build/
 .build/
 .swiftpm/
 *.xcodeproj/
+# ...except the Flutter example app's own project, which `flutter build ios` needs
+!packages/sdk-flutter/example/ios/Runner.xcodeproj/
 DerivedData/
 .shots/
 local.properties
