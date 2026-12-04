@@ -2,7 +2,7 @@
 // The SDK comes from JitPack (built from the tag android-v<version> of github.com/loyaltte/sdks), no account needed.
 //
 // Settings you can put in the app's android/gradle.properties:
-//   Loyaltte_sdkVersion=android-v0.1.1     the Loyaltte Android SDK tag to use (default below)
+//   Loyaltte_sdkVersion=android-v0.1.2     the Loyaltte Android SDK tag to use (default below)
 //   Loyaltte_fcm=true                      also add com.loyaltte:loyaltte-sdk-fcm (the optional Firebase helper)
 //   Loyaltte_sdkLocal=true                 resolve the SDK from mavenLocal() (./gradlew publishToMavenLocal in packages/sdk-android)
 buildscript {
@@ -70,7 +70,7 @@ repositories {
     }
 }
 
-def sdkTag = project.findProperty("Loyaltte_sdkVersion") ?: "android-v0.1.1"
+def sdkTag = project.findProperty("Loyaltte_sdkVersion") ?: "android-v0.1.2"
 def local = project.findProperty("Loyaltte_sdkLocal") == "true"
 def coords = { String module -> local ? "com.loyaltte:${module}:${sdkTag.replace('android-v', '')}" : "com.github.loyaltte.sdks:${module}:${sdkTag}" }
 

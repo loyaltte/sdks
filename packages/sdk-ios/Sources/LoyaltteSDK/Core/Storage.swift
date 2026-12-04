@@ -90,6 +90,9 @@ struct PersistedState: Codable, Sendable {
     var installId: String
     var registered = false
     /// The publishable key and address, so a notification extension can send receipts. Both are public values.
+    /// NOTE: this file is shared through the App Group, so everything in it (install id, APNs token, the opt-out flag)
+    /// is readable by the team's other apps and extensions in that group. Never add a secret or customer data here.
+    /// The extension fails safe: a key it cannot decode (a new non-optional field) means no receipt.
     var publishableKey: String?
     var baseURL: String?
     var config: RemoteConfig?

@@ -9,7 +9,7 @@ This is a 15-minute guide. The contract behind it (API, retry and queue rules, t
 **Swift Package Manager** (Xcode: File > Add Package Dependencies, or in `Package.swift`):
 
 ```swift
-.package(url: "https://github.com/loyaltte/sdks.git", from: "1.1.0")
+.package(url: "https://github.com/loyaltte/sdks.git", from: "1.1.1")
 // target dependency:
 .product(name: "LoyaltteSDK", package: "loyaltte")
 ```
@@ -19,7 +19,7 @@ The SDK is MIT licensed and published from the public mirror `https://github.com
 **CocoaPods:**
 
 ```ruby
-pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.0'
+pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :tag => 'v1.1.1'
 ```
 
 (`pod 'LoyaltteSDK', '~> 1.0'` works once the spec is pushed to CocoaPods trunk, which needs a trunk account: not done yet.)
@@ -126,6 +126,8 @@ try Loyaltte.configure(publishableKey: "lak_…", baseURL: url, options: options
 ```
 
 For a Loyaltte push the extension downloads the picture (`lyt_image`, https only, up to 10 MB), turns `lyt_buttons` into real buttons (b1 to b3) and sends the `delivered` receipt from the extension (the install secret is read from the shared Keychain). Other pushes pass through untouched. Without the groups the extension still shows pictures and buttons; the delivered receipt then comes from the app. The extension has no config and no queue: one try, short timeout.
+
+**Opt-out and the extension.** The extension runs in its own process, so it learns about `Loyaltte.optOut()` from the SDK's state file in the App Group (the same one the app writes: `LoyaltteOptions.appGroup` must be the group the extension uses). It sends the delivered receipt only when it can read that state and the customer has not opted out; with no App Group, a mismatched group or an unreadable file it sends no receipt. The notification itself is always shown. The shared state holds the publishable key, the server address, the install id and the opt-out flag (no secrets: the install secret stays in the Keychain, no customer data).
 
 ## 6. Inbox and member card
 
