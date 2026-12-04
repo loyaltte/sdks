@@ -1,0 +1,47 @@
+---
+// The same brand as docs.loyaltte.com and the app: the Loyaltte mark (blue tile, white L, gold ring),
+// "Loyaltte" in the text colour, a thin divider, then the section name in grey.
+import mark from "../assets/logo-mark.svg?raw";
+const markSvg = mark.replace("<svg ", '<svg class="lp-brand-mark" aria-hidden="true" ');
+---
+
+<a href="/" class="lp-brand" aria-label="Loyaltte Developers home">
+  <Fragment set:html={markSvg} />
+  <span class="lp-brand-name">Loyaltte</span>
+  <span class="lp-brand-divider" aria-hidden="true"></span>
+  <span class="lp-brand-section">Developers</span>
+</a>
+
+<style>
+  .lp-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 1.125rem;
+    letter-spacing: -0.01em;
+    color: var(--sl-color-white);
+    white-space: nowrap;
+  }
+  .lp-brand :global(.lp-brand-mark) {
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+  }
+  .lp-brand-divider {
+    width: 1px;
+    height: 1.25rem;
+    background: var(--sl-color-gray-5);
+  }
+  .lp-brand-section {
+    font-weight: 600;
+    color: var(--sl-color-gray-3);
+  }
+  @media (max-width: 30rem) {
+    .lp-brand-divider,
+    .lp-brand-section {
+      display: none;
+    }
+  }
+</style>
