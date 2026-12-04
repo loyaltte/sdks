@@ -15,7 +15,7 @@ export default defineConfig({
       title: "Loyaltte Developers",
       description:
         "SDKs for Android, iOS, React Native and the web, a REST API for your servers, and guides for building Loyaltte loyalty into your own apps.",
-      logo: { src: "./src/assets/glyph.svg", alt: "Loyaltte" },
+      logo: { src: "./src/assets/logo-mark.svg", alt: "Loyaltte" },
       favicon: "/favicon.svg",
       customCss: [
         "@fontsource/bai-jamjuree/400.css",
@@ -39,6 +39,8 @@ export default defineConfig({
         SocialIcons: "./src/components/HeaderLinks.astro",
         Footer: "./src/components/Footer.astro",
         PageTitle: "./src/components/PageTitle.astro",
+        // Loyaltte mark + "Loyaltte | Developers", as on docs.loyaltte.com
+        SiteTitle: "./src/components/SiteTitle.astro",
       },
       head: [
         { tag: "meta", attrs: { name: "theme-color", content: "#1f5eff" } },

@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { PORTAL } from "../versions.mjs";
 
-export const glyph = readFileSync(join(PORTAL, "src", "assets", "glyph.svg"), "utf8").replace(/<svg /, '<svg class="lp-glyph" ');
+export const glyph = readFileSync(join(PORTAL, "src", "assets", "logo-mark.svg"), "utf8").replace(/<svg /, '<svg class="lp-glyph" ');
 
 export const REFS = [
   ["android", "Android", "/reference/android/"],
@@ -19,8 +19,8 @@ export const CSS = `
 .lp-bar *{box-sizing:border-box}
 .lp-bar a{color:inherit;text-decoration:none}
 .lp-brand{display:inline-flex;align-items:center;gap:.5rem;font-weight:700;font-size:14px;letter-spacing:-.01em}
-.lp-glyph{height:20px;width:auto}
-.lp-brand span{color:#5d6879;font-weight:600}
+.lp-glyph{height:24px;width:auto}
+.lp-brand b{font-weight:700;color:inherit}.lp-div{width:1px;height:18px;background:#cdd3dc}.lp-brand span{color:#5d6879;font-weight:600}
 .lp-bar nav{display:flex;gap:.15rem;margin-left:.4rem}
 .lp-bar nav a{padding:.45rem .65rem;border-radius:8px;color:#3d485b}
 .lp-bar nav a:hover{background:#f3f5f8}
@@ -30,7 +30,7 @@ export const CSS = `
 .lp-theme:hover{background:#f3f5f8}
 .lp-theme svg{width:16px;height:16px}
 .lp-dark .lp-bar{background:#111113;border-color:#26262b;color:#f1f1f3}
-.lp-dark .lp-brand span{color:#9fa1a8}
+.lp-dark .lp-brand span{color:#9fa1a8}.lp-dark .lp-div{background:#3a3a41}
 .lp-dark .lp-bar nav a{color:#c0c1c7}
 .lp-dark .lp-bar nav a:hover{background:#1a1a1e}
 .lp-dark .lp-bar nav a[aria-current=true]{background:#172036;color:#86abf6}
@@ -48,7 +48,7 @@ export const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 
 export function bar(current) {
   const links = REFS.map(([id, name, href]) => `<a href="${href}"${id === current ? ' aria-current="true"' : ""}>${name}</a>`).join("");
-  return `<header class="lp-bar"><a class="lp-brand" href="/">${glyph}Loyaltte <span>Developers</span></a>
+  return `<header class="lp-bar"><a class="lp-brand" href="/">${glyph}<b>Loyaltte</b><i class="lp-div" aria-hidden="true"></i><span>Developers</span></a>
 <nav aria-label="SDK references">${links}<a href="/api/"${current === "api" ? ' aria-current="true"' : ""}>REST API</a></nav><span class="lp-spacer"></span>
 <nav aria-label="Portal"><a href="/start/quick-start/">Quick start</a><a href="/guides/sign-customers-in/">Guides</a></nav>
 <button class="lp-theme" type="button" aria-label="Switch light and dark" onclick="(function(){var d=!document.documentElement.classList.contains('lp-dark');localStorage.setItem('starlight-theme',d?'dark':'light');localStorage.setItem('dokka-dark-mode',d?'true':'false');localStorage.setItem('tsd-theme',d?'dark':'light');localStorage.setItem('developer.setting.preferredColorScheme',d?'dark':'light');location.reload();})()">${MOON}</button></header>`;
