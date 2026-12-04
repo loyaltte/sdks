@@ -288,8 +288,7 @@ async function checkInstall() {
   const spm = read("install", "ios-Package.swift");
   record("install", spm.includes(`from: "${versions.ios}"`) && spm.includes('package: "sdks"'), "SwiftPM line uses the released version and the package identity \"sdks\"");
   const rn = read("install", "rn-install.sh");
-  record("install", rn.includes(`--branch ${tags["react-native"]}`), `React Native install uses ${tags["react-native"]}`);
-  record("install", rn.includes(`loyaltte-sdk-react-native-${versions["react-native"]}.tgz`), `React Native install packs and installs ${versions["react-native"]}`);
+  record("install", rn.includes(`npm install @loyaltte/sdk-react-native@${versions["react-native"]}`), `React Native installs @loyaltte/sdk-react-native@${versions["react-native"]} from npm`);
   const rpod = read("install", "rn-Podfile");
   record("install", rpod.includes(`:tag => '${tags.ios}'`), `React Native CocoaPods line uses ${tags.ios}`);
   const { NATIVE } = await import(pathToFileURL(join(PACKAGES, "sdk-react-native", "plugin", "transform.js")).href);
