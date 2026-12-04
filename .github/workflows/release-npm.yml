@@ -1,0 +1,56 @@
+# Publishes @loyaltte/sdk-react-native to npm when a `react-native-vX.Y.Z` tag is pushed to this repository.
+# Source in the private monorepo: packages/sdk-public/.github/workflows/release-npm.yml (scripts/sync-public-sdks.sh copies it).
+#
+# No npm token is stored anywhere: npm "trusted publishing" accepts this workflow's GitHub OIDC identity
+# (repository loyaltte/sdks, workflow release-npm.yml, environment npm) and nothing else. Each version carries a
+# provenance statement linking it to the exact commit and run that built it.
+# One-time setup on npmjs.com: package @loyaltte/sdk-react-native > Settings > Trusted publisher > GitHub Actions:
+# organization `loyaltte`, repository `sdks`, workflow `release-npm.yml`, environment `npm`.
+# Release tags can only be created by organization admins (the "Protect release tags" ruleset).
+name: release-npm
+
+on:
+  push:
+    tags: ["react-native-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-npm-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  react-native:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # the OIDC identity npm trusts; no secret involved
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, registry-url: "https://registry.npmjs.org" }
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - name: The tag matches the package version
+        working-directory: packages/sdk-react-native
+        run: |
+          want="react-native-v$(node -p 'require("./package.json").version')"
+          [ "$GITHUB_REF_NAME" = "$want" ] || { echo "tag $GITHUB_REF_NAME does not match package.json ($want)"; exit 1; }
+      - name: Type-check and test
+        working-directory: packages/sdk-react-native
+        run: pnpm run type-check && pnpm run test
+      # pnpm pack rewrites workspace: ranges; npm (>= 11.5) publishes the archive with trusted publishing.
+      - name: Pack
+        working-directory: packages/sdk-react-native
+        run: pnpm pack --pack-destination "$RUNNER_TEMP"
+      - name: Publish with provenance (skipped when this version is already on npm, e.g. a first release made by hand)
+        working-directory: packages/sdk-react-native
+        run: |
+          npm --version
+          v="$(node -p 'require("./package.json").version')"
+          if npm view "@loyaltte/sdk-react-native@$v" version >/dev/null 2>&1; then
+            echo "@loyaltte/sdk-react-native@$v is already on npm: nothing to publish"; exit 0
+          fi
+          npm publish "$RUNNER_TEMP"/loyaltte-sdk-react-native-*.tgz --access public --provenance

@@ -1,5 +1,5 @@
 /**
- * Loyaltte SDK for React Native, 0.2.0: a thin bridge over the native cores.
+ * Loyaltte SDK for React Native, 0.2.1: a thin bridge over the native cores.
  *
  * The offline queue, batching, retries, consent storage and push handling live in the Android (Kotlin) and iOS (Swift)
  * SDKs; this package hands your calls to them through a TurboModule (React Native's New Architecture). Your app gets

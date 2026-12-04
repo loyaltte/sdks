@@ -3,6 +3,11 @@
 Releases are tags `react-native-vX.Y.Z` of github.com/loyaltte/sdks. Below 1.0 a minor version can change the API; this file says
 so. See the [versioning policy](https://developers.loyaltte.com/versioning/).
 
+## 0.2.1
+
+First release on npm (`npm install @loyaltte/sdk-react-native`), published from github.com/loyaltte/sdks by GitHub Actions with
+npm provenance. No code change from 0.2.0.
+
 ## 0.2.0
 
 **A thin bridge over the native cores.** The offline queue, batching, retries, consent storage and push handling now live in
