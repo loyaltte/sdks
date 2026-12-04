@@ -1,0 +1,54 @@
+{
+  "name": "session-ended-asks-for-sign-in",
+  "description": "A 404 on a session read means it ended: the SDK drops the session and tells the app to sign in again, without retrying.",
+  "steps": [
+    {
+      "init": {
+        "sdk": "android/1.0.0"
+      }
+    },
+    {
+      "register_push": {
+        "token": "fcm-token-example-0123456789",
+        "permission": "granted"
+      }
+    },
+    {
+      "identify": {
+        "customer": "9876500001",
+        "bind": "install"
+      }
+    },
+    {
+      "advance_time": {
+        "seconds": 0
+      }
+    },
+    {
+      "mock": {
+        "path": "clock",
+        "body": {
+          "offset_seconds": 3000000
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "getInbox"
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "listInbox": {
+          "count": 1
+        }
+      }
+    },
+    "sdk": {
+      "session": "absent",
+      "error": "SESSION_ENDED"
+    }
+  }
+}

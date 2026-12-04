@@ -1,0 +1,30 @@
+{
+  "name": "ids",
+  "description": "The ids an SDK makes. They are what make retries safe, so their rules are strict.",
+  "install_id": {
+    "format": "^[A-Za-z0-9._:-]{8,128}$",
+    "make": "'inst_' + at least 22 random URL-safe characters (a UUID without dashes is fine)",
+    "keep": "once per install, in app storage; a reinstall makes a new one",
+    "never": ["derive it from a hardware, advertising or account id", "reuse it across apps"]
+  },
+  "event_id": {
+    "format": "1-128 characters, unique per event",
+    "make": "a random UUID v4 when the event is tracked",
+    "keep": "unchanged through retries, restarts and queue persistence: the same id is how the server knows an event was already received"
+  },
+  "occurred_at": {
+    "make": "the time of track(), not of sending",
+    "format": "ISO 8601 with offset",
+    "limits": "not in the future (10 minutes of clock skew allowed), not older than 7 days: older events are dropped by the client before sending"
+  },
+  "device_secret": {
+    "ask": "send request_device_secret = true in the first registerDevice of an install",
+    "keep": "with the install id, in secure storage",
+    "send": "on every later call for the install, header X-Loyaltte-Device-Secret",
+    "lost": "if it is lost, make a new install id and register again"
+  },
+  "headers": {
+    "X-Loyaltte-Key": "the publishable key on every call",
+    "X-Loyaltte-SDK": "<platform>/<version> on every call, e.g. android/1.2.0 (platform one of the spec's x-sdk-platforms)"
+  }
+}

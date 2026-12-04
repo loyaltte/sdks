@@ -1,0 +1,186 @@
+{
+  "name": "inbox-and-member-card",
+  "description": "The inbox and the member card are only ever the signed-in customer's own: no session, no read. The card carries the member code and the rotating QR payload.",
+  "steps": [
+    {
+      "name": "no session, no inbox",
+      "request": {
+        "operation": "listInbox",
+        "body": {
+          "session": "ssssssssssssssssssssssssssssssssssssssss"
+        }
+      },
+      "expect": {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "NOT_FOUND",
+            "message": "$nonempty"
+          }
+        }
+      }
+    },
+    {
+      "name": "no session, no card",
+      "request": {
+        "operation": "getMember",
+        "body": {
+          "session": "ssssssssssssssssssssssssssssssssssssssss"
+        }
+      },
+      "expect": {
+        "status": 404
+      }
+    },
+    {
+      "name": "no session, no consent change",
+      "request": {
+        "operation": "setConsent",
+        "body": {
+          "channels": {
+            "sms": false
+          }
+        }
+      },
+      "expect": {
+        "status": 404
+      }
+    },
+    {
+      "name": "register and sign in",
+      "vars": {
+        "i": "inst_{{run}}_m1"
+      },
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_m1",
+          "platform": "android",
+          "token": "fcm-m1-{{run}}-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "push_permission": "granted"
+        }
+      },
+      "expect": {
+        "status": 200
+      }
+    },
+    {
+      "name": "signed in",
+      "request": {
+        "operation": "identify",
+        "body": {
+          "install_id": "inst_{{run}}_m1",
+          "customer_id": "{{customer}}",
+          "timestamp": "{{now}}",
+          "bind": "install",
+          "signature": "{{sign_bound:customer:i}}"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "status": "signed_in"
+        }
+      },
+      "save": {
+        "session": "session"
+      }
+    },
+    {
+      "name": "the inbox, newest first",
+      "request": {
+        "operation": "listInbox",
+        "body": {
+          "session": "{{session}}"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "messages": "$array",
+          "unread": "$int",
+          "more": "$bool"
+        }
+      }
+    },
+    {
+      "name": "mark everything read",
+      "request": {
+        "operation": "markInboxRead",
+        "body": {
+          "session": "{{session}}",
+          "ids": "all"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "updated": "$int"
+        }
+      }
+    },
+    {
+      "name": "nothing is left unread",
+      "request": {
+        "operation": "listInbox",
+        "body": {
+          "session": "{{session}}"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "unread": 0
+        }
+      }
+    },
+    {
+      "name": "ids must be a list or \"all\"",
+      "request": {
+        "operation": "markInboxRead",
+        "body": {
+          "session": "{{session}}",
+          "ids": 5
+        }
+      },
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "the member card",
+      "request": {
+        "operation": "getMember",
+        "body": {
+          "session": "{{session}}"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "points_balance": "$int",
+          "currency": "$string",
+          "rewards": "$array",
+          "vouchers": "$array",
+          "member_card": "$any"
+        }
+      }
+    },
+    {
+      "name": "delete everything",
+      "request": {
+        "operation": "deleteInbox",
+        "body": {
+          "session": "{{session}}",
+          "ids": "all"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "updated": "$int"
+        }
+      }
+    }
+  ]
+}

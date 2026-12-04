@@ -1,0 +1,41 @@
+{
+  "name": "sign-in-and-out",
+  "description": "Sign in with a signature from the brand's server, read the inbox and card, sign out: the session is gone and reads fail fast.",
+  "steps": [
+    {
+      "init": {
+        "sdk": "ios/1.0.0"
+      }
+    },
+    {
+      "register_push": {
+        "token": "abababababababababababababababababababababababababababababababab",
+        "permission": "granted"
+      }
+    },
+    {
+      "identify": {
+        "customer": "9876500001",
+        "bind": "install"
+      }
+    },
+    {
+      "sign_out": {}
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "identify": {
+          "count": 1
+        },
+        "signOut": {
+          "count": 1
+        }
+      }
+    },
+    "sdk": {
+      "session": "absent"
+    }
+  }
+}

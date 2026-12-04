@@ -1,0 +1,6 @@
+.build/
+.swiftpm/
+.shots/
+DerivedData/
+Sample/*.xcodeproj/
+Sample/build/

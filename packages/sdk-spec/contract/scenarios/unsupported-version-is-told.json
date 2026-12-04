@@ -1,0 +1,35 @@
+{
+  "name": "unsupported-version-is-told",
+  "description": "An SDK below the platform owner's minimum is told on start; it keeps working and tells the app.",
+  "steps": [
+    {
+      "init": {
+        "sdk": "android/0.9.0",
+        "config": {
+          "minVersions": {
+            "android": "1.0.0"
+          }
+        }
+      }
+    },
+    {
+      "track": {
+        "name": "app_opened"
+      }
+    },
+    {
+      "flush": {}
+    }
+  ],
+  "expect": {
+    "mock": {
+      "events": {
+        "count": 1
+      }
+    },
+    "sdk": {
+      "supported": false,
+      "min_supported_version": "1.0.0"
+    }
+  }
+}

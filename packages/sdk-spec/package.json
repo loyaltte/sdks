@@ -1,0 +1,21 @@
+{
+  "name": "@loyaltte/sdk-spec",
+  "version": "1.0.0",
+  "description": "The Loyaltte SDK contract: the OpenAPI spec every SDK is built from, language-neutral test vectors, rules and scenarios, and a mock server that serves the spec.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "files": [
+    "openapi.yaml",
+    "openapi.json",
+    "contract",
+    "mock"
+  ],
+  "scripts": {
+    "mock": "node mock/server.mjs",
+    "contract": "node contract/run.mjs",
+    "test": "node contract/selftest.mjs",
+    "spec:check": "cd ../.. && PYTHONPATH=apps/api/src apps/api/.venv/bin/python apps/api/scripts/export_sdk_openapi.py --check",
+    "spec:write": "cd ../.. && PYTHONPATH=apps/api/src apps/api/.venv/bin/python apps/api/scripts/export_sdk_openapi.py"
+  }
+}

@@ -1,0 +1,153 @@
+{
+  "name": "older-sdks",
+  "description": "What React Native 0.1.0, the iOS and Flutter wrappers send today: the key as app_key in the body, a plain signature, no install secret, no SDK header. All of it keeps working.",
+  "steps": [
+    {
+      "name": "register with app_key in the body",
+      "request": {
+        "operation": "registerDevice",
+        "auth": "body",
+        "body": {
+          "install_id": "inst_{{run}}_o1",
+          "platform": "ios",
+          "token": "abababababababababababababababababababababababababababababababab",
+          "push_permission": "granted",
+          "app_version": "3.2.0",
+          "os_version": "17",
+          "locale": "en-IN"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "created": true,
+          "reachable": true,
+          "device_secret": "$absent"
+        }
+      }
+    },
+    {
+      "name": "plain-signature sign in",
+      "request": {
+        "operation": "identify",
+        "auth": "body",
+        "body": {
+          "install_id": "inst_{{run}}_o1",
+          "customer_id": "{{customer}}",
+          "timestamp": "{{now}}",
+          "signature": "{{sign:customer}}"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "status": "signed_in"
+        }
+      },
+      "save": {
+        "session": "session"
+      }
+    },
+    {
+      "name": "events",
+      "request": {
+        "operation": "trackEvents",
+        "auth": "body",
+        "body": {
+          "install_id": "inst_{{run}}_o1",
+          "events": [
+            {
+              "id": "{{run}}-old1",
+              "type": "product_viewed",
+              "occurred_at": "{{iso_now}}",
+              "properties": {
+                "sku": "K-1"
+              }
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "accepted": 1
+        }
+      }
+    },
+    {
+      "name": "inbox",
+      "request": {
+        "operation": "listInbox",
+        "auth": "body",
+        "body": {
+          "session": "{{session}}"
+        }
+      },
+      "expect": {
+        "status": 200
+      }
+    },
+    {
+      "name": "card",
+      "request": {
+        "operation": "getMember",
+        "auth": "body",
+        "body": {
+          "session": "{{session}}"
+        }
+      },
+      "expect": {
+        "status": 200
+      }
+    },
+    {
+      "name": "receipt",
+      "request": {
+        "operation": "sendReceipt",
+        "auth": "body",
+        "body": {
+          "install_id": "inst_{{run}}_o1",
+          "message_id": "old{{run}}000001",
+          "kind": "delivered"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "accepted": 1
+        }
+      }
+    },
+    {
+      "name": "opt out",
+      "request": {
+        "operation": "optOut",
+        "auth": "body",
+        "body": {
+          "install_id": "inst_{{run}}_o1",
+          "opted_out": false
+        }
+      },
+      "expect": {
+        "status": 200
+      }
+    },
+    {
+      "name": "sign out",
+      "request": {
+        "operation": "signOut",
+        "auth": "body",
+        "body": {
+          "install_id": "inst_{{run}}_o1",
+          "session": "{{session}}"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "status": "signed_out"
+        }
+      }
+    }
+  ]
+}

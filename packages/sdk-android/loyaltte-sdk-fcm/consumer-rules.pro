@@ -1,0 +1,2 @@
+-keep class com.loyaltte.sdk.fcm.LoyaltteMessagingService { *; }
+-keep class com.loyaltte.sdk.fcm.LoyaltteFcm { *; }

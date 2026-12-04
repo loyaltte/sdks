@@ -1,0 +1,58 @@
+{
+  "name": "retry-after-is-honoured",
+  "description": "A 429 with Retry-After makes the SDK wait at least that long before trying again.",
+  "steps": [
+    {
+      "init": {
+        "sdk": "flutter/0.1.0"
+      }
+    },
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "trackEvents",
+          "status": 429,
+          "code": "TOO_MANY_REQUESTS",
+          "retry_after": 30
+        }
+      }
+    },
+    {
+      "track": {
+        "name": "page_viewed"
+      }
+    },
+    {
+      "flush": {}
+    },
+    {
+      "advance_time": {
+        "seconds": 29
+      }
+    },
+    {
+      "advance_time": {
+        "seconds": 40
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "trackEvents": {
+          "count": 2
+        }
+      }
+    },
+    "sdk": {
+      "queue_length": 0,
+      "waits_ms": [
+        {
+          "min": 30000,
+          "max": 3600000
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "name": "config-minimum-version",
+  "description": "The platform owner sets the oldest supported version per platform; an SDK below it is told so on start (it keeps working: the app should ask its users to update).",
+  "tags": ["mock-only"],
+  "steps": [
+    {
+      "control": {
+        "path": "config",
+        "body": {
+          "minVersions": {
+            "android": "1.0.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "an old Android SDK is unsupported",
+      "request": {
+        "operation": "getConfig",
+        "headers": {
+          "X-Loyaltte-SDK": "android/0.9.0"
+        }
+      },
+      "expect": {
+        "body": {
+          "sdk": {
+            "min_supported_version": "1.0.0",
+            "supported": false
+          }
+        }
+      }
+    },
+    {
+      "name": "a current one is supported",
+      "request": {
+        "operation": "getConfig",
+        "headers": {
+          "X-Loyaltte-SDK": "android/1.2.0"
+        }
+      },
+      "expect": {
+        "body": {
+          "sdk": {
+            "supported": true
+          }
+        }
+      }
+    },
+    {
+      "name": "another platform has no minimum",
+      "request": {
+        "operation": "getConfig",
+        "headers": {
+          "X-Loyaltte-SDK": "ios/0.1.0"
+        }
+      },
+      "expect": {
+        "body": {
+          "sdk": {
+            "min_supported_version": "$null",
+            "supported": "$null"
+          }
+        }
+      }
+    }
+  ]
+}

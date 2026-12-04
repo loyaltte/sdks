@@ -1,0 +1,12 @@
+{
+  "Simulator Target Bundle": "com.loyaltte.sample",
+  "aps": {
+    "alert": { "title": "Diwali offer", "body": "20% off this week at Kaveri." },
+    "sound": "default",
+    "mutable-content": 1
+  },
+  "lyt_mid": "mockmsg000099",
+  "lyt_link": "loyaltte-sample://offers",
+  "lyt_buttons": "[{\"id\":\"b1\",\"label\":\"Shop now\",\"deepLink\":\"loyaltte-sample://shop\"}]",
+  "campaign": "diwali"
+}

@@ -1,0 +1,118 @@
+{
+  "name": "receipts",
+  "description": "Push delivered / opened / dismissed. Only a registered install can report one, each only counts once, and a made-up install counts nothing.",
+  "steps": [
+    {
+      "name": "register",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_r1",
+          "platform": "android",
+          "token": "fcm-r1-{{run}}-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "push_permission": "granted"
+        }
+      },
+      "expect": {
+        "status": 200
+      }
+    },
+    {
+      "name": "opened, with the button tapped",
+      "request": {
+        "operation": "sendReceipt",
+        "body": {
+          "install_id": "inst_{{run}}_r1",
+          "message_id": "msg{{run}}0001",
+          "kind": "opened",
+          "action": "b1"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "accepted": 1
+        }
+      }
+    },
+    {
+      "name": "the same receipt again counts nothing",
+      "request": {
+        "operation": "sendReceipt",
+        "body": {
+          "install_id": "inst_{{run}}_r1",
+          "message_id": "msg{{run}}0001",
+          "kind": "opened"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "accepted": 0
+        }
+      }
+    },
+    {
+      "name": "delivered is its own receipt",
+      "request": {
+        "operation": "sendReceipt",
+        "body": {
+          "install_id": "inst_{{run}}_r1",
+          "message_id": "msg{{run}}0001",
+          "kind": "delivered"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "accepted": 1
+        }
+      }
+    },
+    {
+      "name": "an install that was never registered counts nothing",
+      "request": {
+        "operation": "sendReceipt",
+        "body": {
+          "install_id": "inst_{{run}}_never",
+          "message_id": "msg{{run}}0001",
+          "kind": "opened"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "accepted": 0
+        }
+      }
+    },
+    {
+      "name": "a kind that doesn't exist",
+      "request": {
+        "operation": "sendReceipt",
+        "body": {
+          "install_id": "inst_{{run}}_r1",
+          "message_id": "msg{{run}}0001",
+          "kind": "clicked"
+        }
+      },
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "a message id with spaces",
+      "request": {
+        "operation": "sendReceipt",
+        "body": {
+          "install_id": "inst_{{run}}_r1",
+          "message_id": "a b c d e f",
+          "kind": "opened"
+        }
+      },
+      "expect": {
+        "status": 400
+      }
+    }
+  ]
+}

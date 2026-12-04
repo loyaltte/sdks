@@ -1,0 +1,5791 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Loyaltte SDK and server API",
+    "version": "1.0.0",
+    "description": "The contract every Loyaltte SDK (Android, iOS, React Native, Flutter, web, and the server SDKs) is built from, generated from the live API and checked against it.\n\n**Two kinds of key.** A *publishable* key (`lak_…`, \"Publishable (for apps and websites)\") is safe inside an app or a web page: it can register an install, send events and receipts, and read the inbox and member card of the customer a verified sign-in identified, nothing else. A *secret* key (`lyt_live_…`, \"Secret (for servers)\") is for your servers only and does whatever its permissions allow.\n\n**Verified identity.** An SDK never tells Loyaltte who the customer is. The brand's server signs the sign-in with its identify secret (`identify`), and only a valid signature opens a session.\n\nContract tests: `packages/sdk-spec/contract/`."
+  },
+  "servers": [
+    {
+      "url": "https://api.loyaltte.com",
+      "description": "Production."
+    }
+  ],
+  "tags": [
+    {
+      "name": "SDK",
+      "description": "Called by the SDKs inside apps and websites with a publishable key."
+    },
+    {
+      "name": "Server API",
+      "description": "Called by servers (and server SDKs) with a secret key."
+    }
+  ],
+  "paths": {
+    "/api/v1/sdk/config": {
+      "get": {
+        "operationId": "getConfig",
+        "summary": "Start-up configuration",
+        "tags": [
+          "SDK"
+        ],
+        "description": "The SDK's first call: feature flags, batch size and flush interval, the limits the server enforces, and whether the SDK's version (`X-Loyaltte-SDK`) is still supported. Key in `X-Loyaltte-Key`.",
+        "security": [
+          {
+            "publishableKey": []
+          },
+          {
+            "publishableKeyInBody": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "config_version": {
+                      "type": "integer"
+                    },
+                    "sdk": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    "features": {
+                      "additionalProperties": {
+                        "type": "boolean"
+                      },
+                      "type": "object"
+                    },
+                    "events": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    "retry": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    "identity": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    "push": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "config_version",
+                    "sdk",
+                    "features",
+                    "events",
+                    "retry",
+                    "identity",
+                    "push"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (NOT_FOUND): an unknown or turned-off key, an unregistered install, or a signed-out session. Sign in again; don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (TOO_MANY_REQUESTS): wait the `Retry-After` seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sdk/devices": {
+      "post": {
+        "operationId": "registerDevice",
+        "summary": "Register or refresh an install and its push token",
+        "tags": [
+          "SDK"
+        ],
+        "description": "Creates or updates this install. Call it on start, whenever the push token (FCM, APNs or HMS) or the notification permission changes. Send `request_device_secret: true` the first time.",
+        "security": [
+          {
+            "publishableKey": []
+          },
+          {
+            "publishableKeyInBody": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          },
+          {
+            "$ref": "#/components/parameters/DeviceSecret"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "app_key": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
+                    "examples": [
+                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
+                    ]
+                  },
+                  "device_secret": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The secret the install was given at registration (also accepted in the `X-Loyaltte-Device-Secret` header). Needed once the install has one."
+                  },
+                  "install_id": {
+                    "type": "string",
+                    "description": "The SDK's id for this install: made once, kept on the device, 8-128 letters, digits or . _ : -",
+                    "examples": [
+                      "inst_3f2a9c1d7b"
+                    ]
+                  },
+                  "platform": {
+                    "type": "string",
+                    "enum": [
+                      "android",
+                      "ios"
+                    ]
+                  },
+                  "provider": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "fcm",
+                          "apns",
+                          "hms"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "fcm (default on Android), apns (default on iOS) or hms (Huawei on Android: the token is kept, sending isn't available yet)."
+                  },
+                  "token": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 4096
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The push token. An empty string clears it."
+                  },
+                  "push_permission": {
+                    "type": "string",
+                    "enum": [
+                      "granted",
+                      "provisional",
+                      "denied",
+                      "not_determined"
+                    ],
+                    "default": "not_determined"
+                  },
+                  "app_version": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 32
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "os_version": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 32
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "locale": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 16
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "request_device_secret": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Send true when registering: the answer then carries `device_secret`, once. Keep it with the install id and send it on every later call for this install."
+                  }
+                },
+                "additionalProperties": true,
+                "type": "object",
+                "required": [
+                  "install_id",
+                  "platform"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "device_id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "uninstalled"
+                      ]
+                    },
+                    "created": {
+                      "type": "boolean"
+                    },
+                    "linked": {
+                      "type": "boolean",
+                      "description": "True once the install is signed in to a customer."
+                    },
+                    "reachable": {
+                      "type": "boolean",
+                      "description": "True when a campaign push can reach this install now."
+                    },
+                    "device_secret": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Only when requested, only the first time."
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "device_id",
+                    "status",
+                    "created",
+                    "linked",
+                    "reachable"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong (VALIDATION_ERROR), or its body is over 64 KB: fix it, don't retry as is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (FORBIDDEN): a bad signature, a wrong install secret, or a feature that is switched off (MODULE_OFF). Don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (NOT_FOUND): an unknown or turned-off key, an unregistered install, or a signed-out session. Sign in again; don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (TOO_MANY_REQUESTS): wait the `Retry-After` seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sdk/devices/unregister": {
+      "post": {
+        "operationId": "unregisterDevice",
+        "summary": "Remove this install's push token",
+        "tags": [
+          "SDK"
+        ],
+        "description": "The user turned notifications off in the app. Safe to repeat.",
+        "security": [
+          {
+            "publishableKey": []
+          },
+          {
+            "publishableKeyInBody": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          },
+          {
+            "$ref": "#/components/parameters/DeviceSecret"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "app_key": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
+                    "examples": [
+                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
+                    ]
+                  },
+                  "device_secret": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The secret the install was given at registration (also accepted in the `X-Loyaltte-Device-Secret` header). Needed once the install has one."
+                  },
+                  "install_id": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true,
+                "type": "object",
+                "required": [
+                  "install_id"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "unregistered": {
+                      "type": "boolean",
+                      "description": "False when there was no token to remove (safe to repeat)."
+                    },
+                    "reachable": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "unregistered",
+                    "reachable"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong (VALIDATION_ERROR), or its body is over 64 KB: fix it, don't retry as is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (FORBIDDEN): a bad signature, a wrong install secret, or a feature that is switched off (MODULE_OFF). Don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (NOT_FOUND): an unknown or turned-off key, an unregistered install, or a signed-out session. Sign in again; don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (TOO_MANY_REQUESTS): wait the `Retry-After` seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sdk/identify": {
+      "post": {
+        "operationId": "identify",
+        "summary": "Sign a customer in (verified identity)",
+        "tags": [
+          "SDK"
+        ],
+        "description": "The brand's server signs the login with the identify secret; the SDK passes it on. Ties the install to the customer (earlier anonymous events become theirs) and opens an app session.",
+        "security": [
+          {
+            "publishableKey": []
+          },
+          {
+            "publishableKeyInBody": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          },
+          {
+            "$ref": "#/components/parameters/DeviceSecret"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "app_key": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
+                    "examples": [
+                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
+                    ]
+                  },
+                  "device_secret": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The secret the install was given at registration (also accepted in the `X-Loyaltte-Device-Secret` header). Needed once the install has one."
+                  },
+                  "install_id": {
+                    "type": "string"
+                  },
+                  "customer_id": {
+                    "type": "string",
+                    "description": "The brand's own customer id (or the customer's mobile number), as signed."
+                  },
+                  "timestamp": {
+                    "type": "integer",
+                    "description": "Unix seconds when the brand's server signed. Valid for 15 minutes."
+                  },
+                  "signature": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$",
+                    "description": "64 hex characters: HMAC-SHA256 with the identify secret of `<customer_id>:<timestamp>`, or of `<customer_id>:<timestamp>:<install_id>` when `bind` is `install`."
+                  },
+                  "bind": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "const": "install"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "`install`: the signature covers the install id too (recommended; the SDKs do this). A signature can be used by one install only."
+                  }
+                },
+                "additionalProperties": true,
+                "type": "object",
+                "required": [
+                  "install_id",
+                  "customer_id",
+                  "timestamp",
+                  "signature"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "signed_in",
+                        "not_member"
+                      ]
+                    },
+                    "session": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The app session: keep it, send it to read the inbox, the member card and to set consent. Only when `signed_in`."
+                    },
+                    "expires_at": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "first_name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong (VALIDATION_ERROR), or its body is over 64 KB: fix it, don't retry as is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (FORBIDDEN): a bad signature, a wrong install secret, or a feature that is switched off (MODULE_OFF). Don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (NOT_FOUND): an unknown or turned-off key, an unregistered install, or a signed-out session. Sign in again; don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A conflict (CONFLICT): signing in isn't set up, or is busy: retry later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (TOO_MANY_REQUESTS): wait the `Retry-After` seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sdk/sign-out": {
+      "post": {
+        "operationId": "signOut",
+        "summary": "Sign the customer out",
+        "tags": [
+          "SDK"
+        ],
+        "security": [
+          {
+            "publishableKey": []
+          },
+          {
+            "publishableKeyInBody": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          },
+          {
+            "$ref": "#/components/parameters/DeviceSecret"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "app_key": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
+                    "examples": [
+                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
+                    ]
+                  },
+                  "device_secret": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The secret the install was given at registration (also accepted in the `X-Loyaltte-Device-Secret` header). Needed once the install has one."
+                  },
+                  "install_id": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "session": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": true,
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "signed_out"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong (VALIDATION_ERROR), or its body is over 64 KB: fix it, don't retry as is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (FORBIDDEN): a bad signature, a wrong install secret, or a feature that is switched off (MODULE_OFF). Don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (NOT_FOUND): an unknown or turned-off key, an unregistered install, or a signed-out session. Sign in again; don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (TOO_MANY_REQUESTS): wait the `Retry-After` seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sdk/events": {
+      "post": {
+        "operationId": "trackEvents",
+        "summary": "Track events, one or a batch of up to 100",
+        "tags": [
+          "SDK"
+        ],
+        "description": "Every event carries an `id`: an event whose id was already received is counted as a duplicate, never twice, so a client may retry a whole batch.",
+        "security": [
+          {
+            "publishableKey": []
+          },
+          {
+            "publishableKeyInBody": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          },
+          {
+            "$ref": "#/components/parameters/DeviceSecret"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "app_key": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
+                    "examples": [
+                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
+                    ]
+                  },
+                  "device_secret": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The secret the install was given at registration (also accepted in the `X-Loyaltte-Device-Secret` header). Needed once the install has one."
+                  },
+                  "install_id": {
+                    "type": "string"
+                  },
+                  "events": {
+                    "items": {
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "description": "Unique per event (a UUID). The same id is never counted twice, so a retried batch is safe."
+                        },
+                        "type": {
+                          "type": "string",
+                          "description": "The event name: lower snake case, e.g. `product_viewed`."
+                        },
+                        "occurred_at": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "ISO 8601; not more than 7 days old, not in the future."
+                        },
+                        "properties": {
+                          "additionalProperties": true,
+                          "type": "object",
+                          "description": "Flat values only (text, numbers, yes/no, dates); personal fields are dropped."
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "type"
+                      ]
+                    },
+                    "type": "array",
+                    "maxItems": 100,
+                    "minItems": 1
+                  }
+                },
+                "additionalProperties": true,
+                "type": "object",
+                "required": [
+                  "install_id",
+                  "events"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "accepted": {
+                      "type": "integer"
+                    },
+                    "duplicates": {
+                      "type": "integer",
+                      "description": "Events whose id was already received: not counted again."
+                    },
+                    "rejected": {
+                      "items": {
+                        "properties": {
+                          "index": {
+                            "type": "integer"
+                          },
+                          "id": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": true,
+                        "type": "object",
+                        "required": [
+                          "index",
+                          "id",
+                          "reason"
+                        ]
+                      },
+                      "type": "array"
+                    },
+                    "dropped_properties": {
+                      "type": "integer"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "accepted",
+                    "duplicates",
+                    "rejected",
+                    "dropped_properties"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong (VALIDATION_ERROR), or its body is over 64 KB: fix it, don't retry as is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (FORBIDDEN): a bad signature, a wrong install secret, or a feature that is switched off (MODULE_OFF). Don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (NOT_FOUND): an unknown or turned-off key, an unregistered install, or a signed-out session. Sign in again; don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (TOO_MANY_REQUESTS): wait the `Retry-After` seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sdk/receipts": {
+      "post": {
+        "operationId": "sendReceipt",
+        "summary": "Push delivered, opened or dismissed",
+        "tags": [
+          "SDK"
+        ],
+        "security": [
+          {
+            "publishableKey": []
+          },
+          {
+            "publishableKeyInBody": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          },
+          {
+            "$ref": "#/components/parameters/DeviceSecret"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "app_key": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
+                    "examples": [
+                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
+                    ]
+                  },
+                  "device_secret": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The secret the install was given at registration (also accepted in the `X-Loyaltte-Device-Secret` header). Needed once the install has one."
+                  },
+                  "install_id": {
+                    "type": "string"
+                  },
+                  "message_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9-]{6,64}$",
+                    "description": "`lyt_mid` from the push's data."
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "delivered",
+                      "opened",
+                      "dismissed"
+                    ]
+                  },
+                  "action": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "`b1`..`b3`: the button tapped (opened only)."
+                  }
+                },
+                "additionalProperties": true,
+                "type": "object",
+                "required": [
+                  "install_id",
+                  "message_id",
+                  "kind"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "accepted": {
+                      "type": "integer",
+                      "description": "1 when recorded, 0 for a repeat or from an install Loyaltte doesn't know."
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "accepted"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong (VALIDATION_ERROR), or its body is over 64 KB: fix it, don't retry as is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (FORBIDDEN): a bad signature, a wrong install secret, or a feature that is switched off (MODULE_OFF). Don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (NOT_FOUND): an unknown or turned-off key, an unregistered install, or a signed-out session. Sign in again; don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (TOO_MANY_REQUESTS): wait the `Retry-After` seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sdk/opt-out": {
+      "post": {
+        "operationId": "optOut",
+        "summary": "This install stops (or starts) getting pushes",
+        "tags": [
+          "SDK"
+        ],
+        "security": [
+          {
+            "publishableKey": []
+          },
+          {
+            "publishableKeyInBody": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          },
+          {
+            "$ref": "#/components/parameters/DeviceSecret"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "app_key": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
+                    "examples": [
+                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
+                    ]
+                  },
+                  "device_secret": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The secret the install was given at registration (also accepted in the `X-Loyaltte-Device-Secret` header). Needed once the install has one."
+                  },
+                  "install_id": {
+                    "type": "string"
+                  },
+                  "opted_out": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                },
+                "additionalProperties": true,
+                "type": "object",
+                "required": [
+                  "install_id"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "opted_out": {
+                      "type": "boolean"
+                    },
+                    "reachable": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "opted_out",
+                    "reachable"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong (VALIDATION_ERROR), or its body is over 64 KB: fix it, don't retry as is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (FORBIDDEN): a bad signature, a wrong install secret, or a feature that is switched off (MODULE_OFF). Don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (NOT_FOUND): an unknown or turned-off key, an unregistered install, or a signed-out session. Sign in again; don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (TOO_MANY_REQUESTS): wait the `Retry-After` seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sdk/consent": {
+      "post": {
+        "operationId": "setConsent",
+        "summary": "Push opt-in or out, and the customer's channel consent",
+        "tags": [
+          "SDK"
+        ],
+        "security": [
+          {
+            "publishableKey": []
+          },
+          {
+            "publishableKeyInBody": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          },
+          {
+            "$ref": "#/components/parameters/DeviceSecret"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "app_key": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
+                    "examples": [
+                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
+                    ]
+                  },
+                  "device_secret": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The secret the install was given at registration (also accepted in the `X-Loyaltte-Device-Secret` header). Needed once the install has one."
+                  },
+                  "install_id": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "session": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "push": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "This install: receive pushes (true) or stop (false)."
+                  },
+                  "channels": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": {
+                          "type": "boolean"
+                        },
+                        "propertyNames": {
+                          "enum": [
+                            "sms",
+                            "whatsapp",
+                            "email"
+                          ]
+                        },
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The signed-in customer's own yes/no per channel. Needs `session`."
+                  }
+                },
+                "additionalProperties": true,
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "push": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": true,
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "channels": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": true,
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong (VALIDATION_ERROR), or its body is over 64 KB: fix it, don't retry as is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (FORBIDDEN): a bad signature, a wrong install secret, or a feature that is switched off (MODULE_OFF). Don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (NOT_FOUND): an unknown or turned-off key, an unregistered install, or a signed-out session. Sign in again; don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (TOO_MANY_REQUESTS): wait the `Retry-After` seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sdk/inbox": {
+      "post": {
+        "operationId": "listInbox",
+        "summary": "The app inbox, newest first",
+        "tags": [
+          "SDK"
+        ],
+        "description": "50 a page; `before` is the `created_at` of the last message you have. Needs the session of a sign-in.",
+        "security": [
+          {
+            "publishableKey": []
+          },
+          {
+            "publishableKeyInBody": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          },
+          {
+            "$ref": "#/components/parameters/DeviceSecret"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "app_key": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
+                    "examples": [
+                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
+                    ]
+                  },
+                  "device_secret": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The secret the install was given at registration (also accepted in the `X-Loyaltte-Device-Secret` header). Needed once the install has one."
+                  },
+                  "session": {
+                    "type": "string"
+                  },
+                  "before": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "`created_at` of the last message you have."
+                  }
+                },
+                "additionalProperties": true,
+                "type": "object",
+                "required": [
+                  "session"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "messages": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "body": {
+                            "type": "string"
+                          },
+                          "image_url": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "deep_link": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "data": {
+                            "additionalProperties": true,
+                            "type": "object"
+                          },
+                          "message_id": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "created_at": {
+                            "type": "string"
+                          },
+                          "read": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": true,
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "title",
+                          "body",
+                          "image_url",
+                          "deep_link",
+                          "data",
+                          "message_id",
+                          "created_at",
+                          "read"
+                        ]
+                      },
+                      "type": "array"
+                    },
+                    "unread": {
+                      "type": "integer"
+                    },
+                    "more": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "messages",
+                    "unread",
+                    "more"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong (VALIDATION_ERROR), or its body is over 64 KB: fix it, don't retry as is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (FORBIDDEN): a bad signature, a wrong install secret, or a feature that is switched off (MODULE_OFF). Don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (NOT_FOUND): an unknown or turned-off key, an unregistered install, or a signed-out session. Sign in again; don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (TOO_MANY_REQUESTS): wait the `Retry-After` seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sdk/inbox/read": {
+      "post": {
+        "operationId": "markInboxRead",
+        "summary": "Mark inbox messages read",
+        "tags": [
+          "SDK"
+        ],
+        "security": [
+          {
+            "publishableKey": []
+          },
+          {
+            "publishableKeyInBody": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          },
+          {
+            "$ref": "#/components/parameters/DeviceSecret"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "app_key": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
+                    "examples": [
+                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
+                    ]
+                  },
+                  "device_secret": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The secret the install was given at registration (also accepted in the `X-Loyaltte-Device-Secret` header). Needed once the install has one."
+                  },
+                  "session": {
+                    "type": "string"
+                  },
+                  "ids": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "string",
+                        "const": "all"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": true,
+                "type": "object",
+                "required": [
+                  "session",
+                  "ids"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "updated": {
+                      "type": "integer"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "updated"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong (VALIDATION_ERROR), or its body is over 64 KB: fix it, don't retry as is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (FORBIDDEN): a bad signature, a wrong install secret, or a feature that is switched off (MODULE_OFF). Don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (NOT_FOUND): an unknown or turned-off key, an unregistered install, or a signed-out session. Sign in again; don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (TOO_MANY_REQUESTS): wait the `Retry-After` seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sdk/inbox/delete": {
+      "post": {
+        "operationId": "deleteInbox",
+        "summary": "Delete inbox messages",
+        "tags": [
+          "SDK"
+        ],
+        "security": [
+          {
+            "publishableKey": []
+          },
+          {
+            "publishableKeyInBody": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          },
+          {
+            "$ref": "#/components/parameters/DeviceSecret"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "app_key": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
+                    "examples": [
+                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
+                    ]
+                  },
+                  "device_secret": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The secret the install was given at registration (also accepted in the `X-Loyaltte-Device-Secret` header). Needed once the install has one."
+                  },
+                  "session": {
+                    "type": "string"
+                  },
+                  "ids": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "string",
+                        "const": "all"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": true,
+                "type": "object",
+                "required": [
+                  "session",
+                  "ids"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "updated": {
+                      "type": "integer"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "updated"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong (VALIDATION_ERROR), or its body is over 64 KB: fix it, don't retry as is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (FORBIDDEN): a bad signature, a wrong install secret, or a feature that is switched off (MODULE_OFF). Don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (NOT_FOUND): an unknown or turned-off key, an unregistered install, or a signed-out session. Sign in again; don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (TOO_MANY_REQUESTS): wait the `Retry-After` seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sdk/member": {
+      "post": {
+        "operationId": "getMember",
+        "summary": "The member card: points, tier, code and QR",
+        "tags": [
+          "SDK"
+        ],
+        "description": "Only the signed-in customer's own card (the session of a verified identify): never anyone else's.",
+        "security": [
+          {
+            "publishableKey": []
+          },
+          {
+            "publishableKeyInBody": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          },
+          {
+            "$ref": "#/components/parameters/DeviceSecret"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "app_key": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The publishable key (`lak_…`). May be sent in the `X-Loyaltte-Key` header instead, which is preferred.",
+                    "examples": [
+                      "lak_8k2Pq0xT1mZr9VhYw3cN7aBd"
+                    ]
+                  },
+                  "device_secret": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The secret the install was given at registration (also accepted in the `X-Loyaltte-Device-Secret` header). Needed once the install has one."
+                  },
+                  "session": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true,
+                "type": "object",
+                "required": [
+                  "session"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "first_name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "points_balance": {
+                      "type": "integer"
+                    },
+                    "points_value": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "points_expiring_soon": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tier": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": true,
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "rewards": {
+                      "items": {
+                        "additionalProperties": true,
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "vouchers": {
+                      "items": {
+                        "additionalProperties": true,
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "member_card": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": true,
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "`{code, qr: {token, expires_at, refresh_after}}`: the member code to type and the rotating QR payload to draw. Null when the Desk module is off."
+                    },
+                    "session_expires_at": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "points_balance",
+                    "currency",
+                    "rewards",
+                    "vouchers"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is wrong (VALIDATION_ERROR), or its body is over 64 KB: fix it, don't retry as is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed (FORBIDDEN): a bad signature, a wrong install secret, or a feature that is switched off (MODULE_OFF). Don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (NOT_FOUND): an unknown or turned-off key, an unregistered install, or a signed-out session. Sign in again; don't retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (TOO_MANY_REQUESTS): wait the `Retry-After` seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": true,
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": true,
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true,
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/key": {
+      "get": {
+        "operationId": "checkKey",
+        "tags": [
+          "Server API"
+        ],
+        "summary": "Check your key",
+        "description": "Which account and mode (live or test) the key is for, its permissions and stores. A good first call.\n\nAny server key (not a key that can only send website and app events).",
+        "x-scope": null,
+        "x-idempotent": false,
+        "security": [
+          {
+            "secretKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "key_id": "5b6c7d8e-9f0a-4b1c-8d2e-3f4a5b6c7d8e",
+                  "mode": "live",
+                  "scopes": [
+                    "bills:write",
+                    "customers:read",
+                    "customers:write"
+                  ],
+                  "account": {
+                    "id": "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d",
+                    "name": "Kaveri Living & Co."
+                  },
+                  "stores": [
+                    "8a2d4e6f-1b3c-4d5e-8f70-9a1b2c3d4e5f"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input: a field, a parameter or the Idempotency-Key header (the error's fields name each one).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No key, or the key is revoked, expired or mistyped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the permission (the error's fields.scope names it), or the feature isn't part of the plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not in this key's account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests for this key. Wait the Retry-After header's seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          }
+        ]
+      }
+    },
+    "/v1/events": {
+      "post": {
+        "operationId": "serverTrackEvents",
+        "tags": [
+          "Server API"
+        ],
+        "summary": "Send website and app events",
+        "description": "Up to 100 events a call, at most 256 KB: `page_viewed`, `product_viewed`, `cart_updated`, `checkout_started` or any name of your own. Say who it was with `anonymous_id` (the visitor) and/or `customer` (phone, email or your external_id). Give each event an `id` so a resend is counted once. Events older than 7 days are turned down. A key used in a web page may be sent as `key` in the body, and must hold only this permission.\n\nKey permission: **Send website and app events** (`events:write`).",
+        "x-scope": "events:write",
+        "x-idempotent": false,
+        "security": [
+          {
+            "secretKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "accepted": 1,
+                  "duplicates": 0,
+                  "rejected": [],
+                  "dropped_properties": []
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input: a field, a parameter or the Idempotency-Key header (the error's fields name each one).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No key, or the key is revoked, expired or mistyped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the permission (the error's fields.scope names it), or the feature isn't part of the plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not in this key's account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body is over 2 MB (`PAYLOAD_TOO_LARGE`). Send fewer items a call.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests for this key. Wait the Retry-After header's seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "events"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "description": "Only from a web page, instead of a header."
+                  },
+                  "events": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "type"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "maxLength": 128,
+                          "description": "Your id; a repeat is counted once."
+                        },
+                        "type": {
+                          "type": "string",
+                          "description": "page_viewed, product_viewed, cart_updated, checkout_started, or your own event name."
+                        },
+                        "occurred_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "anonymous_id": {
+                          "type": "string",
+                          "description": "8-128 letters, digits or . _ : -"
+                        },
+                        "customer": {
+                          "type": "object",
+                          "properties": {
+                            "phone": {
+                              "type": "string"
+                            },
+                            "email": {
+                              "type": "string"
+                            },
+                            "external_id": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "properties": {
+                          "type": "object",
+                          "description": "url, title, referrer, product_id, product_name, category, price, quantity, currency, cart_value, item_count, items, plus up to 20 plain values of your own."
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "example": {
+                "events": [
+                  {
+                    "id": "evt_01HZX3K9",
+                    "type": "product_viewed",
+                    "occurred_at": "2026-11-16T12:58:10+05:30",
+                    "anonymous_id": "v_8f2c91d4a7",
+                    "properties": {
+                      "url": "https://kaveriliving.example/p/cotton-bedsheet-set",
+                      "product_id": "KV-BS-118",
+                      "product_name": "Cotton bedsheet set",
+                      "category": "Bedding",
+                      "price": 4200,
+                      "currency": "INR"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          }
+        ]
+      }
+    },
+    "/v1/identify": {
+      "post": {
+        "operationId": "serverIdentify",
+        "tags": [
+          "Server API"
+        ],
+        "summary": "Say who a visitor is",
+        "description": "Ties a visitor's `anonymous_id` to a customer, by phone, email or external_id. Earlier events from that visitor become the customer's, and later ones are theirs as they arrive. Limited to 120 calls a minute per key.\n\nKey permission: **Send website and app events** (`events:write`).",
+        "x-scope": "events:write",
+        "x-idempotent": false,
+        "security": [
+          {
+            "secretKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "linked",
+                  "earlier_events": 6
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input: a field, a parameter or the Idempotency-Key header (the error's fields name each one).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No key, or the key is revoked, expired or mistyped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the permission (the error's fields.scope names it), or the feature isn't part of the plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not in this key's account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body is over 2 MB (`PAYLOAD_TOO_LARGE`). Send fewer items a call.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests for this key. Wait the Retry-After header's seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "anonymous_id"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "description": "Only from a web page, instead of a header."
+                  },
+                  "anonymous_id": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "external_id": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "anonymous_id": "v_8f2c91d4a7",
+                "phone": "9876543210"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          }
+        ]
+      }
+    },
+    "/v1/customers/lookup": {
+      "get": {
+        "operationId": "lookupCustomer",
+        "tags": [
+          "Server API"
+        ],
+        "summary": "Look up a customer",
+        "description": "Finds a customer by `phone`, `email` or `external_id` (your own id), matched the way Loyaltte matches everywhere: +91 or 0 in front of a mobile doesn't matter, email is not case sensitive, and your id is checked first. `found` is false when there's no such customer. Contact details are masked unless you sent them. Lookups have their own limit, 60 a minute per key (429 past it), and are counted per key.\n\nKey permission: **Read customers** (`customers:read`).",
+        "x-scope": "customers:read",
+        "x-idempotent": false,
+        "security": [
+          {
+            "secretKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "found": true,
+                  "customer": {
+                    "id": "3f1c2a9e-5b7d-4c11-9a2e-7d4b8c6e1f20",
+                    "name": "Ananya Rao",
+                    "phone": "9876543210",
+                    "email": "a•••@example.com",
+                    "external_ids": [
+                      "SHOP-10442"
+                    ],
+                    "member": true,
+                    "program": "Kaveri Circle",
+                    "tier": "Gold",
+                    "points_balance": 1240,
+                    "points_value": "620.00",
+                    "lifetime_spend": "48250.00",
+                    "visits": 14,
+                    "last_visit_at": "2026-11-02T13:10:00+00:00",
+                    "joined_at": "2025-03-09T05:42:00+00:00",
+                    "consent": {
+                      "whatsapp": "opted_in",
+                      "sms": "opted_in"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input: a field, a parameter or the Idempotency-Key header (the error's fields name each one).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No key, or the key is revoked, expired or mistyped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the permission (the error's fields.scope names it), or the feature isn't part of the plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not in this key's account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests for this key. Wait the Retry-After header's seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "phone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Phone"
+            }
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 254
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Email"
+            }
+          },
+          {
+            "name": "external_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "External Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          }
+        ]
+      }
+    },
+    "/v1/customers/{customer_id}": {
+      "get": {
+        "operationId": "getCustomer",
+        "tags": [
+          "Server API"
+        ],
+        "summary": "Get a customer",
+        "description": "The profile summary: membership and tier, points and what they're worth, lifetime spend, visits and consent. No birth date or address; phone and email are masked.\n\nKey permission: **Read customers** (`customers:read`).",
+        "x-scope": "customers:read",
+        "x-idempotent": false,
+        "security": [
+          {
+            "secretKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "customer": {
+                    "id": "3f1c2a9e-5b7d-4c11-9a2e-7d4b8c6e1f20",
+                    "name": "Ananya Rao",
+                    "phone": "98••••••10",
+                    "email": "a•••@example.com",
+                    "external_ids": [
+                      "SHOP-10442"
+                    ],
+                    "member": true,
+                    "program": "Kaveri Circle",
+                    "tier": "Gold",
+                    "points_balance": 1240,
+                    "points_value": "620.00",
+                    "lifetime_spend": "48250.00",
+                    "visits": 14,
+                    "last_visit_at": "2026-11-02T13:10:00+00:00",
+                    "joined_at": "2025-03-09T05:42:00+00:00",
+                    "consent": {
+                      "whatsapp": "opted_in",
+                      "sms": "opted_in"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input: a field, a parameter or the Idempotency-Key header (the error's fields name each one).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No key, or the key is revoked, expired or mistyped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the permission (the error's fields.scope names it), or the feature isn't part of the plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not in this key's account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests for this key. Wait the Retry-After header's seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          }
+        ]
+      }
+    },
+    "/v1/customers/{customer_id}/points": {
+      "get": {
+        "operationId": "getCustomerPoints",
+        "tags": [
+          "Server API"
+        ],
+        "summary": "Get a points balance",
+        "description": "The balance, lifetime earned and redeemed, and points expiring in the next 30 days.\n\nKey permission: **Read points** (`points:read`).",
+        "x-scope": "points:read",
+        "x-idempotent": false,
+        "security": [
+          {
+            "secretKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "customer_id": "3f1c2a9e-5b7d-4c11-9a2e-7d4b8c6e1f20",
+                  "balance": 880,
+                  "lifetime_earned": 3120,
+                  "lifetime_redeemed": 2240,
+                  "expiring_soon": 200
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input: a field, a parameter or the Idempotency-Key header (the error's fields name each one).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No key, or the key is revoked, expired or mistyped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the permission (the error's fields.scope names it), or the feature isn't part of the plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not in this key's account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests for this key. Wait the Retry-After header's seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Customer Id"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          }
+        ]
+      }
+    },
+    "/v1/bills/preview": {
+      "post": {
+        "operationId": "previewBill",
+        "tags": [
+          "Server API"
+        ],
+        "summary": "Preview a bill",
+        "description": "Works out a bill without recording it: the voucher, the most points that can be spent and what they take off, what's payable and the points it will earn (`earn`). `problems` lists anything that would stop it going through.\n\nKey permission: **Record bills and returns** (`bills:write`).",
+        "x-scope": "bills:write",
+        "x-idempotent": false,
+        "security": [
+          {
+            "secretKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "customer_found": true,
+                  "member": true,
+                  "subtotal": "4200.00",
+                  "voucher": null,
+                  "points_balance": 1240,
+                  "max_redeemable_points": 1240,
+                  "point_value": "0.50",
+                  "redeem_points": 400,
+                  "points_discount": "200.00",
+                  "payable": "4000.00",
+                  "earn": {
+                    "points": 40
+                  },
+                  "program_here": true,
+                  "program_note": null,
+                  "referral": null,
+                  "problems": [],
+                  "limit_reached": false,
+                  "points_left_today": null,
+                  "ebill": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input: a field, a parameter or the Idempotency-Key header (the error's fields name each one).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No key, or the key is revoked, expired or mistyped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the permission (the error's fields.scope names it), or the feature isn't part of the plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not in this key's account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body is over 2 MB (`PAYLOAD_TOO_LARGE`). Send fewer items a call.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests for this key. Wait the Retry-After header's seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillPreviewIn"
+              },
+              "example": {
+                "store_id": "8a2d4e6f-1b3c-4d5e-8f70-9a1b2c3d4e5f",
+                "amount": "4200.00",
+                "customer": {
+                  "phone": "9876543210"
+                },
+                "redeem_points": 400
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          }
+        ]
+      }
+    },
+    "/v1/bills": {
+      "post": {
+        "operationId": "recordBill",
+        "tags": [
+          "Server API"
+        ],
+        "summary": "Record a bill",
+        "description": "Records the sale with the same engine as the till: points earned by the program's rules (tiers, bonuses, product and category rules when you send `items`), points or a voucher spent, all together or not at all. Identify the customer by `customer.phone`, `customer_id`, `external_id` or `email`, or leave `customer` out for a walk-in. `bill_number` is unique per bill: the same bill again returns the first receipt with `replayed: true`; a different bill (another store, amount or customer) with a number already used is refused with 409. `how_identified` says how the till found the customer (phone, qr, member_code, or pos, the default). `occurred_at` needs a timezone offset and can be at most 7 days in the past and 5 minutes ahead (400 with `fields.occurred_at` otherwise). An item's `sku` finds that product or variant in the catalogue (not case sensitive), so the bill line points at the exact size or flavour sold; an unknown SKU adds a product, listed under **Needs details** on the Catalogue page.\n\nKey permission: **Record bills and returns** (`bills:write`).",
+        "x-scope": "bills:write",
+        "x-idempotent": true,
+        "security": [
+          {
+            "secretKey": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "example": {
+                  "bill_id": "c0a8e1f2-3b4d-4e5f-9a6b-7c8d9e0f1a2b",
+                  "bill_number": "BLR-IND-000482",
+                  "customer_id": "3f1c2a9e-5b7d-4c11-9a2e-7d4b8c6e1f20",
+                  "voucher": null,
+                  "points_discount": "200.00",
+                  "replayed": false,
+                  "subtotal": "4200.00",
+                  "discount": "200.00",
+                  "payable": "4000.00",
+                  "points_earned": 40,
+                  "points_spent": 400,
+                  "referral_points": 0,
+                  "points_balance": 880,
+                  "earn": {
+                    "points": 40
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input: a field, a parameter or the Idempotency-Key header (the error's fields name each one).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No key, or the key is revoked, expired or mistyped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the permission (the error's fields.scope names it), or the feature isn't part of the plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not in this key's account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A conflict: the Idempotency-Key was used for a different request, is still in progress, or the action conflicts with the record's state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body is over 2 MB (`PAYLOAD_TOO_LARGE`). Send fewer items a call.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests for this key. Wait the Retry-After header's seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "A unique value per write (a UUID, or your own bill or order reference). Retrying with the same key and body returns the first answer; the same key with a different body answers 409."
+          },
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillIn"
+              },
+              "example": {
+                "store_id": "8a2d4e6f-1b3c-4d5e-8f70-9a1b2c3d4e5f",
+                "bill_number": "BLR-IND-000482",
+                "amount": "4200.00",
+                "occurred_at": "2026-11-16T13:05:00+05:30",
+                "customer": {
+                  "phone": "9876543210"
+                },
+                "redeem_points": 400,
+                "items": [
+                  {
+                    "name": "Cotton bedsheet set",
+                    "sku": "KV-BS-118",
+                    "category": "Bedding",
+                    "amount": "4200.00",
+                    "quantity": 1
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/returns": {
+      "post": {
+        "operationId": "recordReturn",
+        "tags": [
+          "Server API"
+        ],
+        "summary": "Record a return",
+        "description": "A full or part return against an earlier bill. Earned points come back off for the share returned (never below zero), and points spent on the bill go back. `return_number` is unique per return; the same one again records nothing new (`replayed: true`).\n\nKey permission: **Record bills and returns** (`bills:write`).",
+        "x-scope": "bills:write",
+        "x-idempotent": true,
+        "security": [
+          {
+            "secretKey": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "example": {
+                  "bill_id": "d1b9f2a3-4c5e-4f60-8b7c-8d9e0f1a2b3c",
+                  "bill_number": "BLR-IND-000482",
+                  "customer_id": "3f1c2a9e-5b7d-4c11-9a2e-7d4b8c6e1f20",
+                  "customer_name": "Ananya Rao",
+                  "replayed": false,
+                  "returned_amount": "2100.00",
+                  "points_taken_back": 20,
+                  "points_given_back": 200,
+                  "points_balance": 1060
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input: a field, a parameter or the Idempotency-Key header (the error's fields name each one).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No key, or the key is revoked, expired or mistyped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key lacks the permission (the error's fields.scope names it), or the feature isn't part of the plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not in this key's account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A conflict: the Idempotency-Key was used for a different request, is still in progress, or the action conflicts with the record's state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body is over 2 MB (`PAYLOAD_TOO_LARGE`). Send fewer items a call.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests for this key. Wait the Retry-After header's seconds, then retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "A unique value per write (a UUID, or your own bill or order reference). Retrying with the same key and body returns the first answer; the same key with a different body answers 409."
+          },
+          {
+            "$ref": "#/components/parameters/SdkVersion"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnIn"
+              },
+              "example": {
+                "bill_number": "BLR-IND-000482",
+                "return_number": "RET-000091",
+                "amount": "2100.00"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "event": {
+      "post": {
+        "operationId": "receiveWebhook",
+        "summary": "An event Loyaltte sends to your server",
+        "description": "Check `Loyaltte-Signature` (`t=<unix time>,v1=<hex>[,v1=<hex>]`) before trusting the body: the signature is the hex HMAC-SHA256, keyed with the signing secret (`whsec_…`), of `<t>` + `.` + the raw body exactly as received. Compare in constant time; refuse a `t` more than 300 seconds from now (replay); during a secret rotation accept either `v1`. Headers: `Loyaltte-Event` (the type), `Loyaltte-Delivery` (this delivery's id, the same on a retry).",
+        "tags": [
+          "Server API"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "type",
+                  "created_at",
+                  "account_id",
+                  "data"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Unique per event: ignore one you have handled."
+                  },
+                  "type": {
+                    "type": "string",
+                    "example": "purchase.completed"
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "account_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "data": {
+                    "type": "object",
+                    "description": "Always has `customer_id` and `store_id` (either may be null) and never a phone number or email.",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Loyaltte-Signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Loyaltte-Event",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Loyaltte-Delivery",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Any 2xx counts as delivered; anything else is retried."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "SdkVersion": {
+        "name": "X-Loyaltte-SDK",
+        "in": "header",
+        "required": false,
+        "description": "`<platform>/<version>`, e.g. `android/1.2.0`, `react-native/0.1.0`, `web/1.0.3`. Every SDK sends it: Loyaltte shows the versions in use per account and tells an SDK on start whether its version is still supported (`GET /sdk/config`).",
+        "schema": {
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9-]{1,23})/([0-9]{1,6}(?:\\.[0-9]{1,6}){0,3}(?:[-+][0-9A-Za-z.\\-]{1,12})?)$",
+          "example": "android/1.2.0"
+        }
+      },
+      "DeviceSecret": {
+        "name": "X-Loyaltte-Device-Secret",
+        "in": "header",
+        "required": false,
+        "description": "The install's secret (from `registerDevice` with `request_device_secret: true`); the same as `device_secret` in the body.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "schemas": {
+      "BillIn": {
+        "properties": {
+          "store_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Store Id"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Amount",
+            "description": "The bill total before loyalty discounts, in rupees."
+          },
+          "customer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomerRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Leave out for a walk-in."
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CounterLineIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Items",
+            "description": "Optional: earn rules by product or category need them.",
+            "default": []
+          },
+          "redeem_points": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Redeem Points",
+            "description": "Points the customer spends on this bill.",
+            "default": 0
+          },
+          "voucher_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voucher Code"
+          },
+          "bill_number": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Bill Number",
+            "description": "Unique per bill."
+          },
+          "occurred_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred At",
+            "description": "ISO 8601 with a timezone offset (e.g. 2026-11-16T14:05:00+05:30); at most 7 days in the past and 5 minutes ahead. Defaults to now."
+          },
+          "ebill_consent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ebill Consent",
+            "description": "The customer's answer to “Send the bill on WhatsApp/SMS?”; leave out to keep the account's rule."
+          },
+          "how_identified": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "phone",
+                  "qr",
+                  "member_code",
+                  "pos"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "How Identified",
+            "description": "How the till identified the customer: phone typed, member QR scanned, member code typed, or pos (the POS's own look-up, the default). Ignored for a walk-in."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "store_id",
+          "amount",
+          "bill_number"
+        ],
+        "title": "BillIn"
+      },
+      "BillPreviewIn": {
+        "properties": {
+          "store_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Store Id"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Amount",
+            "description": "The bill total before loyalty discounts, in rupees."
+          },
+          "customer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CustomerRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Leave out for a walk-in."
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CounterLineIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Items",
+            "description": "Optional: earn rules by product or category need them.",
+            "default": []
+          },
+          "redeem_points": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Redeem Points",
+            "description": "Points the customer spends on this bill.",
+            "default": 0
+          },
+          "voucher_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voucher Code"
+          },
+          "bill_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bill Number"
+          },
+          "occurred_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred At",
+            "description": "ISO 8601 with a timezone offset (e.g. 2026-11-16T14:05:00+05:30); at most 7 days in the past and 5 minutes ahead. Defaults to now."
+          },
+          "ebill_consent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ebill Consent",
+            "description": "The customer's answer to “Send the bill on WhatsApp/SMS?”; leave out to keep the account's rule."
+          },
+          "how_identified": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "phone",
+                  "qr",
+                  "member_code",
+                  "pos"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "How Identified",
+            "description": "How the till identified the customer: phone typed, member QR scanned, member code typed, or pos (the POS's own look-up, the default). Ignored for a walk-in."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "store_id",
+          "amount"
+        ],
+        "title": "BillPreviewIn"
+      },
+      "CounterLineIn": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Amount"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Name",
+            "default": ""
+          },
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Quantity",
+            "default": "1"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "title": "CounterLineIn"
+      },
+      "CustomerRef": {
+        "properties": {
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 254
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CustomerRef"
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "NOT_FOUND"
+              },
+              "message": {
+                "type": "string",
+                "example": "Customer not found."
+              },
+              "requestId": {
+                "type": "string",
+                "nullable": true,
+                "description": "Quote it to support."
+              },
+              "fields": {
+                "type": "object",
+                "description": "Per-field detail, on some validation errors."
+              }
+            }
+          }
+        }
+      },
+      "ReturnIn": {
+        "properties": {
+          "bill_number": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Bill Number",
+            "description": "The original bill."
+          },
+          "return_number": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Return Number",
+            "description": "Unique per return."
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Amount",
+            "description": "The amount returned, in rupees."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bill_number",
+          "return_number",
+          "amount"
+        ],
+        "title": "ReturnIn"
+      }
+    },
+    "securitySchemes": {
+      "publishableKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Loyaltte-Key",
+        "description": "Publishable (for apps and websites): `lak_…`, from Settings > Integrations > API keys."
+      },
+      "publishableKeyInBody": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Loyaltte-Key",
+        "description": "The older SDKs send the same key as `app_key` in the JSON body instead of the header. Still accepted; new SDKs use the header."
+      },
+      "secretKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Secret (for servers): `Authorization: Bearer lyt_live_…` (or `X-API-Key`). Never put one in an app or a page."
+      }
+    }
+  },
+  "x-limits": {
+    "maxEventsPerBatch": 100,
+    "maxBodyBytes": 65536,
+    "maxEventAgeDays": 7,
+    "sessionTtlSeconds": 2592000,
+    "identifyWindowSeconds": 900
+  },
+  "x-retry": {
+    "base_ms": 1000,
+    "max_ms": 60000,
+    "multiplier": 2,
+    "jitter": "full",
+    "max_attempts": 8,
+    "retry_statuses": [
+      408,
+      425,
+      429,
+      500,
+      502,
+      503,
+      504
+    ],
+    "honour_retry_after": true
+  },
+  "x-sdk-platforms": [
+    "android",
+    "ios",
+    "react-native",
+    "flutter",
+    "web",
+    "node",
+    "python",
+    "java",
+    "php",
+    "dotnet",
+    "ruby",
+    "go"
+  ],
+  "x-scopes": {
+    "customers:read": "Read customers",
+    "customers:write": "Add and update customers",
+    "consent:write": "Change consent",
+    "bills:write": "Record bills and returns",
+    "points:read": "Read points",
+    "rewards:read": "Read rewards and check vouchers",
+    "rewards:redeem": "Redeem rewards",
+    "giftcards:read": "Check gift cards",
+    "giftcards:redeem": "Spend gift cards",
+    "giftcards:write": "Load gift cards",
+    "catalogue:read": "Read the catalogue",
+    "catalogue:write": "Update the catalogue",
+    "events:read": "Read activity",
+    "events:write": "Send website and app events"
+  }
+}

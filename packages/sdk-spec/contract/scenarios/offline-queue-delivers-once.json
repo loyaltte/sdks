@@ -1,0 +1,62 @@
+{
+  "name": "offline-queue-delivers-once",
+  "description": "Events tracked offline are kept, survive a restart, and are delivered exactly once, in order, when the network returns.",
+  "steps": [
+    {
+      "init": {
+        "sdk": "android/1.0.0",
+        "config": {
+          "batchSize": 20
+        }
+      }
+    },
+    {
+      "network": {
+        "state": "offline"
+      }
+    },
+    {
+      "track": {
+        "name": "product_viewed",
+        "count": 7
+      }
+    },
+    {
+      "restart_app": {}
+    },
+    {
+      "track": {
+        "name": "cart_added",
+        "count": 3
+      }
+    },
+    {
+      "flush": {}
+    },
+    {
+      "network": {
+        "state": "online"
+      }
+    },
+    {
+      "flush": {}
+    }
+  ],
+  "expect": {
+    "mock": {
+      "events": {
+        "count": 10,
+        "ids_unique": true
+      },
+      "requests": {
+        "trackEvents": {
+          "count": 1,
+          "batch_sizes": [10]
+        }
+      }
+    },
+    "sdk": {
+      "queue_length": 0
+    }
+  }
+}

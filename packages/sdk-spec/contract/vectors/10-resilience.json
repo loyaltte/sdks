@@ -1,0 +1,247 @@
+{
+  "name": "resilience",
+  "description": "What a client does when the network or the server misbehaves. Needs the mock's control endpoints (a real server can't be told to fail).",
+  "tags": ["mock-only"],
+  "steps": [
+    {
+      "control": {
+        "path": "fail",
+        "body": {
+          "operationId": "trackEvents",
+          "processFirst": true,
+          "mode": "drop"
+        }
+      }
+    },
+    {
+      "name": "the reply is lost after the server stored the batch: the client sees a network error",
+      "request": {
+        "operation": "trackEvents",
+        "body": {
+          "install_id": "inst_{{run}}_x1",
+          "events": [
+            {
+              "id": "{{run}}-lost1",
+              "type": "product_viewed",
+              "properties": {
+                "sku": "K-lost1"
+              }
+            },
+            {
+              "id": "{{run}}-lost2",
+              "type": "product_viewed",
+              "properties": {
+                "sku": "K-lost2"
+              }
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 0
+      }
+    },
+    {
+      "name": "so it sends the same batch again: nothing is counted twice",
+      "request": {
+        "operation": "trackEvents",
+        "body": {
+          "install_id": "inst_{{run}}_x1",
+          "events": [
+            {
+              "id": "{{run}}-lost1",
+              "type": "product_viewed",
+              "properties": {
+                "sku": "K-lost1"
+              }
+            },
+            {
+              "id": "{{run}}-lost2",
+              "type": "product_viewed",
+              "properties": {
+                "sku": "K-lost2"
+              }
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "accepted": 0,
+          "duplicates": 2
+        }
+      }
+    },
+    {
+      "control": {
+        "path": "fail",
+        "body": {
+          "operationId": "trackEvents",
+          "status": 503
+        }
+      }
+    },
+    {
+      "name": "a 503 is retryable",
+      "request": {
+        "operation": "trackEvents",
+        "body": {
+          "install_id": "inst_{{run}}_x1",
+          "events": [
+            {
+              "id": "{{run}}-five",
+              "type": "product_viewed",
+              "properties": {
+                "sku": "K-five"
+              }
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 503,
+        "body": {
+          "error": {
+            "code": "UNAVAILABLE",
+            "message": "$nonempty"
+          }
+        }
+      }
+    },
+    {
+      "name": "the retry succeeds",
+      "request": {
+        "operation": "trackEvents",
+        "body": {
+          "install_id": "inst_{{run}}_x1",
+          "events": [
+            {
+              "id": "{{run}}-five",
+              "type": "product_viewed",
+              "properties": {
+                "sku": "K-five"
+              }
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "accepted": 1
+        }
+      }
+    },
+    {
+      "control": {
+        "path": "fail",
+        "body": {
+          "operationId": "trackEvents",
+          "status": 429,
+          "code": "TOO_MANY_REQUESTS",
+          "retry_after": 2
+        }
+      }
+    },
+    {
+      "name": "a 429 says how long to wait (Retry-After seconds)",
+      "request": {
+        "operation": "trackEvents",
+        "body": {
+          "install_id": "inst_{{run}}_x1",
+          "events": [
+            {
+              "id": "{{run}}-six",
+              "type": "product_viewed",
+              "properties": {
+                "sku": "K-six"
+              }
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 429,
+        "headers": {
+          "retry-after": "2"
+        },
+        "body": {
+          "error": {
+            "code": "TOO_MANY_REQUESTS",
+            "message": "$nonempty"
+          }
+        }
+      }
+    },
+    {
+      "control": {
+        "path": "limit",
+        "body": {
+          "operationId": "registerDevice",
+          "max": 1,
+          "retry_after": 30
+        }
+      }
+    },
+    {
+      "name": "within the limit",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_x2",
+          "platform": "android"
+        }
+      },
+      "expect": {
+        "status": 200
+      }
+    },
+    {
+      "name": "over the limit",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_x2",
+          "platform": "android"
+        }
+      },
+      "expect": {
+        "status": 429,
+        "headers": {
+          "retry-after": "30"
+        }
+      }
+    },
+    {
+      "control": {
+        "path": "limit",
+        "body": {
+          "max": null
+        }
+      }
+    },
+    {
+      "control": {
+        "path": "fail",
+        "body": {
+          "operationId": "getMember",
+          "status": 500,
+          "code": "INTERNAL_ERROR"
+        }
+      }
+    },
+    {
+      "name": "a 500 is retryable too",
+      "request": {
+        "operation": "getMember",
+        "body": {
+          "session": "ssssssssssssssssssssssssssssssssssssssss"
+        }
+      },
+      "expect": {
+        "status": 500
+      }
+    }
+  ]
+}

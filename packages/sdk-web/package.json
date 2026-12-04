@@ -1,0 +1,16 @@
+{
+  "name": "@loyaltte/sdk-web",
+  "version": "2.0.0",
+  "description": "The Loyaltte web SDK (loyaltte.js): source, build and contract tests. The built file is served from apps/web/public/loyaltte.js.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check",
+    "test": "node test/contract.mjs"
+  },
+  "devDependencies": {
+    "terser": "^5.36.0"
+  }
+}

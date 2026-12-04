@@ -1,0 +1,10 @@
+node_modules/
+.gradle/
+build/
+.build/
+.swiftpm/
+*.xcodeproj/
+DerivedData/
+.shots/
+local.properties
+.DS_Store

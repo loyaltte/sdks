@@ -1,0 +1,196 @@
+{
+  "name": "consent",
+  "description": "Push is the install's own switch; SMS, WhatsApp and email are the signed-in customer's own choice and need a session.",
+  "steps": [
+    {
+      "name": "register",
+      "vars": {
+        "i": "inst_{{run}}_c1"
+      },
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_c1",
+          "platform": "android",
+          "token": "fcm-c1-{{run}}-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "push_permission": "granted"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "reachable": true
+        }
+      }
+    },
+    {
+      "name": "stop pushes to this install",
+      "request": {
+        "operation": "setConsent",
+        "body": {
+          "install_id": "inst_{{run}}_c1",
+          "push": false
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "push": {
+            "opted_out": true,
+            "reachable": false
+          }
+        }
+      }
+    },
+    {
+      "name": "start them again",
+      "request": {
+        "operation": "setConsent",
+        "body": {
+          "install_id": "inst_{{run}}_c1",
+          "push": true
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "push": {
+            "opted_out": false,
+            "reachable": true
+          }
+        }
+      }
+    },
+    {
+      "name": "opt-out is the older way to say the same",
+      "request": {
+        "operation": "optOut",
+        "body": {
+          "install_id": "inst_{{run}}_c1",
+          "opted_out": true
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "opted_out": true,
+          "reachable": false
+        }
+      }
+    },
+    {
+      "name": "and back in",
+      "request": {
+        "operation": "optOut",
+        "body": {
+          "install_id": "inst_{{run}}_c1",
+          "opted_out": false
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "opted_out": false
+        }
+      }
+    },
+    {
+      "name": "opt-out for an install we don't know",
+      "request": {
+        "operation": "optOut",
+        "body": {
+          "install_id": "inst_{{run}}_never",
+          "opted_out": true
+        }
+      },
+      "expect": {
+        "status": 404
+      }
+    },
+    {
+      "name": "channel consent without a session changes nothing",
+      "request": {
+        "operation": "setConsent",
+        "body": {
+          "install_id": "inst_{{run}}_c1",
+          "channels": {
+            "sms": false
+          }
+        }
+      },
+      "expect": {
+        "status": 404
+      }
+    },
+    {
+      "name": "sign in",
+      "request": {
+        "operation": "identify",
+        "body": {
+          "install_id": "inst_{{run}}_c1",
+          "customer_id": "{{customer}}",
+          "timestamp": "{{now}}",
+          "bind": "install",
+          "signature": "{{sign_bound:customer:i}}"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "status": "signed_in"
+        }
+      },
+      "save": {
+        "session": "session"
+      }
+    },
+    {
+      "name": "the customer's own no to SMS",
+      "request": {
+        "operation": "setConsent",
+        "body": {
+          "session": "{{session}}",
+          "channels": {
+            "sms": false
+          }
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "channels": "$array"
+        }
+      }
+    },
+    {
+      "name": "the state now says so",
+      "request": {
+        "operation": "setConsent",
+        "body": {
+          "session": "{{session}}"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "channels": "$array"
+        }
+      }
+    },
+    {
+      "name": "a channel that doesn't exist is a 400",
+      "request": {
+        "operation": "setConsent",
+        "body": {
+          "session": "{{session}}",
+          "channels": {
+            "pigeon": true
+          }
+        }
+      },
+      "expect": {
+        "status": 400
+      }
+    }
+  ]
+}

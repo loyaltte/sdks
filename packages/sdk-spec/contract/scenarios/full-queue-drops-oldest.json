@@ -1,0 +1,44 @@
+{
+  "name": "full-queue-drops-oldest",
+  "description": "Offline for a long time: the queue keeps the newest max_queue_size (1000) events and drops the oldest.",
+  "steps": [
+    {
+      "init": {
+        "sdk": "ios/1.0.0",
+        "config": {
+          "batchSize": 100
+        }
+      }
+    },
+    {
+      "network": {
+        "state": "offline"
+      }
+    },
+    {
+      "track": {
+        "name": "page_viewed",
+        "count": 1100
+      }
+    },
+    {
+      "network": {
+        "state": "online"
+      }
+    },
+    {
+      "flush": {}
+    }
+  ],
+  "expect": {
+    "mock": {
+      "events": {
+        "count": 1000
+      }
+    },
+    "sdk": {
+      "queue_length": 0,
+      "dropped_oldest": 100
+    }
+  }
+}

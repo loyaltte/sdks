@@ -1,0 +1,14 @@
+# JitPack builds the Android SDK from a git tag, with no account on our side.
+# The SDK lives in packages/sdk-android of this monorepo, so the build is pointed there.
+#
+#   git tag android-v0.1.0 && git push origin android-v0.1.0
+#   -> https://jitpack.io/#apurvtyagi/loyaltte-sdks  (press "Get it" on the tag; the first request builds it)
+#
+# Artifacts (JitPack's multi-module naming: com.github.<user>.<repo>:<module>:<tag>):
+#   com.github.apurvtyagi.loyaltte-sdks:loyaltte-sdk:android-v0.1.0
+#   com.github.apurvtyagi.loyaltte-sdks:loyaltte-sdk-fcm:android-v0.1.0   (optional, Firebase Cloud Messaging helper)
+jdk:
+  - openjdk17
+install:
+  # JitPack sets $VERSION to the tag; drop the "android-v" prefix so the version the SDK reports is "0.1.0".
+  - cd packages/sdk-android && ./gradlew -PVERSION_NAME="${VERSION#android-v}" :loyaltte-sdk:publishToMavenLocal :loyaltte-sdk-fcm:publishToMavenLocal --no-daemon --console=plain

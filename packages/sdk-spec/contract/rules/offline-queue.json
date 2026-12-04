@@ -1,0 +1,39 @@
+{
+  "name": "offline-queue",
+  "description": "What an SDK keeps while it can't reach Loyaltte, and what it must never do.",
+  "events": {
+    "persist": "the queue is stored on the device and survives an app restart or a crash",
+    "max_queue_size": "config.events.max_queue_size (1000). When full, drop the OLDEST events first and keep the newest; count what was dropped (a debug log, not an event)",
+    "max_age": "events older than config.events.max_event_age_days (7) are dropped when the queue is read for sending: the server would reject them",
+    "order": "FIFO; occurred_at is the time of track()",
+    "ids": "the event id is made at track() and never changes",
+    "when_offline": "keep tracking into the queue; make no requests; on connectivity restored, flush at once, then continue at the normal triggers",
+    "after_retryable_failure": "the batch stays at the front of the queue, unchanged, and is retried with backoff (see retry)",
+    "after_poison": "a 400 for a whole batch: drop it (log it) and carry on with the rest"
+  },
+  "state_calls": {
+    "queued_until_sent": [
+      "registerDevice (push token and permission: only the latest per install matters, newer replaces older)",
+      "unregisterDevice",
+      "setConsent (push), optOut",
+      "sendReceipt (delivered, opened, dismissed: keep up to 200, drop oldest)"
+    ],
+    "online_only": [
+      "identify",
+      "signOut's server call (clear local state at once, retry the call later)",
+      "listInbox",
+      "markInboxRead",
+      "deleteInbox",
+      "getMember",
+      "setConsent with channels",
+      "getConfig (use the last stored config)"
+    ]
+  },
+  "on_sign_out": "events queued before sign-out stay in the queue and are sent as normal (events never need a session); the SDK clears the session and the install's customer link first",
+  "never": [
+    "send the same event under two different ids",
+    "drop a queued event because of a network error",
+    "block the app's UI thread on the queue or the network",
+    "queue anything that carries a session or the identify secret to disk in plain text"
+  ]
+}

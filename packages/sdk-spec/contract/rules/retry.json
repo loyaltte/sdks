@@ -1,0 +1,93 @@
+{
+  "name": "retry-and-backoff",
+  "description": "When and how an SDK retries. All numbers come from GET /sdk/config -> retry (these examples use today's values), so the server can retune every SDK without a release.",
+  "retryable": {
+    "network": "no connection, timeout, connection reset (including a lost reply: the request may have been processed)",
+    "statuses": "config.retry.retry_statuses = [408, 425, 429, 500, 502, 503, 504]"
+  },
+  "not_retryable": {
+    "statuses": "every other 4xx: 400, 401, 403, 404, 409, 413. The request is wrong or forbidden; resending the same thing can't help.",
+    "what_to_do": {
+      "400 on a batch of events": "drop that batch and report it (a poison batch must never block the queue)",
+      "403 MODULE_OFF": "stop sending that kind of call until the next config refresh",
+      "404 on a key": "the key is turned off or wrong: stop and surface a configuration error",
+      "404 on a session": "the session ended: ask the app to sign in again",
+      "409": "identify only: busy or not set up; surface the error, don't loop"
+    }
+  },
+  "delay": {
+    "formula": "full jitter: random(0, min(max_ms, base_ms * multiplier^(attempt-1)))",
+    "attempt": "1 for the first retry",
+    "base_ms": 1000,
+    "multiplier": 2,
+    "max_ms": 60000,
+    "retry_after": "on 429 and 503, if Retry-After (seconds) is present: wait max(Retry-After * 1000, the jittered delay), at most 3600000"
+  },
+  "limits": {
+    "max_attempts": 8,
+    "after_max_attempts": "events stay queued (see offline-queue) and are tried again at the next flush trigger; state calls (register, unregister, consent, receipts) are tried again at the next app start or connectivity change"
+  },
+  "one_at_a_time": "one flush in flight per queue: a retry never overlaps the next flush of the same queue",
+  "examples": [
+    {
+      "attempt": 1,
+      "min_ms": 0,
+      "max_ms": 1000
+    },
+    {
+      "attempt": 2,
+      "min_ms": 0,
+      "max_ms": 2000
+    },
+    {
+      "attempt": 3,
+      "min_ms": 0,
+      "max_ms": 4000
+    },
+    {
+      "attempt": 4,
+      "min_ms": 0,
+      "max_ms": 8000
+    },
+    {
+      "attempt": 5,
+      "min_ms": 0,
+      "max_ms": 16000
+    },
+    {
+      "attempt": 6,
+      "min_ms": 0,
+      "max_ms": 32000
+    },
+    {
+      "attempt": 7,
+      "min_ms": 0,
+      "max_ms": 60000
+    },
+    {
+      "attempt": 8,
+      "min_ms": 0,
+      "max_ms": 60000
+    }
+  ],
+  "retry_after_examples": [
+    {
+      "attempt": 1,
+      "retry_after_seconds": 30,
+      "jitter_ms": 640,
+      "wait_ms": 30000
+    },
+    {
+      "attempt": 7,
+      "retry_after_seconds": 2,
+      "jitter_ms": 41000,
+      "wait_ms": 41000
+    },
+    {
+      "attempt": 1,
+      "retry_after_seconds": 99999,
+      "jitter_ms": 100,
+      "wait_ms": 3600000
+    }
+  ]
+}

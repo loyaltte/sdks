@@ -1,0 +1,47 @@
+# Loyaltte SDKs
+
+Official SDKs for [Loyaltte](https://loyaltte.com), the loyalty CRM for Indian retail. Use them to send app
+and website events, sign customers in with a signature from your server, register for push notifications, and
+show a customer's points, tier, member card and inbox inside your own app.
+
+| Platform | Package | Version | Guide |
+|---|---|---|---|
+| Android (Kotlin) | `packages/sdk-android` | 0.1.0 | [README](packages/sdk-android/README.md) |
+| iOS (Swift) | `packages/sdk-ios` | 1.0.0 | [README](packages/sdk-ios/README.md) |
+| Website (`loyaltte.js`) | `packages/sdk-web` | 2.0.0 | [README](packages/sdk-web/README.md) |
+| React Native | `packages/sdk-react-native` | 0.1.0 | [README](packages/sdk-react-native/README.md) |
+| API spec, contract tests and mock server | `packages/sdk-spec` | | [README](packages/sdk-spec/README.md) |
+
+## Install
+
+**Android** (JitPack):
+
+```kotlin
+repositories { maven("https://jitpack.io") }
+dependencies { implementation("com.github.apurvtyagi.loyaltte-sdks:loyaltte-sdk:android-v0.1.0") }
+```
+
+**iOS** (Swift Package Manager): add `https://github.com/apurvtyagi/loyaltte-sdks.git` and the `LoyaltteSDK` product.
+CocoaPods: `pod 'LoyaltteSDK', :git => 'https://github.com/apurvtyagi/loyaltte-sdks.git', :tag => 'v1.0.0'`.
+
+**Website**: copy the snippet from Settings › Website tracking in your Loyaltte account.
+
+## Keys
+
+- **Publishable keys** (`lak_…`) are safe inside an app or web page: they can only send events, register a
+  device, and read the signed-in customer's own card and inbox.
+- **Secret keys** (`lyt_…`) and the **identify secret** (`lps_…`) belong on your server only. Never put them in
+  an app or a web page.
+
+Customers are signed in with a signature your server makes with the identify secret, so an app can't claim to be
+someone else. Each platform's guide shows the server code.
+
+## How the SDKs are tested
+
+Every SDK runs the same language-neutral contract suite in `packages/sdk-spec/contract` against a mock server
+(`node packages/sdk-spec/mock/server.mjs`), so all platforms behave the same way: batching, retries, the offline
+queue, identity and privacy rules.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

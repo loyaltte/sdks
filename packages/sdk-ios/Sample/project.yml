@@ -1,0 +1,69 @@
+# The sample app (simulator only, never published). Generate the Xcode project with:  ./generate.sh
+name: LoyaltteSample
+options:
+  bundleIdPrefix: com.loyaltte
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+packages:
+  LoyaltteSDK:
+    path: ..
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: "-"
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  LoyaltteSample:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: LoyaltteSDK
+        product: LoyaltteSDK
+      - target: SampleNotificationService
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.loyaltte.sample
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Loyaltte Sample
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIBackgroundModes: [remote-notification]
+        # Debug only: the mock server is plain HTTP on localhost. A real app needs no exception (https only).
+        NSAppTransportSecurity:
+          NSExceptionDomains:
+            localhost:
+              NSExceptionAllowsInsecureHTTPLoads: true
+            127.0.0.1:
+              NSExceptionAllowsInsecureHTTPLoads: true
+  SampleNotificationService:
+    type: app-extension
+    platform: iOS
+    sources: [NotificationService]
+    dependencies:
+      - package: LoyaltteSDK
+        product: LoyaltteSDK
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.loyaltte.sample.NotificationService
+        INFOPLIST_KEY_CFBundleDisplayName: Loyaltte Notification Service
+        APPLICATION_EXTENSION_API_ONLY: YES
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: NotificationService/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService

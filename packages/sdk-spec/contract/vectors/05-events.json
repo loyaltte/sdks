@@ -1,0 +1,270 @@
+{
+  "name": "events",
+  "description": "Tracking events: single and batched (up to 100), idempotent by event id so a client may always retry a whole batch, with per-event rejects reported by position.",
+  "steps": [
+    {
+      "name": "one event",
+      "request": {
+        "operation": "trackEvents",
+        "body": {
+          "install_id": "inst_{{run}}_e1",
+          "events": [
+            {
+              "id": "{{run}}-one",
+              "type": "product_viewed",
+              "properties": {
+                "sku": "K-one"
+              }
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "accepted": 1,
+          "duplicates": 0,
+          "rejected": {
+            "$length": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "the same event again is a duplicate, never counted twice",
+      "request": {
+        "operation": "trackEvents",
+        "body": {
+          "install_id": "inst_{{run}}_e1",
+          "events": [
+            {
+              "id": "{{run}}-one",
+              "type": "product_viewed",
+              "properties": {
+                "sku": "K-one"
+              }
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "accepted": 0,
+          "duplicates": 1
+        }
+      }
+    },
+    {
+      "name": "a batch retried with one new event: 1 new, the rest duplicates",
+      "request": {
+        "operation": "trackEvents",
+        "body": {
+          "install_id": "inst_{{run}}_e1",
+          "events": [
+            {
+              "id": "{{run}}-one",
+              "type": "product_viewed",
+              "properties": {
+                "sku": "K-one"
+              }
+            },
+            {
+              "id": "{{run}}-two",
+              "type": "product_viewed",
+              "properties": {
+                "sku": "K-two"
+              }
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "accepted": 1,
+          "duplicates": 1
+        }
+      }
+    },
+    {
+      "name": "100 events is the largest batch",
+      "request": {
+        "operation": "trackEvents",
+        "body": {
+          "install_id": "inst_{{run}}_e1",
+          "events": {
+            "$repeat": {
+              "count": 100,
+              "item": {
+                "id": "{{run}}-b{{i}}",
+                "type": "page_viewed"
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "accepted": 100,
+          "duplicates": 0
+        }
+      }
+    },
+    {
+      "name": "101 is refused whole",
+      "request": {
+        "operation": "trackEvents",
+        "body": {
+          "install_id": "inst_{{run}}_e1",
+          "events": {
+            "$repeat": {
+              "count": 101,
+              "item": {
+                "id": "{{run}}-c{{i}}",
+                "type": "page_viewed"
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "VALIDATION_ERROR"
+          }
+        }
+      }
+    },
+    {
+      "name": "an empty batch is refused",
+      "request": {
+        "operation": "trackEvents",
+        "body": {
+          "install_id": "inst_{{run}}_e1",
+          "events": []
+        }
+      },
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "an event without an id is refused (a retry couldn't be made safe)",
+      "request": {
+        "operation": "trackEvents",
+        "body": {
+          "install_id": "inst_{{run}}_e1",
+          "events": [
+            {
+              "type": "page_viewed"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "problems are reported by position and don't sink the rest",
+      "request": {
+        "operation": "trackEvents",
+        "body": {
+          "install_id": "inst_{{run}}_e1",
+          "events": [
+            {
+              "id": "{{run}}-ok1",
+              "type": "product_viewed",
+              "properties": {
+                "sku": "K-ok1"
+              }
+            },
+            {
+              "id": "{{run}}-bad",
+              "type": "!!!"
+            },
+            {
+              "id": "{{run}}-old",
+              "type": "app_opened",
+              "occurred_at": "2020-01-01T00:00:00Z"
+            },
+            {
+              "id": "{{run}}-fut",
+              "type": "app_opened",
+              "occurred_at": "{{iso_now:86400}}"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "accepted": 1,
+          "rejected": [
+            {
+              "index": 1,
+              "id": "{{run}}-bad",
+              "reason": "$nonempty"
+            },
+            {
+              "index": 2,
+              "reason": "$nonempty"
+            },
+            {
+              "index": 3,
+              "reason": "$nonempty"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an event from the last week with its own time is kept",
+      "request": {
+        "operation": "trackEvents",
+        "body": {
+          "install_id": "inst_{{run}}_e1",
+          "events": [
+            {
+              "id": "{{run}}-recent",
+              "type": "app_opened",
+              "occurred_at": "{{iso_now:-3600}}"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "accepted": 1
+        }
+      }
+    },
+    {
+      "name": "names Loyaltte writes itself (receipts, sign-ins) are reserved",
+      "request": {
+        "operation": "trackEvents",
+        "body": {
+          "install_id": "inst_{{run}}_e1",
+          "events": [
+            {
+              "id": "{{run}}-res",
+              "type": "push_opened"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "VALIDATION_ERROR"
+          }
+        }
+      }
+    }
+  ]
+}

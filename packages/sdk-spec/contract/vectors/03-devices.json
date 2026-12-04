@@ -1,0 +1,281 @@
+{
+  "name": "devices",
+  "description": "Registering an install and its push token (FCM, APNs, HMS), the install secret that stops a token hijack, refresh and unregister.",
+  "steps": [
+    {
+      "name": "register an Android install and ask for its secret",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_a1",
+          "platform": "android",
+          "token": "fcm-token-{{run}}-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "push_permission": "granted",
+          "app_version": "3.2.0",
+          "locale": "en-IN",
+          "request_device_secret": true
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "device_id": "$uuid",
+          "status": "active",
+          "created": true,
+          "linked": false,
+          "reachable": true,
+          "device_secret": {
+            "$regex": "^lds_"
+          }
+        }
+      },
+      "save": {
+        "secret": "device_secret"
+      }
+    },
+    {
+      "name": "the secret is shown once",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_a1",
+          "platform": "android",
+          "token": "fcm-token-{{run}}-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "push_permission": "granted",
+          "request_device_secret": true,
+          "device_secret": "{{secret}}"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "created": false,
+          "device_secret": "$absent"
+        }
+      }
+    },
+    {
+      "name": "knowing the install id is not enough to swap its token",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_a1",
+          "platform": "android",
+          "token": "evil-yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+      },
+      "expect": {
+        "status": 403,
+        "body": {
+          "error": {
+            "code": "FORBIDDEN",
+            "message": "$nonempty"
+          }
+        }
+      }
+    },
+    {
+      "name": "a wrong secret is the same 403",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_a1",
+          "platform": "android",
+          "token": "evil-yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+          "device_secret": "lds_wrong"
+        }
+      },
+      "expect": {
+        "status": 403
+      }
+    },
+    {
+      "name": "the real install refreshes its token with the secret in the header",
+      "request": {
+        "operation": "registerDevice",
+        "headers": {
+          "X-Loyaltte-Device-Secret": "{{secret}}"
+        },
+        "body": {
+          "install_id": "inst_{{run}}_a1",
+          "platform": "android",
+          "token": "fcm-new-{{run}}-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+          "push_permission": "granted"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "created": false,
+          "reachable": true
+        }
+      }
+    },
+    {
+      "name": "unregister needs the secret too",
+      "request": {
+        "operation": "unregisterDevice",
+        "body": {
+          "install_id": "inst_{{run}}_a1"
+        }
+      },
+      "expect": {
+        "status": 403
+      }
+    },
+    {
+      "name": "unregister removes the token",
+      "request": {
+        "operation": "unregisterDevice",
+        "body": {
+          "install_id": "inst_{{run}}_a1",
+          "device_secret": "{{secret}}"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "unregistered": true,
+          "reachable": false
+        }
+      }
+    },
+    {
+      "name": "and is safe to repeat",
+      "request": {
+        "operation": "unregisterDevice",
+        "body": {
+          "install_id": "inst_{{run}}_a1",
+          "device_secret": "{{secret}}"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "unregistered": false
+        }
+      }
+    },
+    {
+      "name": "an install that never asked for a secret gets none",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_a2",
+          "platform": "android",
+          "token": "fcm-other-{{run}}-wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+          "push_permission": "granted"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "created": true,
+          "device_secret": "$absent"
+        }
+      }
+    },
+    {
+      "name": "iOS with an APNs token",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_i1",
+          "platform": "ios",
+          "token": "abababababababababababababababababababababababababababababababab",
+          "push_permission": "provisional"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "created": true,
+          "reachable": true
+        }
+      }
+    },
+    {
+      "name": "an APNs token must be hex",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_i2",
+          "platform": "ios",
+          "token": "not-hex"
+        }
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "VALIDATION_ERROR",
+            "message": "$nonempty"
+          }
+        }
+      }
+    },
+    {
+      "name": "Huawei: the token is kept, but nothing can send to it yet",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_h1",
+          "platform": "android",
+          "provider": "hms",
+          "token": "hms-token-{{run}}-hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+          "push_permission": "granted"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "created": true,
+          "reachable": false
+        }
+      }
+    },
+    {
+      "name": "apns is for iOS only",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_b1",
+          "platform": "android",
+          "provider": "apns",
+          "token": "abababababababababababababababababababababababababababababababab"
+        }
+      },
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "hms is for Android only",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_b2",
+          "platform": "ios",
+          "provider": "hms",
+          "token": "tttttttttttttttttttttttttttttttttttttttt"
+        }
+      },
+      "expect": {
+        "status": 400
+      }
+    },
+    {
+      "name": "an unknown platform",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_b3",
+          "platform": "windows"
+        }
+      },
+      "expect": {
+        "status": 400
+      }
+    }
+  ]
+}

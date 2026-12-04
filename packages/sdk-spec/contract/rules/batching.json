@@ -1,0 +1,56 @@
+{
+  "name": "batching",
+  "description": "When events are sent and how they are grouped.",
+  "triggers": [
+    "the queue reaches config.events.batch_size",
+    "every config.events.flush_interval_seconds while the app is in the foreground",
+    "the app goes to the background (best effort, as much as the platform allows)",
+    "connectivity returns after being offline",
+    "the app calls flush()"
+  ],
+  "rules": [
+    "A request carries at most min(config.events.batch_size, config.events.max_batch_size) events, oldest first (FIFO).",
+    "A request body is at most config.events.max_body_bytes (64 KB): if a batch is bigger, split it; one event is at most 4 KB of properties.",
+    "When the queue is longer than a batch, send consecutive requests until it is empty (one at a time).",
+    "Remove an event from the queue only when the server accepted it, answered it as a duplicate, or rejected it (the answer lists rejected ones by index): never on a network error.",
+    "Per-event rejects in a 200 are dropped, not retried: they would be rejected again.",
+    "Read config on start and at most once an hour after; an SDK that can't reach config uses the numbers below."
+  ],
+  "defaults_when_config_unreachable": {
+    "batch_size": 20,
+    "flush_interval_seconds": 30,
+    "max_batch_size": 100,
+    "max_queue_size": 1000,
+    "max_body_bytes": 65536
+  },
+  "examples": [
+    {
+      "queued": 250,
+      "batch_size": 100,
+      "requests": [100, 100, 50]
+    },
+    {
+      "queued": 45,
+      "batch_size": 20,
+      "requests": [20, 20, 5]
+    },
+    {
+      "queued": 1,
+      "batch_size": 20,
+      "requests": [1],
+      "when": "the flush interval elapses, or flush() is called"
+    },
+    {
+      "queued": 19,
+      "batch_size": 20,
+      "requests": [],
+      "when": "nothing yet: no trigger has fired"
+    },
+    {
+      "queued": 500,
+      "batch_size": 500,
+      "requests": [100, 100, 100, 100, 100],
+      "note": "batch_size is capped at max_batch_size"
+    }
+  ]
+}

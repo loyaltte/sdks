@@ -1,0 +1,33 @@
+{
+  "name": "headers-on-every-request",
+  "description": "Every request names the publishable key and the SDK (platform/version).",
+  "steps": [
+    {
+      "init": {
+        "sdk": "android/1.2.0"
+      }
+    },
+    {
+      "register_push": {
+        "token": "fcm-token-example-0123456789",
+        "permission": "granted"
+      }
+    },
+    {
+      "track": {
+        "name": "app_opened"
+      }
+    },
+    {
+      "flush": {}
+    }
+  ],
+  "expect": {
+    "mock": {
+      "request_headers": {
+        "sdk": "^android/1\\.2\\.0$",
+        "key": "lak_mock_publishable_key_0001"
+      }
+    }
+  }
+}

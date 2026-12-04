@@ -1,0 +1,7 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.shots/
+!gradle/wrapper/gradle-wrapper.jar

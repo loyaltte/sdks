@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <!-- Not registered by default: add it to YOUR manifest only if you don't have your own FirebaseMessagingService
+             (see the README). Apps with their own service call LoyaltteFcm.onNewToken / onMessageReceived instead. -->
+
+        <!-- Tapping a Loyaltte notification lands here (Android 12+ forbids starting an activity from a receiver),
+             which records the receipt and forwards to the deep link or the app. -->
+        <activity
+            android:name=".LoyaltteOpenActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <receiver
+            android:name=".LoyaltteDismissReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

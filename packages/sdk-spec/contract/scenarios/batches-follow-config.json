@@ -1,0 +1,49 @@
+{
+  "name": "batches-follow-config",
+  "description": "The batch size is the server's, from config, never more than 100; a long queue goes out as consecutive requests.",
+  "steps": [
+    {
+      "init": {
+        "sdk": "android/1.0.0",
+        "config": {
+          "batchSize": 100
+        }
+      }
+    },
+    {
+      "network": {
+        "state": "offline"
+      }
+    },
+    {
+      "track": {
+        "name": "page_viewed",
+        "count": 250
+      }
+    },
+    {
+      "network": {
+        "state": "online"
+      }
+    },
+    {
+      "flush": {}
+    }
+  ],
+  "expect": {
+    "mock": {
+      "events": {
+        "count": 250
+      },
+      "requests": {
+        "trackEvents": {
+          "count": 3,
+          "batch_sizes": [100, 100, 50]
+        }
+      }
+    },
+    "sdk": {
+      "queue_length": 0
+    }
+  }
+}

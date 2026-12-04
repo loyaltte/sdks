@@ -1,0 +1,68 @@
+{
+  "name": "retry-with-backoff",
+  "description": "503s are retried with jittered exponential backoff; a 400 is not retried; after success the queue is empty.",
+  "steps": [
+    {
+      "init": {
+        "sdk": "react-native/0.1.0"
+      }
+    },
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "trackEvents",
+          "status": 503
+        }
+      }
+    },
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "trackEvents",
+          "status": 503
+        }
+      }
+    },
+    {
+      "track": {
+        "name": "page_viewed",
+        "count": 2
+      }
+    },
+    {
+      "flush": {}
+    },
+    {
+      "advance_time": {
+        "seconds": 120
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "events": {
+        "count": 2
+      },
+      "requests": {
+        "trackEvents": {
+          "count": 3
+        }
+      }
+    },
+    "sdk": {
+      "queue_length": 0,
+      "waits_ms": [
+        {
+          "min": 0,
+          "max": 1000
+        },
+        {
+          "min": 0,
+          "max": 2000
+        }
+      ]
+    }
+  }
+}

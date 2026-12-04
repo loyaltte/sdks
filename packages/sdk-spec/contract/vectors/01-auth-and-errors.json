@@ -1,0 +1,149 @@
+{
+  "name": "auth-and-errors",
+  "description": "Where the publishable key may be sent, and the one error shape every failure uses: {error: {code, message, requestId?, fields?}}.",
+  "steps": [
+    {
+      "name": "no key is a 404 (an unknown key and a turned-off key look the same)",
+      "request": {
+        "operation": "getConfig",
+        "auth": "none"
+      },
+      "expect": {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "NOT_FOUND",
+            "message": "$nonempty"
+          }
+        }
+      }
+    },
+    {
+      "name": "a wrong key is the same 404",
+      "request": {
+        "operation": "getConfig",
+        "auth": "none",
+        "headers": {
+          "X-Loyaltte-Key": "lak_not_a_real_key"
+        }
+      },
+      "expect": {
+        "status": 404,
+        "body": {
+          "error": {
+            "code": "NOT_FOUND",
+            "message": "$nonempty"
+          }
+        }
+      }
+    },
+    {
+      "name": "the key in the X-Loyaltte-Key header (preferred)",
+      "request": {
+        "operation": "getConfig"
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "config_version": 1
+        }
+      }
+    },
+    {
+      "name": "the key as a bearer token",
+      "request": {
+        "operation": "getConfig",
+        "auth": "bearer"
+      },
+      "expect": {
+        "status": 200
+      }
+    },
+    {
+      "name": "the key as app_key in the body (older SDKs)",
+      "request": {
+        "operation": "registerDevice",
+        "auth": "body",
+        "body": {
+          "install_id": "inst_{{run}}_body",
+          "platform": "android"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "created": true
+        }
+      }
+    },
+    {
+      "name": "a body that is not JSON",
+      "request": {
+        "operation": "registerDevice",
+        "raw": "this is not json"
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "VALIDATION_ERROR",
+            "message": "$nonempty"
+          }
+        }
+      }
+    },
+    {
+      "name": "a body that is not an object",
+      "request": {
+        "operation": "registerDevice",
+        "raw": "[1,2]"
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "VALIDATION_ERROR",
+            "message": "$nonempty"
+          }
+        }
+      }
+    },
+    {
+      "name": "a missing field",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "inst_{{run}}_nofield"
+        }
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "VALIDATION_ERROR",
+            "message": "$nonempty"
+          }
+        }
+      }
+    },
+    {
+      "name": "an install id that is too short",
+      "request": {
+        "operation": "registerDevice",
+        "body": {
+          "install_id": "short",
+          "platform": "android"
+        }
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "error": {
+            "code": "VALIDATION_ERROR",
+            "message": "$nonempty"
+          }
+        }
+      }
+    }
+  ]
+}

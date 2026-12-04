@@ -1,0 +1,87 @@
+{
+  "name": "config",
+  "description": "The start-up call: the numbers an SDK must read from the server instead of hard-coding.",
+  "steps": [
+    {
+      "name": "config carries batching, retry and identity rules",
+      "request": {
+        "operation": "getConfig",
+        "headers": {
+          "X-Loyaltte-SDK": "android/1.2.0"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "config_version": 1,
+          "sdk": {
+            "platform": "android",
+            "version": "1.2.0"
+          },
+          "events": {
+            "max_batch_size": 100,
+            "batch_size": "$int",
+            "flush_interval_seconds": "$int",
+            "max_queue_size": 1000,
+            "max_body_bytes": 65536,
+            "max_event_age_days": 7
+          },
+          "retry": {
+            "base_ms": 1000,
+            "max_ms": 60000,
+            "multiplier": 2,
+            "max_attempts": 8,
+            "honour_retry_after": true,
+            "retry_statuses": [408, 425, 429, 500, 502, 503, 504]
+          },
+          "identity": {
+            "verified_identify_required": true
+          },
+          "features": {
+            "events": "$bool",
+            "push": "$bool",
+            "inbox": "$bool",
+            "member_card": "$bool",
+            "consent": "$bool"
+          },
+          "push": {
+            "providers": ["fcm", "apns", "hms"],
+            "send_providers": ["fcm", "apns"]
+          }
+        }
+      }
+    },
+    {
+      "name": "an SDK that does not say who it is still gets its config",
+      "request": {
+        "operation": "getConfig"
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "sdk": {
+            "platform": "$null",
+            "supported": "$null"
+          }
+        }
+      }
+    },
+    {
+      "name": "a version-less or odd label is ignored, not an error",
+      "request": {
+        "operation": "getConfig",
+        "headers": {
+          "X-Loyaltte-SDK": "toaster/9.9.9"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "sdk": {
+            "platform": "$null"
+          }
+        }
+      }
+    }
+  ]
+}
