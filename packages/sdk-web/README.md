@@ -3,8 +3,12 @@
 The website tracker for Loyaltte. No dependencies, about 5.6 KB gzipped.
 
 ```html
-<script async src="https://<your Loyaltte app>/loyaltte.js"
-        data-key="lak_…" data-endpoint="https://<your Loyaltte API>/api/v1"></script>
+<script
+  async
+  src="https://<your Loyaltte app>/loyaltte.js"
+  data-key="lak_…"
+  data-endpoint="https://<your Loyaltte API>/api/v1"
+></script>
 ```
 
 Copy the exact snippet from **Settings › Website tracking** in your Loyaltte account.
@@ -19,5 +23,6 @@ Copy the exact snippet from **Settings › Website tracking** in your Loyaltte a
   (email, phone, …) are dropped before sending.
 - `loyaltte.signOut()`, `loyaltte.flush()`, `loyaltte.installId()`.
 
-Source: `src/loyaltte.js`. Tests: `pnpm test` runs the shared contract scenarios in a headless browser against
-the mock server in `../sdk-spec`.
+Source: `src/loyaltte.js`. Types and the full reference: `src/loyaltte.d.ts` (rendered at
+[developers.loyaltte.com/reference/web](https://developers.loyaltte.com/reference/web/)). Tests: `pnpm test` runs the
+shared contract scenarios in a headless browser against the mock server in `../sdk-spec`.

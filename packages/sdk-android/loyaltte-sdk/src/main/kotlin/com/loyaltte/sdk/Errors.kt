@@ -20,16 +20,25 @@ enum class ErrorCode {
     VALIDATION,
     /** Signing in is busy or not set up on the account; try again later. */
     CONFLICT,
+    /** The server said to slow down (429). The SDK waits for `Retry-After` and retries. */
     RATE_LIMITED,
+    /** The server failed (5xx). The SDK retries with backoff. */
     SERVER_ERROR,
     /** Gave up after the retry limit; whatever was waiting stays queued and is tried again later. */
     RETRIES_EXHAUSTED,
     /** An event was dropped before sending (reserved name, too large, ...). */
     EVENT_REJECTED,
+    /** Anything else. */
     UNKNOWN,
 }
 
-/** Everything the SDK throws or reports. */
+/**
+ * Everything the SDK throws or reports.
+ *
+ * @property code why it failed; branch on this, not on the message.
+ * @property status the HTTP status when the server answered, else `null`.
+ * @property serverCode the server's own error code (`FORBIDDEN`, `MODULE_OFF`, ...), when it sent one.
+ */
 class LoyaltteException(
     val code: ErrorCode,
     message: String,

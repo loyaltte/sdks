@@ -1,0 +1,116 @@
+---
+title: "Android (Kotlin)"
+description: "Install the Loyaltte SDK for Android, sign a customer in, send events, set up push and show the member card."
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Sample from "../../../components/Sample.astro";
+
+<p class="lead">Kotlin, coroutines. The core supports min SDK 23; the optional Firebase add-on needs min SDK 24. The core library has no dependency except <code>kotlinx-coroutines-android</code>: HTTP is <code>HttpURLConnection</code>, JSON is <code>org.json</code>. The Firebase helper is a separate, optional artifact.</p>
+
+[Function reference](/reference/android/) · [Changelog](/changelog/#android) · [Source](https://github.com/loyaltte/sdks/tree/main/packages/sdk-android)
+
+## Install
+
+The SDK is built by JitPack from a git tag of the public repository, with no account needed on either side.
+
+<Sample file="install/android-settings.gradle.kts" region="repo" title="settings.gradle.kts" />
+<Sample file="install/android-build.gradle.kts" region="dependencies" title="app/build.gradle.kts" />
+
+The library asks for two normal permissions, `INTERNET` and `ACCESS_NETWORK_STATE`; neither shows a prompt.
+
+## Start it
+
+Make a **publishable key** under **Settings › App push › SDK keys**. Never put a secret key (`lyt_live_…`) or the identify secret in an app: the SDK refuses a `lyt_` key at start.
+
+<Sample file="android/src/main/kotlin/docs/App.kt" region="init" title="App.kt" />
+
+`init` returns at once; config, registration and anything queued from last time are handled in the background. Call it once, in `Application.onCreate`.
+
+## Sign the customer in
+
+Your server signs `customerId:timestamp:installId` ([server examples](/guides/sign-customers-in/)); the app passes the result to the SDK.
+
+<Sample file="android/src/main/kotlin/docs/SignIn.kt" region="sign-in" title="SignIn.kt" />
+<Sample file="android/src/main/kotlin/docs/SignIn.kt" region="sign-out" title="SignIn.kt" />
+
+The signature is bound to this install, so one copied from a log is useless on another phone, and it expires after 15 minutes. `identify` needs a connection and throws `LoyaltteException` with a code you can act on.
+
+## Events
+
+<Sample file="android/src/main/kotlin/docs/Events.kt" region="track" title="Events.kt" />
+
+`track` returns at once and never blocks the UI thread. Events survive a restart, are sent in batches and are never counted twice. [Standard event names and properties](/guides/events/).
+
+<Sample file="android/src/main/kotlin/docs/Events.kt" region="flush" title="Events.kt" />
+
+## Push
+
+Set up Firebase in your app as usual (the google-services plugin and `google-services.json`), and upload the **service account key** in Loyaltte under **Settings › App push**: [why each brand uploads its own](/guides/push/). Then add `loyaltte-sdk-fcm` (it declares minSdk 24; the core stays at 23).
+
+Either register the ready-made service:
+
+```xml
+<service android:name="com.loyaltte.sdk.fcm.LoyaltteMessagingService" android:exported="false">
+  <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+</service>
+```
+
+or, if you already have a `FirebaseMessagingService`, call the helpers from it:
+
+<Sample file="android/src/main/kotlin/docs/Push.kt" region="fcm-service" title="MyService.kt" />
+
+When your app is in the background, FCM draws the notification and a tap launches your launcher activity with the push's data as extras. In that activity, in `onCreate` and `onNewIntent`:
+
+<Sample file="android/src/main/kotlin/docs/Push.kt" region="fcm-launch" title="LauncherActivity.kt" />
+
+Android 13 and later ask for the notification permission in your app. Tell the SDK the answer so Loyaltte knows whether the phone can be reached:
+
+<Sample file="android/src/main/kotlin/docs/Push.kt" region="permission" title="Push.kt" />
+
+Huawei (HMS) and other providers plug in through the same call: see [Huawei in the push guide](/guides/push/#huawei-hms).
+
+## Member card
+
+<Sample file="android/src/main/kotlin/docs/MemberAndInbox.kt" region="member" title="MemberAndInbox.kt" />
+
+The member code is what a cashier can type; `qrPayload` is the text to draw as a QR code with any QR library (ZXing, ML Kit). The QR rotates every few minutes, so call `member()` again after `qrRefreshAfter`.
+
+## Inbox
+
+<Sample file="android/src/main/kotlin/docs/MemberAndInbox.kt" region="inbox" title="MemberAndInbox.kt" />
+
+If the session has ended (it lasts about 30 days, or the customer signed out elsewhere) these throw `ErrorCode.SESSION_ENDED` and the listener's `onSessionEnded()` fires. Get a fresh signature from your server and call `identify` again. Nothing is retried in a loop.
+
+## Consent and opt-out
+
+<Sample file="android/src/main/kotlin/docs/Consent.kt" region="consent" title="Consent.kt" />
+
+`optOut` empties the event queue, survives restarts, and `track` does nothing until `optIn`. See [Consent and privacy](/guides/consent-and-privacy/).
+
+## Errors and paused states
+
+<Sample file="android/src/main/kotlin/docs/Consent.kt" region="listener" title="Listener.kt" />
+
+Callbacks arrive on the main thread. Every [error code](/guides/errors-and-limits/) maps to an `ErrorCode`.
+
+## Troubleshooting
+
+Turn on `debug = true` and filter Logcat by the tag `Loyaltte`. It prints operation names, status codes and counts, never keys, sessions, signatures, tokens or event contents.
+
+| You see | It means |
+| --- | --- |
+| `IllegalArgumentException … SECRET key` | You put `lyt_live_…` in the app. Use the publishable `lak_…` key. |
+| `IllegalArgumentException … baseUrl must be https` | Use `https://…`. For the emulator and the mock only: a debuggable build, `http://10.0.2.2:<port>`, and a network security config that allows that host. |
+| `onPaused(INVALID_KEY, true)` | The key is wrong or turned off. Fix it; the SDK resumes after a successful config refresh. |
+| `onPaused(EVENTS_OFF, true)` | Event intake is off for the account. Events are kept (up to 1,000) and sent when it is on. |
+| `identify` throws `FORBIDDEN` | The signature is wrong, older than 15 minutes, or not made with this install's id and the same customer id. |
+| `identify` throws `CONFLICT` | Sign-in is not set up (make an identify secret) or is busy. |
+| Pushes never arrive | `consent().push` says `reachable = false`: no token yet, notification permission denied (Android 13+), the install opted out, or the provider is HMS. |
+| Events not in Loyaltte yet | They are batched: wait the flush interval, or call `flush()`. |
+
+## ProGuard and R8
+
+Nothing to add: the AAR carries its own consumer rules.
+
+<Aside type="tip">The [sample app](/guides/sample-apps/) runs on an emulator against a mock Loyaltte, with no account.</Aside>

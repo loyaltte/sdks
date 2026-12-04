@@ -1,0 +1,47 @@
+---
+title: "Versioning and deprecation policy"
+description: "How Loyaltte SDK versions are numbered, how long a version keeps working, how the API is versioned, and how a feature is deprecated."
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+<p class="lead">Each SDK has its own version. An old SDK keeps working: Loyaltte tells it to update, it does not switch it off.</p>
+
+## SDK versions
+
+Each SDK follows [semantic versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
+
+| Change | Bumps | Example |
+| --- | --- | --- |
+| A bug fix, a doc change, a safer default | patch | 0.1.0 to 0.1.1 |
+| A new function or option, backwards compatible | minor | 1.0.0 to 1.1.0 |
+| A removed or changed function, or a higher minimum platform version | major (or minor, below 1.0) | 1.x to 2.0.0 |
+
+**Below 1.0** (Android 0.1 and React Native 0.1 today) the API is settling: a minor version can change it, and the changelog says so. Pin the exact version until 1.0.
+
+A release is a git tag of the public repository: `android-vX.Y.Z`, `vX.Y.Z` (iOS), `web-vX.Y.Z`, `react-native-vX.Y.Z`. Installing a version means pointing at its tag, so a release never changes underneath you.
+
+The SDK reports its version on every request as `X-Loyaltte-SDK: <platform>/<version>`, so the Loyaltte team can see which versions your apps run.
+
+## The API version
+
+The API is versioned in its path: `/api/v1/sdk/*` for apps and sites, `/v1/*` for servers. Inside a version Loyaltte only makes **additive** changes: new endpoints, new optional request fields, new response fields, new error codes and new webhook event types. Write your code to ignore fields, event types and error codes it does not know, and branch on an unknown error code by its HTTP status.
+
+A breaking change would be a new version path, with the old one kept running through a deprecation period.
+
+## Minimum supported version
+
+On start, every SDK asks Loyaltte whether its version is still supported (`GET /sdk/config`). If an account sets a minimum and the SDK is older, the SDK reports it (Android `onUnsupportedVersion`, iOS `loyaltte(unsupportedVersion:)`, the web `loyaltte.supported`) and **keeps working**. Use it to remind your team to update.
+
+## Deprecation
+
+When something is going to be removed:
+
+1. It is marked deprecated in the code (so the compiler or editor warns) and in the reference, with what to use instead.
+2. The changelog says so in the release that deprecates it.
+3. It keeps working for **at least one major version** (below 1.0, at least two minor versions), and never disappears in a patch.
+4. The removal is announced in the changelog of the release that removes it.
+
+Example already in place: the plain identify signature (`<customer>:<timestamp>`, without the install id) and the older website-key tag still work; the guides say to use the install-bound form and a publishable key.
+
+<Aside type="note">Platform floors are part of the contract. Android core minSdk 23, the Firebase add-on minSdk 24, and iOS 15 are raised only in a major version.</Aside>

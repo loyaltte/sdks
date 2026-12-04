@@ -1,0 +1,11 @@
+{
+  "extends": ["./common.json"],
+  "entryPoints": ["../../sdk-web/src/loyaltte.d.ts"],
+  "tsconfig": "./tsconfig.web.json",
+  "name": "loyaltte.js (website SDK)",
+  "readme": "./readme.web.md",
+  "out": "../.generated/reference/web",
+  "includeVersion": false,
+  "sourceLinkTemplate": "https://github.com/loyaltte/sdks/blob/main/packages/sdk-web/{path}#L{line}",
+  "gitRevision": "main"
+}

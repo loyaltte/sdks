@@ -1,0 +1,64 @@
+/* Scalar skinned with Loyaltte's tokens (packages/ui globals.css): ink #1b2434, blue #1f5eff, flat dark #111113. */
+.light-mode, .dark-mode, :root {
+  --scalar-font: "Bai Jamjuree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --scalar-font-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --scalar-radius: 8px;
+  --scalar-radius-lg: 12px;
+  --scalar-radius-xl: 14px;
+}
+.light-mode {
+  --scalar-color-1: #1b2434;
+  --scalar-color-2: #3d485b;
+  --scalar-color-3: #5d6879;
+  --scalar-color-accent: #1746bf;
+  --scalar-background-1: #ffffff;
+  --scalar-background-2: #f8f9fb;
+  --scalar-background-3: #f3f5f8;
+  --scalar-background-accent: #edf3ff;
+  --scalar-border-color: #e4e7ec;
+  --scalar-button-1: #1f5eff;
+  --scalar-button-1-color: #ffffff;
+  --scalar-button-1-hover: #1a50db;
+  --scalar-sidebar-background-1: #f8f9fb;
+  --scalar-sidebar-color-1: #1b2434;
+  --scalar-sidebar-color-2: #5d6879;
+  --scalar-sidebar-border-color: #e4e7ec;
+  --scalar-sidebar-item-hover-background: #edf3ff;
+  --scalar-sidebar-item-active-background: #edf3ff;
+  --scalar-sidebar-color-active: #1746bf;
+  --scalar-sidebar-search-background: #ffffff;
+  --scalar-sidebar-search-border-color: #e4e7ec;
+  --scalar-sidebar-search-color: #5d6879;
+  --scalar-color-green: #14774a;
+  --scalar-color-blue: #1746bf;
+  --scalar-color-orange: #94590a;
+  --scalar-color-red: #c2331f;
+}
+.dark-mode {
+  --scalar-color-1: #f1f1f3;
+  --scalar-color-2: #c0c1c7;
+  --scalar-color-3: #9fa1a8;
+  --scalar-color-accent: #86abf6;
+  --scalar-background-1: #111113;
+  --scalar-background-2: #151518;
+  --scalar-background-3: #1a1a1e;
+  --scalar-background-accent: #172036;
+  --scalar-border-color: #26262b;
+  --scalar-button-1: #2563eb;
+  --scalar-button-1-color: #ffffff;
+  --scalar-button-1-hover: #3b82f6;
+  --scalar-sidebar-background-1: #111113;
+  --scalar-sidebar-color-1: #f1f1f3;
+  --scalar-sidebar-color-2: #9fa1a8;
+  --scalar-sidebar-border-color: #26262b;
+  --scalar-sidebar-item-hover-background: #172036;
+  --scalar-sidebar-item-active-background: #172036;
+  --scalar-sidebar-color-active: #86abf6;
+  --scalar-sidebar-search-background: #151518;
+  --scalar-sidebar-search-border-color: #26262b;
+  --scalar-sidebar-search-color: #9fa1a8;
+  --scalar-color-green: #6fd1a1;
+  --scalar-color-blue: #86abf6;
+  --scalar-color-orange: #f2c46b;
+  --scalar-color-red: #f08b7d;
+}

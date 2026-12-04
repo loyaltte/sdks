@@ -1,0 +1,57 @@
+---
+title: "Events"
+description: "The standard event names and properties, your own events, the limits, and what is dropped before an event leaves the device."
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Sample from "../../../components/Sample.astro";
+
+<p class="lead">An event is something a customer did: viewed a product, added to a cart, applied a coupon. Loyaltte stores it on the customer's profile and uses it for segments, journeys and reports.</p>
+
+## Standard events
+
+These four are sent by the website SDK from its own calls, and mean the same thing wherever you send them from. Use the same names from your apps.
+
+| Event | Sent by | Properties |
+| --- | --- | --- |
+| `page_viewed` | Automatically, and `loyaltte.pageViewed()` | `url`, `title`, `referrer` |
+| `product_viewed` | `loyaltte.productViewed(product)` | `url`, `product_id`, `product_name`, `category`, `price`, `currency` |
+| `cart_updated` | `loyaltte.cartUpdated(cart)` | `cart_value`, `currency`, `item_count`, `items` |
+| `checkout_started` | `loyaltte.checkoutStarted(cart)` | the same as `cart_updated` |
+
+Each entry of `items` has `product_id`, `name`, `category`, `price` and `quantity`. Money amounts are plain numbers in the account's currency.
+
+On the customer's profile they show as **Viewed a product**, **Updated their cart** and so on, in the **Event log**.
+
+## Your own events
+
+Anything else is an event name of your own. Use lower-case letters, digits and underscores, starting with a letter, and the same spelling everywhere (`coupon_applied`, not `CouponApplied` in one place and `coupon-applied` in another). Properties are flat key-values: strings, numbers, booleans.
+
+<Sample file="android/src/main/kotlin/docs/Events.kt" region="track" title="Android" />
+<Sample file="swift/Sources/Events.swift" region="track" title="iOS" />
+<Sample file="web/events.js" region="events" title="Website" />
+
+## Limits and rules
+
+| Rule | Value |
+| --- | --- |
+| Events per request | up to 100 |
+| Request body | up to 64 KB on the SDK API (the server API takes up to 256 KB) |
+| Properties per event | up to 4 KB |
+| Age | events older than **7 days** are refused |
+| New event names | a key can start **30 new names a day**; an account's registry holds 300 |
+| Identity | an event never carries who the customer is: the signed-in session or the install does |
+
+**Names Loyaltte writes itself** can't be sent: `push_*`, `app_signed_in`, `app_uninstalled` and `web.*`. The SDKs refuse them on the device (Android's listener hears `EVENT_REJECTED`) and the server refuses them too.
+
+**Personal data is dropped.** Any property whose key looks like `email`, `phone`, `mobile`, `name`, `address`, `password` or `token`, in any case and at any depth, is removed on the device, exactly as the server removes it. Do not put personal data in events: who the customer is comes only from the signed sign-in.
+
+## Delivery
+
+Every event has an id made when it was tracked. A retry sends the same id, and an event Loyaltte already has is counted as a duplicate, never twice. [Offline and batching](/guides/offline-and-batching/) explains the queue.
+
+## From your server
+
+The server API takes the same events with a secret key or an events key marked **Used from a server**, and lets you name the customer (`phone`, `email` or your own `external_id`) because your server is trusted: see `POST /v1/events` in the [REST API reference](/api/).
+
+<Aside type="tip">Dropped properties and rejected events are reported back in the response (`dropped_properties`, `rejected`), so a test run shows what the server kept.</Aside>

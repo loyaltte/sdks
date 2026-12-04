@@ -10,3 +10,10 @@ local.properties
 .DS_Store
 packages/sdk-android/sample/local.loyaltte.properties
 packages/sdk-android/sample/google-services.json
+# the sample apps' local settings (real push needs your own Firebase file; never commit either)
+# developer portal
+packages/dev-portal/dist/
+packages/dev-portal/.astro/
+packages/dev-portal/.generated/
+packages/dev-portal/public/openapi/
+packages/dev-portal/public/_scalar/

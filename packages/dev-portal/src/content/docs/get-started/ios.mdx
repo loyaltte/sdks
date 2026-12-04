@@ -1,0 +1,100 @@
+---
+title: "iOS (Swift)"
+description: "Install LoyaltteSDK for iOS, sign a customer in, send events, set up APNs push with a Notification Service Extension, and show the member card."
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Sample from "../../../components/Sample.astro";
+
+<p class="lead">A Swift package for iOS 15 and later with no third-party dependencies (Foundation, UserNotifications, Security, Network). It ships its own privacy manifest.</p>
+
+[Function reference](/reference/ios/documentation/loyalttesdk/) · [Changelog](/changelog/#ios) · [Source](https://github.com/loyaltte/sdks/tree/main/packages/sdk-ios)
+
+## Install
+
+Swift Package Manager (Xcode: **File › Add Package Dependencies**):
+
+<Sample file="install/ios-Package.swift" region="spm" title="Package.swift" />
+
+CocoaPods:
+
+<Sample file="install/ios-Podfile" region="pods" title="Podfile" />
+
+No registry account is needed: a git tag of the public repository is a release.
+
+## Configure
+
+Make a **publishable key** under **Settings › App push › SDK keys**. It starts with `lak_` and is safe to ship. `configure` refuses a secret key (`lyt_…`).
+
+<Sample file="swift/Sources/Configure.swift" region="configure" title="MyApp.swift" />
+
+`configure` returns at once. In the background the SDK reads the server's config, tells Loyaltte about this install and sends anything queued. Optional settings are in `LoyaltteOptions`.
+
+## Sign the customer in
+
+Your server signs `customerId:timestamp:installId` ([server examples](/guides/sign-customers-in/)); the app passes the result to the SDK.
+
+<Sample file="swift/Sources/SignIn.swift" region="sign-in" title="SignIn.swift" />
+<Sample file="swift/Sources/SignIn.swift" region="sign-out" title="SignIn.swift" />
+
+`identify`, `inbox`, `member` and channel consent are online calls: offline they fail at once with `.noConnection` and are never queued. If the session ends (30 days, or revoked) the SDK drops it and your delegate gets `loyaltteSessionEnded()`.
+
+## Events
+
+<Sample file="swift/Sources/Events.swift" region="track" title="Events.swift" />
+
+`track` never blocks and never throws. [Standard event names and properties](/guides/events/).
+
+<Sample file="swift/Sources/Events.swift" region="flush" title="Events.swift" />
+
+## Push (APNs)
+
+Upload your **Apple auth key (.p8)**, Key ID, Team ID and Bundle ID in Loyaltte under **Settings › App push**: [why each brand uploads its own](/guides/push/). In your app delegate, install the notification handling and hand over the token:
+
+<Sample file="swift/Sources/Push.swift" region="push" title="AppDelegate.swift" />
+
+`installNotificationHandling` makes the SDK the notification center's delegate (it keeps it alive, because `UNUserNotificationCenter` holds its delegate weakly) and forwards to the delegate you already had. Enable the **Push Notifications** capability, and **Background Modes › Remote notifications** for silent pushes.
+
+### Notification Service Extension
+
+For the picture, the buttons and a delivered receipt even when the app is closed, add a Notification Service Extension target and make its class one line. Put the same **App Group** and **Keychain access group** on the app and the extension (Signing & Capabilities).
+
+<Sample file="swift/Sources/NotificationService.swift" region="nse" title="NotificationService.swift" />
+
+Pass the same groups in the app:
+
+<Sample file="swift/Sources/NotificationService.swift" region="nse-app-options" title="MyApp.swift" />
+
+For a Loyaltte push the extension downloads the picture (https only, up to 10 MB), turns the buttons into real buttons and sends the delivered receipt (it reads the install secret from the shared Keychain). Other pushes pass through untouched. Without the groups the extension still shows pictures and buttons; the delivered receipt then comes from the app.
+
+## Member card and inbox
+
+<Sample file="swift/Sources/MemberAndInbox.swift" region="member" title="MemberAndInbox.swift" />
+<Sample file="swift/Sources/MemberAndInbox.swift" region="inbox" title="MemberAndInbox.swift" />
+
+Every async method also has a completion-handler form, called on the main queue:
+
+<Sample file="swift/Sources/MemberAndInbox.swift" region="completion" title="MemberAndInbox.swift" />
+
+## Consent, opt-out and the delegate
+
+<Sample file="swift/Sources/Consent.swift" region="consent" title="Consent.swift" />
+<Sample file="swift/Sources/Consent.swift" region="delegate" title="Consent.swift" />
+
+See [Consent and privacy](/guides/consent-and-privacy/) for what the privacy manifest declares and what you add to your App Store privacy label.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| `configure` throws `INVALID_CONFIGURATION` | The key starts with `lak_` (not `lyt_`), and `baseURL` is `https` without `/api/v1`. |
+| Nothing arrives, the delegate says `.invalidKey` | The publishable key is wrong or turned off. Make a new one and configure again. |
+| `identify` fails with `FORBIDDEN` | Sign `<customer>:<seconds>:<install id>` with the identify secret, within 15 minutes, using the `Loyaltte.installId` of this phone. |
+| `identify` fails with `NO_CONNECTION` | Sign-in is an online call and is never queued. |
+| Events do not appear | They are batched: call `flush()`, or wait for the batch size or interval. A name Loyaltte writes itself is refused. Check `.eventsOff`. |
+| A new install shows up on every launch | The Keychain is not writable (an unsigned build or a missing capability), so the install secret cannot be kept. |
+| No push token | The Push Notifications capability, a push-capable device or simulator, and `registerForRemoteNotifications()` after authorisation. |
+| Delivered receipts missing for closed apps | The extension needs the App Group and the Keychain group on both targets. |
+| Need to see what the SDK does | `options.logLevel = .debug` (ids, counts and statuses only). |
+
+<Aside type="tip">The [sample app](/guides/sample-apps/) runs in the simulator against a mock Loyaltte, with no account.</Aside>

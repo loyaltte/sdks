@@ -1,0 +1,49 @@
+---
+title: "Offline queue and batching"
+description: "Exactly how the SDKs queue, batch, retry and deduplicate events, and what differs between Android, iOS, the web and React Native."
+---
+
+import { Aside } from "@astrojs/starlight/components";
+
+<p class="lead">You call <code>track</code> and it returns at once. This page is what happens after that. Every SDK follows the same published rules, and the contract test suite checks them.</p>
+
+## The rules
+
+| What | How |
+| --- | --- |
+| **Queue** | First in, first out, kept on the device so it survives a restart or a crash. At most **1,000** events: when full, the oldest are dropped. Events older than **7 days** are dropped, because the server would refuse them. |
+| **Batching** | A request carries at most `min(batch size, 100)` events, oldest first, and at most 64 KB. The queue is sent in consecutive requests, one at a time. |
+| **When it sends** | When the queue reaches the batch size; every flush interval while the app is in the foreground; when the app goes to the background (best effort); when the connection returns; on `flush()`. |
+| **Numbers** | Batch size (default 20), flush interval (default 30 seconds) and the retry numbers come from `GET /sdk/config`, so Loyaltte can retune every SDK without a release. They are read at start and at most once an hour; the last answer is kept when offline. |
+| **Retry** | **Full jitter** backoff: a random wait between 0 and `min(60 s, 1 s × 2ⁿ)` for the nth retry. `Retry-After` is honoured. At most **8** attempts, then the events stay queued for the next trigger. |
+| **What is retried** | No connection, a timeout, a lost reply, and the statuses 408, 425, 429, 500, 502, 503, 504. Other 4xx answers are not: the request is wrong and resending cannot help. |
+| **Safe repeats** | Each event has an id made when it was tracked, unchanged through retries and restarts. The server says "duplicate" and counts it once. |
+| **Poison batches** | A 400 for a whole batch drops that batch and carries on, so one bad event can never block the queue. Events rejected one by one inside a 200 are dropped, not retried. |
+| **One at a time** | One flush in flight per queue: a retry never overlaps the next flush. |
+
+An event leaves the queue only when the server accepted it, answered it as a duplicate, or rejected it. **Never because of a network error.**
+
+## Calls that are not events
+
+| Kept until sent | Online only (fail at once when offline, never queued) |
+| --- | --- |
+| Push token and permission (only the latest matters), unregister, push consent and opt-out, receipts (up to 200, oldest dropped) | `identify`, the server side of sign-out (the device forgets at once, the call is retried), inbox, member card, channel consent, config (the last stored one is used) |
+
+Events queued before a sign-out stay queued and are sent as normal: events never need a session.
+
+## What differs by platform
+
+| | Android | iOS | Website | React Native |
+| --- | --- | --- | --- | --- |
+| Queue storage | append-only file in no-backup storage | file in Application Support | `localStorage`, merged across tabs | **memory only** |
+| Background | flushes when the last activity stops; no WorkManager | `beginBackgroundTask` | `fetch` with `keepalive` on page hide | call `flush()` yourself |
+| Retries | full jitter, 8 attempts | full jitter, 8 attempts (3 for calls a person waits on) | full jitter, backoff from config | none: a failed batch is put back and the error thrown |
+| Connectivity | connectivity callback | `NWPathMonitor` | the `online` event | n/a |
+
+<Aside type="tip" title="Guaranteed sending while the app is closed (Android)">
+The SDK does not depend on WorkManager. If you need events sent while the app is closed, schedule your own WorkManager job that calls <code>Loyaltte.flush()</code>. If Android kills the process first, the queue is on disk and goes out at the next start.
+</Aside>
+
+## Check it yourself
+
+The mock server can fail on demand (a 503, a 429 with `Retry-After`, a reply lost after the event was stored) so you can watch an SDK recover. See [Testing](/guides/testing/).

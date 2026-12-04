@@ -1,0 +1,11 @@
+dist/
+.astro/
+.generated/
+node_modules/
+.shots/
+samples/android/build/
+samples/swift/.build/
+samples/swift/.swiftpm/
+public/openapi/
+public/_scalar/
+public/fonts/*.woff2
