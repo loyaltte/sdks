@@ -12,7 +12,7 @@ One implementation per platform instead of a second one in TypeScript.
 ### Added
 
 - Native module for Android (`com.github.loyaltte.sdks:loyaltte-sdk:android-v0.1.1`, from JitPack) and iOS (the `LoyaltteSDK` pod,
-  from `github.com/loyaltte/sdks` tag `v1.0.0`). Events are kept on the phone across restarts and offline spells, sent in
+  from `github.com/loyaltte/sdks` tag `v1.1.0`). Events are kept on the phone across restarts and offline spells, sent in
   batches the server tunes, and counted once.
 - `Loyaltte.getInstallId()` (your server signs `customerId:timestamp:installId`), `getStatus()`, `refreshConfig()`,
   `consent()`, `setChannelConsent()`, `setPushEnabled()`, `refreshPushPermission()`.

@@ -21,6 +21,12 @@ Artifacts `com.github.loyaltte.sdks:loyaltte-sdk` and `loyaltte-sdk-fcm`. Tags `
 
 Swift package and CocoaPod `LoyaltteSDK`. Tags `vX.Y.Z`.
 
+### 1.1.0 (4 Dec 2026)
+
+- **Fix:** after opt-out, push receipts are no longer sent (Android already refused them).
+- `InboxMessage.createdAtRaw` is public (the server's timestamp as sent; the React Native bridge passes it through).
+- `LoyaltteVersion` replaces the misspelled `LoyalttteVersion`, which still works as a deprecated alias.
+
 ### 1.0.0 (4 Dec 2026)
 
 - First release: events with an offline queue, push with receipts and a Notification Service Extension helper, the inbox, the member card, verified sign-in, consent and opt-out. iOS 15 and later, no dependencies.
@@ -43,7 +49,7 @@ Swift package and CocoaPod `LoyaltteSDK`. Tags `vX.Y.Z`.
 
 ### 0.2.0 (5 Dec 2026)
 
-- **A thin bridge over the native cores.** A TurboModule (New Architecture, React Native 0.79+) over the Android core (`android-v0.1.1`) and the iOS core (`v1.0.0`): the offline queue, batching, retries, consent and push handling are the cores' own. Installs from git, no registry account; an Expo config plugin is included.
+- **A thin bridge over the native cores.** A TurboModule (New Architecture, React Native 0.79+) over the Android core (`android-v0.1.1`) and the iOS core (`v1.1.0`): the offline queue, batching, retries, consent and push handling are the cores' own. Installs from git, no registry account; an Expo config plugin is included.
 - New: `getInstallId()`, `consent()`, `setChannelConsent()`, `setPushEnabled()`, `getStatus()`, `refreshConfig()`, `refreshPushPermission()`, `markRead()`, `deleteInboxMessages()`, `handleNotificationDismissed()`, `addListener()`, and typed `LoyaltteError.code` values shared with Android and iOS.
 - **Changed: sign-in is install-bound.** The signature now covers `<customerId>:<timestamp>:<installId>` (get the id with `getInstallId()`), like Android, iOS and the web. The plain form is no longer produced by the default engine.
 - Changed: `optOut()` also stops events being collected and sent, and survives restarts. `init` refuses a non-`lak_` key and, outside a development build, a plain-http endpoint.
