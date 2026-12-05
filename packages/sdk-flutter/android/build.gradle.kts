@@ -3,7 +3,7 @@ version = "0.1.0"
 
 // The Loyaltte Android core this plugin bridges to. It is released from github.com/loyaltte/sdks and built by JitPack
 // from the git tag (no registry account on either side). Bump it here when a new core is released.
-val loyaltteCore = "com.github.loyaltte.sdks:loyaltte-sdk:android-v0.1.1"
+val loyaltteCore = "com.github.loyaltte.sdks:loyaltte-sdk:android-v0.1.3"
 
 buildscript {
     val kotlinVersion = "2.4.20"

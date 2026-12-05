@@ -110,7 +110,7 @@ internal class LoyaltteBridge(private val context: Context) : LoyaltteHostApi {
         }
         Loyaltte.setPushToken(token, p) // the core reads the notification permission itself
         // A registration the server has to make afresh would otherwise come up opted in: say "no pushes" again.
-        // Redundant since the Android core 0.1.2 does this itself on every registration; kept because Flutter 0.1.0 pins 0.1.1.
+        // Redundant since the Android core 0.1.2 does this itself on every registration; kept as a harmless second line of defence (Flutter 0.1.0 pinned core 0.1.1; 0.1.1 pins 0.1.3).
         if (Loyaltte.isOptedOut) Loyaltte.setPushEnabled(false)
     }
 

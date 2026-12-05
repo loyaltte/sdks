@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+First release on [pub.dev](https://pub.dev/packages/loyaltte_sdk) (`flutter pub add loyaltte_sdk`), published from
+github.com/loyaltte/sdks by GitHub Actions. The Android core moves to `android-v0.1.3`, which carries the opt-out fixes:
+an opted-out user stays opted out when the app registers again, and receipts stop after opt-out. On iOS the Swift package
+resolves the newest 1.x core (1.1.2). No Dart API change.
+
 ## 0.1.0
 
 First real release. The package is now a Flutter plugin: a thin bridge over the native Loyaltte cores
