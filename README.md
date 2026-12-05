@@ -34,7 +34,7 @@ CocoaPods: `pod 'LoyaltteSDK', :git => 'https://github.com/loyaltte/sdks.git', :
 npm install @loyaltte/sdk-react-native
 ```
 
-**Flutter**: a git dependency on this repository, `path: packages/sdk-flutter`, `ref: flutter-v0.1.0` (see its README).
+**Flutter**: a git dependency on this repository, `path: packages/sdk-flutter`, `ref: flutter-v0.1.1` (see its README).
 
 **Website**: copy the snippet from Settings › Website tracking in your Loyaltte account.
 

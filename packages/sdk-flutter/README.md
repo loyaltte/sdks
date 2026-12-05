@@ -11,7 +11,7 @@ here. Dart talks to them through [Pigeon](https://pub.dev/packages/pigeon) (type
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Platforms | Android (minSdk 24) and iOS 15+                                                                                                               |
 | Needs     | Flutter 3.32+ (Dart 3.8+). Tested on Flutter 3.50                                                                                             |
-| Cores     | Android `loyaltte-sdk` `android-v0.1.1` (JitPack), iOS `LoyaltteSDK` `v1.0.0` (SwiftPM or CocoaPods)                                          |
+| Cores     | Android `loyaltte-sdk` `android-v0.1.3` (JitPack), iOS `LoyaltteSDK` `v1.1.2` (SwiftPM or CocoaPods)                                          |
 | Same API  | as the Android, iOS and React Native SDKs (one contract: [`packages/sdk-spec`](https://github.com/loyaltte/sdks/tree/main/packages/sdk-spec)) |
 
 Read [Build Loyaltte into your app or website](https://developers.loyaltte.com/start/how-it-works/) first if you have not: it
@@ -27,7 +27,7 @@ dependencies:
     git:
       url: https://github.com/loyaltte/sdks.git
       path: packages/sdk-flutter
-      ref: flutter-v0.1.0
+      ref: flutter-v0.1.1
 ```
 
 **Android.** The plugin adds JitPack for Loyaltte's own group to your build (nothing else is ever resolved from JitPack). If

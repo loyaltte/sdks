@@ -1,0 +1,53 @@
+# Publishes the Flutter plugin loyaltte_sdk to pub.dev when a `flutter-vX.Y.Z` tag is pushed to this repository.
+# Source in the private monorepo: packages/sdk-public/.github/workflows/release-pub.yml (scripts/sync-public-sdks.sh copies it).
+#
+# No pub.dev credential is stored anywhere: pub.dev's "automated publishing" accepts this workflow's GitHub OIDC
+# identity (repository loyaltte/sdks, a tag matching flutter-v{{version}}, environment pub.dev) and nothing else.
+# One-time setup on pub.dev: package loyaltte_sdk > Admin > Automated publishing > Enable publishing from GitHub Actions:
+# repository `loyaltte/sdks`, tag pattern `flutter-v{{version}}`, require GitHub Actions environment `pub.dev`.
+# Release tags can only be created by organization admins (the "Protect release tags" ruleset).
+name: release-pub
+
+on:
+  push:
+    tags: ["flutter-v[0-9]+.[0-9]+.[0-9]+*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-pub-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    environment: pub.dev
+    permissions:
+      contents: read
+      id-token: write # the OIDC identity pub.dev trusts; no secret involved
+    defaults:
+      run:
+        working-directory: packages/sdk-flutter
+    steps:
+      - uses: actions/checkout@v4
+      # setup-dart exchanges the GitHub OIDC token for a pub.dev publishing token; flutter pub publish then uses it.
+      - uses: dart-lang/setup-dart@v1
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: The tag matches the package version
+        run: |
+          want="flutter-v$(sed -n 's/^version: //p' pubspec.yaml)"
+          [ "$GITHUB_REF_NAME" = "$want" ] || { echo "tag $GITHUB_REF_NAME does not match pubspec.yaml ($want)"; exit 1; }
+      - name: Analyze and test
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Publish (skipped when this version is already on pub.dev, e.g. a first release made by hand)
+        run: |
+          v="$(sed -n 's/^version: //p' pubspec.yaml)"
+          if [ "$(curl -s -o /dev/null -w '%{http_code}' "https://pub.dev/api/packages/loyaltte_sdk/versions/$v")" = 200 ]; then
+            echo "loyaltte_sdk $v is already on pub.dev: nothing to publish"; exit 0
+          fi
+          flutter pub publish --force
