@@ -17,17 +17,19 @@ here. Dart talks to them through [Pigeon](https://pub.dev/packages/pigeon) (type
 Read [Build Loyaltte into your app or website](https://developers.loyaltte.com/start/how-it-works/) first if you have not: it
 explains the two kinds of key and why **your server** signs customers in.
 
-## 1. Install (no registry account needed)
+## 1. Install
 
-`pubspec.yaml`:
+From [pub.dev](https://pub.dev/packages/loyaltte_sdk) (verified publisher loyaltte.com):
+
+```sh
+flutter pub add loyaltte_sdk
+```
+
+or in `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  loyaltte_sdk:
-    git:
-      url: https://github.com/loyaltte/sdks.git
-      path: packages/sdk-flutter
-      ref: flutter-v0.1.1
+  loyaltte_sdk: ^0.1.1
 ```
 
 **Android.** The plugin adds JitPack for Loyaltte's own group to your build (nothing else is ever resolved from JitPack). If

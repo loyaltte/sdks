@@ -298,7 +298,7 @@ async function checkInstall() {
   const rgr = read("install", "rn-gradle.properties");
   record("install", rgr.includes(`Loyaltte_sdkVersion=${tags.android}`), `React Native Gradle property uses ${tags.android}`);
   const fpub = read("install", "flutter-pubspec.yaml");
-  record("install", fpub.includes(`ref: ${tags.flutter}`) && fpub.includes("path: packages/sdk-flutter"), `Flutter install uses ${tags.flutter}`);
+  record("install", fpub.includes(`loyaltte_sdk: ^${versions.flutter}`), `Flutter installs loyaltte_sdk ^${versions.flutter} from pub.dev`);
   const fpod = read("install", "flutter-Podfile");
   record("install", fpod.includes(`:tag => '${tags.ios}'`), `Flutter CocoaPods line uses ${tags.ios}`);
   if (process.argv.includes("--online")) {
