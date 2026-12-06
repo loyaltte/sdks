@@ -1,4 +1,4 @@
-# loyaltte/loyaltte-php 0.1.1
+# loyaltte/loyaltte-php 0.1.2
 
 The Loyaltte server SDK for PHP: record bills and returns, look customers up, send website and app events, sign customers in for your mobile app and verify webhooks.
 
@@ -147,6 +147,7 @@ Built in, following the contract: full-jitter exponential backoff (1 s, doubling
 - Reads (`GET`) are retried freely.
 - Bills and returns are retried because they carry an `Idempotency-Key` (see above).
 - Other writes (`events`, `visitors->identify`) are **not** retried after a server error or a timeout, because a repeat might not be harmless. They are retried only when the request certainly never reached Loyaltte (could not resolve or connect) or on 429 with a `Retry-After`.
+- A **TLS certificate failure** is never retried: `ConnectionError` with code `TLS_VERIFICATION_FAILED`.
 
 ## Other HTTP stacks (WordPress, tests)
 

@@ -94,11 +94,11 @@ The codes behind them are in [Errors and rate limits](/guides/errors-and-limits/
 
 ## Retries
 
-Built in, and the same in every server SDK: up to 8 attempts with exponential backoff and full jitter (1 s, doubling, up to 60 s), waiting at least `Retry-After` on a 429 or 503, and never sleeping more than 300 s in one call. Reads, bills and returns are retried freely (bills and returns with the same idempotency key). Events, identify and preview are retried only when the server certainly did nothing. Turn it off with `'max_retries' => 0`. More in [Errors and rate limits](/guides/errors-and-limits/).
+Built in, and the same in every server SDK: up to 8 attempts with exponential backoff and full jitter (1 s, doubling, up to 60 s), waiting at least `Retry-After` on a 429 or 503, and never sleeping more than 300 s in one call. Reads, bills and returns are retried freely (bills and returns with the same idempotency key). Events, identify and preview are retried only when the server certainly did nothing. A TLS certificate failure is never retried: `ConnectionError` with code `TLS_VERIFICATION_FAILED`. Turn it off with `'max_retries' => 0`. More in [Errors and rate limits](/guides/errors-and-limits/).
 
 ## Versions and requirements
 
-PHP 7.4 or newer with `ext-curl` and `ext-json`. Version 0.1.1. No other dependencies.
+PHP 7.4 or newer with `ext-curl` and `ext-json`. Version 0.1.2. No other dependencies.
 
 [Packagist](https://packagist.org/packages/loyaltte/loyaltte-php) · [Source](https://github.com/loyaltte/sdks/tree/main/packages/sdk-php) · [Changelog](/changelog/#server-sdks) · [Versioning](/versioning/)
 

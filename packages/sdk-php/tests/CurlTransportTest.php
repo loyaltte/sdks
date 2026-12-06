@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Loyaltte\Tests;
 
+use Loyaltte\Http\CurlTransport;
 use Loyaltte\Loyaltte;
 use Loyaltte\ValidationError;
 use PHPUnit\Framework\TestCase;
@@ -53,7 +54,7 @@ final class CurlTransportTest extends TestCase
         $r = $this->client()->customers->lookup(['phone' => '9876543210']);
         self::assertTrue($r['found']);
         self::assertSame('Bearer lyt_test_FAKEFAKE', $r['auth']);
-        self::assertSame('php/0.1.1', $r['sdk']);
+        self::assertSame('php/0.1.2', $r['sdk']);
     }
 
     public function testBillRetriedOverRealHttpWithSameKey(): void
@@ -61,6 +62,22 @@ final class CurlTransportTest extends TestCase
         $r = $this->client()->bills->create(['bill_number' => 'B1', 'amount' => '10.00']);
         self::assertSame(2, $r['attempts']);
         self::assertTrue($r['same_key']);
+    }
+
+    public function testCurlErrnoClassification(): void
+    {
+        foreach ([51, 58, 60, 77, 83] as $errno) {
+            self::assertTrue(CurlTransport::isTlsFailure($errno), (string) $errno);
+            self::assertFalse(CurlTransport::isNeverReached($errno), (string) $errno);
+        }
+        foreach ([5, 6, 7, 35] as $errno) {
+            self::assertTrue(CurlTransport::isNeverReached($errno), (string) $errno);
+            self::assertFalse(CurlTransport::isTlsFailure($errno), (string) $errno);
+        }
+        foreach ([28, 52, 56] as $errno) { // timeout, empty reply, receive error: ambiguous
+            self::assertFalse(CurlTransport::isNeverReached($errno), (string) $errno);
+            self::assertFalse(CurlTransport::isTlsFailure($errno), (string) $errno);
+        }
     }
 
     public function testBaseUrlMustBeHttps(): void
