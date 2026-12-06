@@ -1,0 +1,78 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <tab id="loyaltte" translate="label" sortOrder="320">
+            <label>Loyaltte</label>
+        </tab>
+        <section id="loyaltte" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+            <class>separator-top</class>
+            <label>Loyaltte</label>
+            <tab>loyaltte</tab>
+            <resource>Loyaltte_Connector::config</resource>
+            <group id="general" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Connection</label>
+                <field id="secret_key" translate="label comment" type="obscure" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Secret key</label>
+                    <backend_model>Loyaltte\Connector\Model\Config\Backend\SecretKey</backend_model>
+                    <comment>A server key (lyt_live_... or lyt_test_...) from Loyaltte, Settings, API keys. Stored encrypted. Needs the Record bills and returns and Read customers permissions.</comment>
+                </field>
+                <field id="loyaltte_store_id" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Loyaltte store</label>
+                    <comment>The Loyaltte store (id) that bills from this store view are recorded against. Press Test connection to list your stores.</comment>
+                </field>
+                <field id="api_base_url" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>API URL</label>
+                    <backend_model>Loyaltte\Connector\Model\Config\Backend\HttpsUrl</backend_model>
+                    <comment>Leave as is unless Loyaltte gave you another address.</comment>
+                </field>
+                <field id="test_connection" translate="label" type="button" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Check the key</label>
+                    <frontend_model>Loyaltte\Connector\Block\Adminhtml\System\Config\TestConnection</frontend_model>
+                </field>
+            </group>
+            <group id="sync" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Orders and returns</label>
+                <field id="bill_trigger" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Record a bill when</label>
+                    <config_path>loyaltte/general/bill_trigger</config_path>
+                    <source_model>Loyaltte\Connector\Model\Config\Source\BillTrigger</source_model>
+                    <comment>Credit memos are always sent as returns. Each order is recorded once, however its state changes later.</comment>
+                </field>
+                <field id="debug" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Debug log</label>
+                    <config_path>loyaltte/general/debug</config_path>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Writes var/log/loyaltte.log. Keys, phone numbers and emails are masked.</comment>
+                </field>
+            </group>
+            <group id="account" translate="label" type="text" sortOrder="25" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Customer account</label>
+                <field id="my_points" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Show My points</label>
+                    <config_path>loyaltte/tracking/my_points</config_path>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Looks the customer up by billing phone (else email). Off by default: the billing phone is not verified, so a shopper could type someone else's number and see their balance. Turn on only if you trust the phone numbers on accounts.</comment>
+                </field>
+            </group>
+            <group id="tracking" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Website tracking</label>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Add the Loyaltte snippet to the storefront</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="publishable_key" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Publishable key</label>
+                    <backend_model>Loyaltte\Connector\Model\Config\Backend\PublishableKey</backend_model>
+                    <comment>Starts with lak_. Safe in a page. Page views and shop events are tracked; shoppers are not signed in to Loyaltte (that needs a server-signed identity, not part of this version).</comment>
+                    <depends><field id="enabled">1</field></depends>
+                </field>
+                <field id="app_url" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Loyaltte app URL</label>
+                    <backend_model>Loyaltte\Connector\Model\Config\Backend\HttpsUrl</backend_model>
+                    <comment>Where loyaltte.js is served from.</comment>
+                    <depends><field id="enabled">1</field></depends>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

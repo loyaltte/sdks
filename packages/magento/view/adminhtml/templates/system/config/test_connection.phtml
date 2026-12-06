@@ -1,0 +1,47 @@
+<?php
+/**
+ * Copyright (c) Loyaltte. MIT licensed.
+ *
+ * @var \Loyaltte\Connector\Block\Adminhtml\System\Config\TestConnection $block
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ * @var \Magento\Framework\Escaper $escaper
+ */
+?>
+<div class="loyaltte-test">
+    <button type="button" id="loyaltte-test-button" class="action-default scalable">
+        <span><?= $escaper->escapeHtml(__('Test connection')) ?></span>
+    </button>
+    <div id="loyaltte-test-result" class="message-system-inner" aria-live="polite" style="margin-top:10px"></div>
+</div>
+<?php
+$config = [
+    'url' => $block->getTestUrl(),
+    'website' => $block->getWebsiteId(),
+    'formKey' => $block->getFormKey(),
+    'working' => (string)__('Checking...'),
+    'failed' => (string)__('Could not check the key.'),
+];
+$script = 'require(["jquery"], function ($) {
+    var cfg = ' . json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';
+    var $out = $("#loyaltte-test-result");
+    function line(cls, text) {
+        $out.append($("<div/>").addClass("message message-" + cls).append($("<div/>").text(text)));
+    }
+    $("#loyaltte-test-button").on("click", function () {
+        $out.empty();
+        line("notice", cfg.working);
+        $.ajax({
+            url: cfg.url, type: "POST", dataType: "json",
+            data: {form_key: cfg.formKey, website: cfg.website, secret_key: $("#loyaltte_general_secret_key").val() || "",
+                  base_url: $("#loyaltte_general_api_base_url").val() || ""}
+        }).done(function (r) {
+            $out.empty();
+            if (!r.ok) { line("error", r.message || cfg.failed); return; }
+            line("success", r.summary);
+            $.each(r.details || [], function (i, t) { line("notice", t); });
+            $.each(r.warnings || [], function (i, t) { line("warning", t); });
+        }).fail(function () { $out.empty(); line("error", cfg.failed); });
+    });
+});';
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false) ?>

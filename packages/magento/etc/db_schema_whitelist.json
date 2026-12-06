@@ -1,0 +1,29 @@
+{
+    "loyaltte_outbox": {
+        "column": {
+            "entity_id": true,
+            "type": true,
+            "order_id": true,
+            "order_increment_id": true,
+            "store_view_id": true,
+            "entity_ref": true,
+            "idempotency_key": true,
+            "payload": true,
+            "status": true,
+            "attempts": true,
+            "next_attempt_at": true,
+            "last_error": true,
+            "points": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "index": {
+            "LOYALTTE_OUTBOX_STATUS_NEXT_ATTEMPT_AT": true,
+            "LOYALTTE_OUTBOX_ORDER_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "LOYALTTE_OUTBOX_IDEMPOTENCY_KEY": true
+        }
+    }
+}

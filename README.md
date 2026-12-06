@@ -19,6 +19,7 @@ show a customer's points, tier, member card and inbox inside your own app.
 | Java (server)                            | `packages/sdk-java`         | 0.1.0   | [README](packages/sdk-java/README.md)                      |
 | .NET (server)                            | `packages/sdk-dotnet`       | 0.1.0   | [README](packages/sdk-dotnet/README.md)                    |
 | WooCommerce plugin                       | `packages/woocommerce`      | 0.1.0   | [readme](packages/woocommerce/readme.txt)                  |
+| Magento 2 module                         | `packages/magento`          | 0.1.0   | [README](packages/magento/README.md)                       |
 | API spec, contract tests and mock server | `packages/sdk-spec`         |         | [README](packages/sdk-spec/README.md)                      |
 | Developer portal (source)                | `packages/dev-portal`       |         | [developers.loyaltte.com](https://developers.loyaltte.com) |
 
@@ -79,6 +80,15 @@ dotnet add package Loyaltte
 
 **WooCommerce**: download `loyaltte-for-woocommerce-X.Y.Z.zip` from [Releases](https://github.com/loyaltte/sdks/releases),
 then in WordPress go to Plugins › Add New › Upload Plugin, activate it, and open WooCommerce › Settings › Loyaltte.
+
+**Magento 2** (Composer):
+
+```sh
+composer require loyaltte/magento2-module
+bin/magento module:enable Loyaltte_Connector && bin/magento setup:upgrade
+```
+
+The Magento cron must be running. Then open Stores › Configuration › Loyaltte.
 
 **Website**: copy the snippet from Settings › Website tracking in your Loyaltte account.
 

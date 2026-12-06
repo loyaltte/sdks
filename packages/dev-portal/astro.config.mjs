@@ -91,7 +91,7 @@ export default defineConfig({
         },
         {
           label: "Platforms",
-          items: [{ slug: "platforms/woocommerce" }],
+          items: [{ slug: "platforms/woocommerce" }, { slug: "platforms/magento" }],
         },
         {
           label: "Guides",

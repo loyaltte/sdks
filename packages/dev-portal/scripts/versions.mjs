@@ -28,6 +28,7 @@ export const versions = {
   java: grab(read("sdk-java", "src", "main", "java", "com", "loyaltte", "Version.java"), /VERSION = "([\d.]+)"/, "Java"),
   dotnet: grab(read("sdk-dotnet", "src", "Loyaltte", "Loyaltte.csproj"), /<Version>([\d.]+)<\/Version>/, ".NET"),
   woocommerce: grab(read("woocommerce", "loyaltte-for-woocommerce.php"), /^\s*\* Version:\s+([\d.]+)/m, "WooCommerce"),
+  magento: JSON.parse(read("magento", "composer.json")).version,
 };
 
 /** Git tag of each release in the public repository (github.com/loyaltte/sdks). */

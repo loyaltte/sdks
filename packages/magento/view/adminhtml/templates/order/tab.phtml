@@ -1,0 +1,51 @@
+<?php
+/**
+ * Copyright (c) Loyaltte. MIT licensed.
+ *
+ * @var \Loyaltte\Connector\Block\Adminhtml\Order\View\Tab $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$rows = $block->getRows();
+?>
+<div class="admin__table-wrapper">
+    <table class="data-table admin__table-primary">
+        <thead>
+            <tr class="headings">
+                <th><?= $escaper->escapeHtml(__('What')) ?></th>
+                <th><?= $escaper->escapeHtml(__('Number')) ?></th>
+                <th><?= $escaper->escapeHtml(__('Status')) ?></th>
+                <th><?= $escaper->escapeHtml(__('Points earned')) ?></th>
+                <th><?= $escaper->escapeHtml(__('Attempts')) ?></th>
+                <th><?= $escaper->escapeHtml(__('Last error')) ?></th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        <?php foreach ($rows as $row): ?>
+            <tr>
+                <td><?= $escaper->escapeHtml($row['type'] === 'return' ? __('Return') : __('Bill')) ?></td>
+                <td><?= $escaper->escapeHtml($row['entity_ref']) ?></td>
+                <td>
+                    <span class="grid-severity-<?= $escaper->escapeHtmlAttr(
+                        $row['status'] === 'sent' ? 'notice' : ($row['status'] === 'failed' ? 'critical' : 'minor')
+                    ) ?>"><span><?= $escaper->escapeHtml(ucfirst((string)$row['status'])) ?></span></span>
+                </td>
+                <td><?= $row['points'] === null ? '&ndash;' : $escaper->escapeHtml((string)(int)$row['points']) ?></td>
+                <td><?= $escaper->escapeHtml((string)(int)$row['attempts']) ?></td>
+                <td><?= $escaper->escapeHtml((string)$row['last_error'] ?: ($row['type'] === 'return' && $row['status'] === 'pending'
+                    ? __('Waits until the order\'s bill is recorded') : '')) ?></td>
+                <td>
+                    <?php if ($row['status'] === 'failed' && $block->canRetry()): ?>
+                        <form action="<?= $escaper->escapeUrl($block->getRetryUrl()) ?>" method="post">
+                            <input name="form_key" type="hidden" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+                            <input name="order_id" type="hidden" value="<?= (int)$block->getOrderId() ?>"/>
+                            <input name="row_id" type="hidden" value="<?= (int)$row['entity_id'] ?>"/>
+                            <button type="submit" class="action-default scalable"><span><?= $escaper->escapeHtml(__('Retry')) ?></span></button>
+                        </form>
+                    <?php endif; ?>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,27 @@
+<?php
+/**
+ * Copyright (c) Loyaltte. MIT licensed.
+ *
+ * @var \Loyaltte\Connector\Block\Customer\Points $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$points = $block->getPoints();
+?>
+<?php if ($points['state'] === 'ok'): ?>
+    <div class="block block-dashboard-info">
+        <div class="block-content">
+            <p><strong><?= $escaper->escapeHtml(__('Points balance')) ?>:</strong> <?= (int)$points['balance'] ?></p>
+            <?php if (!empty($points['tier'])): ?>
+                <p><strong><?= $escaper->escapeHtml(__('Tier')) ?>:</strong> <?= $escaper->escapeHtml($points['tier']) ?></p>
+            <?php endif; ?>
+            <?php if ((int)$points['expiring_soon'] > 0): ?>
+                <p><?= $escaper->escapeHtml(__('%1 points expire in the next 30 days.', (int)$points['expiring_soon'])) ?></p>
+            <?php endif; ?>
+            <p><?= $escaper->escapeHtml(__('Total earned so far: %1', (int)$points['lifetime_earned'])) ?></p>
+        </div>
+    </div>
+<?php elseif ($points['state'] === 'unknown'): ?>
+    <p><?= $escaper->escapeHtml(__('We could not find a loyalty account for the phone number or email on your account yet. Points appear after your first completed order.')) ?></p>
+<?php else: ?>
+    <p><?= $escaper->escapeHtml(__('Your points are not available right now. Please try again in a few minutes.')) ?></p>
+<?php endif; ?>

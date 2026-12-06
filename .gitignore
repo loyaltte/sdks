@@ -29,6 +29,12 @@ packages/woocommerce/vendor/
 packages/woocommerce/lib/
 packages/woocommerce/build/
 packages/woocommerce/composer.lock
+packages/magento/vendor/
+packages/magento/composer.lock
+packages/magento/Test/ci/vendor/
+packages/magento/Test/ci/composer.lock
+packages/magento/.phpunit.cache/
+packages/magento/.phpcs-cache
 packages/woocommerce/e2e/.plugin/
 .phpcs-cache
 .phpunit.result.cache

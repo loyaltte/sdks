@@ -1,0 +1,71 @@
+# Publishes the Magento module `loyaltte/magento2-module` when a `magento-vX.Y.Z` tag is pushed to this repository.
+# Source in the private monorepo: packages/sdk-public/.github/workflows/release-magento.yml (scripts/sync-public-sdks.sh copies it).
+#
+# Composer (Packagist) needs composer.json at a repository's root, so packages/magento is mirrored to its own
+# read-only repository, github.com/loyaltte/magento2-module, as a subtree split: its `main` follows this folder and each
+# release gets a `vX.Y.Z` tag there. Packagist picks the tag up through its GitHub hook.
+# The push uses a deploy key that can write only to loyaltte/magento2-module, stored as MAGENTO_DEPLOY_KEY in the
+# `magento` environment of this repository (usable only by magento-v* tags).
+# Release tags can only be created by organization admins (the "Protect release tags" ruleset).
+name: release-magento
+
+on:
+  push:
+    tags: ["magento-v[0-9]+.[0-9]+.[0-9]+*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-magento
+  cancel-in-progress: false
+
+jobs:
+  magento:
+    runs-on: ubuntu-latest
+    environment: magento
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: shivammathur/setup-php@v2
+        with:
+          {
+            php-version: "8.3",
+            extensions: "curl, json, mbstring, intl, xml, dom, simplexml, tokenizer, ctype",
+            coverage: none,
+            tools: composer:v2,
+          }
+      - name: The tag matches composer.json and etc/module.xml
+        working-directory: packages/magento
+        run: |
+          v="$(php -r 'echo json_decode(file_get_contents("composer.json"))->version;')"
+          m="$(sed -n 's/.*<module [^>]*setup_version="\([^"]*\)".*/\1/p' etc/module.xml)"
+          [ "$GITHUB_REF_NAME" = "magento-v$v" ] || { echo "tag $GITHUB_REF_NAME does not match composer.json version ($v)"; exit 1; }
+          [ "$m" = "$v" ] || { echo "etc/module.xml setup_version ($m) does not match composer.json version ($v)"; exit 1; }
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - name: Test
+        working-directory: packages/magento
+        run: |
+          find . -name '*.php' -not -path './Test/ci/vendor/*' -print0 | xargs -0 -n1 php -l > /dev/null
+          # not --strict: the "version field is present" warning is expected (the tag check above relies on that field)
+          composer validate
+          composer install -d Test/ci --no-interaction --no-progress
+          Test/ci/vendor/bin/phpunit
+          Test/ci/vendor/bin/phpcs --standard=phpcs.xml.dist --extensions=php,phtml --warning-severity=0 .
+      - name: Split packages/magento and push it to loyaltte/magento2-module (main + tag)
+        env:
+          DEPLOY_KEY: ${{ secrets.MAGENTO_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/magento_module && chmod 600 ~/.ssh/magento_module
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/magento_module -o IdentitiesOnly=yes"
+          split="$(git subtree split --prefix=packages/magento HEAD)"
+          git push git@github.com:loyaltte/magento2-module.git "$split:refs/heads/main" --force
+          if git ls-remote --tags git@github.com:loyaltte/magento2-module.git "refs/tags/v$VERSION" | grep -q .; then
+            echo "v$VERSION already exists on loyaltte/magento2-module: nothing to tag"
+          else
+            git push git@github.com:loyaltte/magento2-module.git "$split:refs/tags/v$VERSION"
+          fi
+          rm -f ~/.ssh/magento_module

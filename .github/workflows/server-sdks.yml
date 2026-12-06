@@ -1,4 +1,4 @@
-# Tests the server SDKs (Node, PHP, Python, Java, .NET) and the WooCommerce plugin on every change to them. Runs only when their folders change.
+# Tests the server SDKs (Node, PHP, Python, Java, .NET), the WooCommerce plugin and the Magento module on every change to them. Runs only when their folders change.
 # Source in the private monorepo: packages/sdk-public/.github/workflows/server-sdks.yml (scripts/sync-public-sdks.sh copies it).
 name: server-sdks
 
@@ -8,6 +8,7 @@ on:
       [
         "packages/sdk-php/**",
         "packages/woocommerce/**",
+        "packages/magento/**",
         "packages/sdk-python/**",
         "packages/sdk-java/**",
         "packages/sdk-dotnet/**",
@@ -19,6 +20,7 @@ on:
       [
         "packages/sdk-php/**",
         "packages/woocommerce/**",
+        "packages/magento/**",
         "packages/sdk-python/**",
         "packages/sdk-java/**",
         "packages/sdk-dotnet/**",
@@ -157,3 +159,33 @@ jobs:
         run: |
           vendor/bin/phpcs
           bin/build-zip.sh
+
+  magento:
+    # Needs no Magento credentials: Test/ci installs only PHPUnit and the coding standard, and Test/bootstrap.php loads
+    # the module and ../sdk-php/src by itself.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.1", "8.3"]
+    defaults:
+      run:
+        working-directory: packages/magento
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          {
+            php-version: "${{ matrix.php }}",
+            extensions: "curl, json, mbstring, intl, xml, dom, simplexml, tokenizer, ctype",
+            coverage: none,
+            tools: composer:v2,
+          }
+      - name: Syntax check
+        run: find . -name '*.php' -not -path './Test/ci/vendor/*' -print0 | xargs -0 -n1 php -l > /dev/null
+      - run: composer install -d Test/ci --no-interaction --no-progress
+      - name: Unit tests
+        run: Test/ci/vendor/bin/phpunit
+      - if: matrix.php == '8.3'
+        name: Magento coding standard (no errors; warnings allowed)
+        run: Test/ci/vendor/bin/phpcs --standard=phpcs.xml.dist --extensions=php,phtml --warning-severity=0 .
