@@ -84,11 +84,12 @@ final class ClientTest extends TestCase
             try {
                 new Loyaltte($k);
                 self::fail('accepted ' . $k);
-            } catch (ValidationError $e) {
+            } catch (LoyaltteError $e) {
+                self::assertSame('INVALID_KEY', $e->errorCode);
                 self::assertStringNotContainsString($k, $e->getMessage());
             }
         }
-        $this->expectException(ValidationError::class);
+        $this->expectException(LoyaltteError::class);
         new Loyaltte('');
     }
 
@@ -225,7 +226,7 @@ final class ClientTest extends TestCase
     {
         [$c, $t] = $this->client([new TransportException('timed out', false)]);
         try {
-            $c->visitors->identify(['anonymous_id' => 'v_1']);
+            $c->visitors->identify(['anonymous_id' => 'v_1', 'phone' => '9876543210']);
             self::fail();
         } catch (ConnectionError $e) {
             self::assertCount(1, $t->requests);
@@ -233,7 +234,7 @@ final class ClientTest extends TestCase
         [$c, $t] = $this->client([self::res(429, ['error' => ['code' => 'R', 'message' => 'm']])]);
         $this->expectException(RateLimitError::class);
         try {
-            $c->visitors->identify(['anonymous_id' => 'v_1']);
+            $c->visitors->identify(['anonymous_id' => 'v_1', 'phone' => '9876543210']);
         } finally {
             self::assertCount(1, $t->requests);
         }
@@ -420,11 +421,75 @@ final class ClientTest extends TestCase
         try {
             new Loyaltte("lyt_test_x\r\nX-Evil: 1");
             self::fail();
-        } catch (ValidationError $e) {
+        } catch (LoyaltteError $e) {
+            self::assertSame('INVALID_KEY', $e->errorCode);
             self::assertStringNotContainsString('lyt_test', $e->getMessage());
         }
         [$c] = $this->client([]);
         $this->expectException(ValidationError::class);
         $c->customers->points('..');
+    }
+
+    public function testMoneyMustBeADecimalString(): void
+    {
+        [$c, $t] = $this->client([]);
+        foreach (['4,200.10', '', '-5', '1e3', ' 1', 1000] as $bad) {
+            try {
+                $c->returns->create(['bill_number' => 'B', 'return_number' => 'R', 'amount' => $bad]);
+                self::fail('accepted ' . var_export($bad, true));
+            } catch (ValidationError $e) {
+                self::assertNull($e->status);
+                self::assertSame('INVALID_ARGUMENT', $e->errorCode);
+                self::assertArrayHasKey('amount', $e->fields);
+            }
+        }
+        self::assertCount(0, $t->requests);
+    }
+
+    public function testLocalRefusalsHaveNoStatusAndTheInvalidArgumentCode(): void
+    {
+        [$c, $t] = $this->client([]);
+        foreach ([
+            fn () => $c->customers->points('...'),
+            fn () => $c->events->send([]),
+            fn () => $c->visitors->identify(['anonymous_id' => 'v_1']),
+            fn () => $c->bills->create(['amount' => '1.00'], str_repeat('k', 256)),
+        ] as $call) {
+            try {
+                $call();
+                self::fail('accepted');
+            } catch (ValidationError $e) {
+                self::assertNull($e->status);
+                self::assertSame('INVALID_ARGUMENT', $e->errorCode);
+            }
+        }
+        self::assertCount(0, $t->requests);
+    }
+
+    public function testRetryAfterBeyondTheSleepBudgetEndsTheCall(): void
+    {
+        [$c, $t, $sleeps] = $this->client([
+            self::res(429, ['error' => ['code' => 'TOO_MANY_REQUESTS']], ['retry-after' => '200']),
+            self::res(429, ['error' => ['code' => 'TOO_MANY_REQUESTS']], ['retry-after' => '200']),
+            self::res(200, []),
+        ]);
+        try {
+            $c->key->retrieve();
+            self::fail();
+        } catch (RateLimitError $e) {
+            self::assertSame(200.0, $e->retryAfter);
+        }
+        self::assertCount(2, $t->requests);
+        self::assertSame([200.0], $sleeps->getArrayCopy());
+    }
+
+    public function testSecretKeyIsNotInVarExport(): void
+    {
+        [$c] = $this->client([]);
+        $p = new \ReflectionProperty(Loyaltte::class, 'secretKey');
+        $p->setAccessible(true);
+        self::assertStringNotContainsString(self::KEY, var_export($p->getValue($c), true));
+        self::assertStringNotContainsString(self::KEY, json_encode($c) ?: '');
+        self::assertStringNotContainsString(self::KEY, print_r($c, true));
     }
 }

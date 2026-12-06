@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Loyaltte\Resource;
 
 use Loyaltte\Loyaltte;
+use Loyaltte\ValidationError;
 
 final class Events extends AbstractResource
 {
@@ -20,7 +21,7 @@ final class Events extends AbstractResource
     {
         $total = ['accepted' => 0, 'duplicates' => 0, 'rejected' => [], 'dropped_properties' => []];
         if ($events === []) {
-            return $total;
+            throw new ValidationError('events is empty: pass at least one event.', null, 'INVALID_ARGUMENT', ['events' => 'empty']);
         }
         foreach ($this->batches(array_values($events)) as $batch) {
             $r = $this->client->request('POST', '/v1/events', [], ['events' => $batch]);
@@ -53,9 +54,12 @@ final class Events extends AbstractResource
      */
     private function splitBySize(array $chunk): array
     {
-        $size = strlen((string) json_encode(['events' => $chunk]));
-        if ($size <= Loyaltte::MAX_BODY_BYTES || count($chunk) === 1) {
+        $size = strlen((string) json_encode(['events' => $chunk], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        if ($size <= Loyaltte::MAX_BODY_BYTES) {
             return [$chunk];
+        }
+        if (count($chunk) === 1) {
+            throw new ValidationError('An event is larger than 64 KiB.', null, 'INVALID_ARGUMENT', ['events' => 'too_large']);
         }
         $half = intdiv(count($chunk), 2);
         return array_merge($this->splitBySize(array_slice($chunk, 0, $half)), $this->splitBySize(array_slice($chunk, $half)));
