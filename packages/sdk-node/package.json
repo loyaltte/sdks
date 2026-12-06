@@ -1,6 +1,6 @@
 {
   "name": "@loyaltte/node",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Loyaltte for Node.js servers: record bills and returns exactly once, look up customers and points, send events, sign customers in for the app SDKs, and verify webhooks. Zero dependencies.",
   "license": "MIT",
   "homepage": "https://developers.loyaltte.com/",

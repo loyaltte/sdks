@@ -9,7 +9,7 @@ function loyaltteSignIn(?string $customerId, string $requestBody): array
         return [401, null];
     }
     $installId = json_decode($requestBody, true)['installId'] ?? ''; // the SDK's install id
-    if (!is_string($installId) || !preg_match('/^[A-Za-z0-9._:-]{8,128}$/', $installId)) {
+    if (!is_string($installId) || !preg_match('/^[A-Za-z0-9._-]{8,128}$/', $installId)) {
         return [400, null];
     }
     return [200, Identity::sign(

@@ -7,6 +7,8 @@ import { createHmac } from "node:crypto";
  * Pass installId = null for the older plain form "<customerId>:<timestamp>".
  */
 export function signLoyaltteIdentity(identifySecret, customerId, installId, timestamp = Math.floor(Date.now() / 1000)) {
+  if (installId && installId.includes(":"))
+    throw new Error("installId must not contain ':' (it separates the signed parts)");
   const message = installId ? `${customerId}:${timestamp}:${installId}` : `${customerId}:${timestamp}`;
   const signature = createHmac("sha256", identifySecret).update(message, "utf8").digest("hex");
   return { customerId, timestamp, signature };

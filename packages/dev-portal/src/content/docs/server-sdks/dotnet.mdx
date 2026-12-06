@@ -38,7 +38,7 @@ An app SDK never decides who the customer is. Your server vouches for the logged
 
 <Sample file="server-sdk/dotnet/SignIn.cs" region="sign-in" title="SignIn.cs" />
 
-This is an ASP.NET Core minimal API. `Identity.Sign(...)` returns a `SignedIdentity` that serialises with the names the app SDKs expect: `customer_id`, `timestamp`, `signature` and `bind`. Your app gives those to its SDK's `identify`. The signature is valid for 15 minutes.
+This is an ASP.NET Core minimal API. `Identity.Sign(...)` returns a `SignedIdentity` that serialises with the names the app SDKs expect: `customer_id`, `timestamp`, `signature` and `bind`. Your app gives those to its SDK's `identify`. The signature is valid for 15 minutes. An `installId` containing `:` is refused with a `ValidationException` (code `INVALID_ARGUMENT`), because `:` is the separator of the signed text. A customer id may contain `:` (a Shopify `gid://shopify/Customer/123`, say).
 
 ## 2. Record a bill
 
@@ -90,7 +90,7 @@ One .NET-only difference: when a connection drops before any reply arrives, .NET
 
 ## Versions and requirements
 
-.NET 8, or any .NET Standard 2.0 runtime. Version 0.1.1, [on NuGet](https://www.nuget.org/packages/Loyaltte). The only dependency is `System.Text.Json`, and only on .NET Standard 2.0.
+.NET 8, or any .NET Standard 2.0 runtime. Version 0.1.2, [on NuGet](https://www.nuget.org/packages/Loyaltte). The only dependency is `System.Text.Json`, and only on .NET Standard 2.0.
 
 [Source](https://github.com/loyaltte/sdks/tree/main/packages/sdk-dotnet) · [Changelog](/changelog/#server-sdks) · [Versioning](/versioning/)
 

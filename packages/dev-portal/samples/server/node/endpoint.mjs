@@ -20,7 +20,7 @@ export function createSignInServer({ identifySecret, customerOf }) {
     let body = "";
     for await (const chunk of req) body += chunk;
     const { installId } = JSON.parse(body || "{}");
-    if (typeof installId !== "string" || !/^[A-Za-z0-9._:-]{8,128}$/.test(installId)) {
+    if (typeof installId !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(installId)) {
       res.writeHead(400).end();
       return;
     }

@@ -23,7 +23,12 @@ func main() {
 			if install == "-" {
 				install = ""
 			}
-			fmt.Println(SignLoyaltteIdentity(p[1], string(customer), install, ts).Signature)
+			signed, err := SignLoyaltteIdentity(p[1], string(customer), install, ts)
+			if err != nil {
+				fmt.Println("REFUSED")
+			} else {
+				fmt.Println(signed.Signature)
+			}
 		case "verify":
 			header, _ := base64.StdEncoding.DecodeString(p[3])
 			body, _ := base64.StdEncoding.DecodeString(p[4])

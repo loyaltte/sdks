@@ -51,3 +51,29 @@ test("signIdentity refuses missing or odd arguments with a ValidationError", () 
   ])
     assert.throws(() => signIdentity(bad), ValidationError);
 });
+
+test("signIdentity refuses a ':' in the install id (the contract's refusals) but not in the customer id", () => {
+  assert.equal(identity.refusals.length >= 2, true);
+  for (const r of identity.refusals) {
+    assert.throws(
+      () =>
+        signIdentity({
+          secret: identity.secret,
+          customerId: r.customer_id,
+          installId: r.install_id,
+          timestamp: r.timestamp,
+        }),
+      (e) =>
+        e instanceof ValidationError &&
+        e.code === "INVALID_ARGUMENT" &&
+        e.status === null &&
+        e.fields?.installId === "invalid",
+      r.note,
+    );
+  }
+  // a customer id with ':' is valid (it is one of the contract vectors above)
+  assert.equal(
+    identity.vectors.some((v) => v.customer_id.includes(":")),
+    true,
+  );
+});

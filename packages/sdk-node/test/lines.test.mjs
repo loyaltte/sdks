@@ -20,6 +20,11 @@ test("harness/lines.mjs: identity vectors and webhook cases match the contract",
     ]);
     cases.push([`sign\t${identity.secret}\t${b64(v.customer_id)}\t${v.timestamp}\t-`, v.plain]);
   }
+  for (const r of identity.refusals)
+    cases.push([
+      `sign\t${identity.secret}\t${b64(r.customer_id)}\t${r.timestamp}\t${r.install_id}`,
+      "REFUSED",
+    ]);
   for (const c of webhooks.cases) {
     const body =
       c.body_base64 !== undefined

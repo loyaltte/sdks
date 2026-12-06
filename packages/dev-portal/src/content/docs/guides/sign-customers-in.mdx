@@ -70,6 +70,7 @@ Rules for that route:
 - Read the identify secret from your secret store or an environment variable. Never ship it to an app or a page, and never log it.
 - Return `Cache-Control: no-store`, and rate-limit the route like any login-adjacent route.
 - Sign when the customer asks, not ahead of time: the window is 15 minutes.
+- **No `:` in an install id.** It is the separator of the signed text, so the server SDKs refuse such an install id (`INVALID_ARGUMENT`) and Loyaltte treats a signed install id that contains one as a bad signature (`FORBIDDEN`). Install ids made by the SDKs never contain one. A customer id may contain `:` (a Shopify `gid://shopify/Customer/123`, say): the signed text still splits in one way, from the right.
 
 ## Test vectors
 
@@ -107,6 +108,7 @@ The first SDKs, and the React Native SDK 0.1 (before it became a bridge over the
 | `CONFLICT` (409) | Sign-in is not set up for the account (make an identify secret under **Settings › App push**) or it is busy. Don't loop. |
 | `signedIn = false` / `not_member` | The signature was good but that customer is not in your programme. |
 | `SESSION_ENDED` later | The session (about 30 days) ended, or the customer signed out elsewhere. Sign in again. |
+| `FORBIDDEN` (403) for every sign-in from one install | Check the install id for a `:`: an install id that contains one is refused, whatever the signature. |
 | Signature differs only for some customers | Encoding. Sign UTF-8 bytes, and sign the id exactly as you will pass it to the SDK. |
 
 <Aside type="caution" title="Replacing the identify secret">Replacing it signs every app session out at once. Do it only if the secret leaked.</Aside>

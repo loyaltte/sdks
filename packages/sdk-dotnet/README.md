@@ -1,12 +1,12 @@
-# Loyaltte 0.1.1 (.NET)
+# Loyaltte 0.1.2 (.NET)
 
 The Loyaltte server SDK for .NET: record bills and returns, look customers up, send website and app events, sign customers in for your mobile app and verify webhooks.
 
-|         |                                                                                                              |
-| ------- | ------------------------------------------------------------------------------------------------------------ |
+|         |                                                                                                                                                          |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Needs   | .NET 8+ or any .NET Standard 2.0 runtime (.NET Framework 4.6.2+, .NET Core 2.0+). The only dependency is `System.Text.Json`, and only on netstandard2.0. |
-| Source  | [`packages/sdk-dotnet`](.) in the monorepo; contract in [`packages/sdk-spec`](../sdk-spec)                    |
-| Returns | `System.Text.Json.JsonElement` (decoded from the API's JSON), so there is nothing to keep in step with the API. |
+| Source  | [`packages/sdk-dotnet`](.) in the monorepo; contract in [`packages/sdk-spec`](../sdk-spec)                                                               |
+| Returns | `System.Text.Json.JsonElement` (decoded from the API's JSON), so there is nothing to keep in step with the API.                                          |
 
 ## Install
 
@@ -20,11 +20,11 @@ Make a **secret key** in Loyaltte (Settings > API keys) and keep it on your serv
 
 There are three different secrets. Do not mix them:
 
-| Secret                 | Looks like     | Used for                                             |
-| ---------------------- | -------------- | ---------------------------------------------------- |
-| Secret API key         | `lyt_live_...` | `new LoyaltteClient(...)`: every API call            |
-| Identify secret        | `lps_...`      | `Identity.Sign()`: signing customers in for the app  |
-| Webhook signing secret | `whsec_...`    | `Webhook.Verify()`: checking webhook deliveries      |
+| Secret                 | Looks like     | Used for                                            |
+| ---------------------- | -------------- | --------------------------------------------------- |
+| Secret API key         | `lyt_live_...` | `new LoyaltteClient(...)`: every API call           |
+| Identify secret        | `lps_...`      | `Identity.Sign()`: signing customers in for the app |
+| Webhook signing secret | `whsec_...`    | `Webhook.Verify()`: checking webhook deliveries     |
 
 ## Quick start
 
@@ -110,7 +110,7 @@ app.MapPost("/loyaltte/sign-in", (HttpContext http, SignInRequest body) =>
 record SignInRequest(string? InstallId);
 ```
 
-`SignedIdentity` serialises with the names the SDKs expect, so return it as is. Customer and install ids are joined with `:`, so do not build `customerId` from user-typed text containing `:`. Without an install id you get the older plain form (`Bind` is `null`). The signature is valid for 15 minutes.
+`SignedIdentity` serialises with the names the SDKs expect, so return it as is. Customer and install ids are joined with `:`, so an `installId` containing `:` is refused with a `ValidationException` (code `INVALID_ARGUMENT`). A `customerId` may contain `:` (a Shopify `gid://shopify/Customer/123`, say). Without an install id you get the older plain form (`Bind` is `null`). The signature is valid for 15 minutes.
 
 ## Webhooks
 
@@ -143,17 +143,17 @@ app.MapPost("/loyaltte/webhook", async (HttpRequest req) =>
 
 Every error extends `LoyaltteException`, which has `Status`, `Code`, `Fields`, `RequestId`, `RetryAfter` and `IdempotencyKey`. Quote `RequestId` when you contact support.
 
-| Class                         | When                                                       |
-| ----------------------------- | ---------------------------------------------------------- |
-| `AuthenticationException`     | 401: no key, or it is revoked or mistyped                  |
-| `PermissionDeniedException`   | 403: the key lacks a permission (`Fields["scope"]`)        |
-| `NotFoundException`           | 404                                                        |
-| `ConflictException`           | 409                                                        |
-| `ValidationException`         | 400 or 422 (`Fields`)                                      |
-| `RateLimitException`          | 429 (`RetryAfter`)                                         |
-| `ApiException`                | 5xx, and an answer that is not JSON                        |
-| `ApiConnectionException`      | no answer: DNS, connect, TLS, timeout                      |
-| `WebhookSignatureException`   | `Webhook.ConstructEvent()` failed                          |
+| Class                       | When                                                |
+| --------------------------- | --------------------------------------------------- |
+| `AuthenticationException`   | 401: no key, or it is revoked or mistyped           |
+| `PermissionDeniedException` | 403: the key lacks a permission (`Fields["scope"]`) |
+| `NotFoundException`         | 404                                                 |
+| `ConflictException`         | 409                                                 |
+| `ValidationException`       | 400 or 422 (`Fields`)                               |
+| `RateLimitException`        | 429 (`RetryAfter`)                                  |
+| `ApiException`              | 5xx, and an answer that is not JSON                 |
+| `ApiConnectionException`    | no answer: DNS, connect, TLS, timeout               |
+| `WebhookSignatureException` | `Webhook.ConstructEvent()` failed                   |
 
 Bad arguments (an empty id, `.` or `..` as an id, a float amount, a key with odd characters) throw `ValidationException` (`Status` null, code `INVALID_ARGUMENT`, `Fields` naming the input) before anything is sent; a refused key (`lak_`, `lps_`, odd characters) throws `LoyaltteException` with code `INVALID_KEY` when the client is built. A cancelled `CancellationToken` throws `OperationCanceledException`.
 
@@ -170,7 +170,7 @@ Built in, following the contract: full-jitter exponential backoff (1 s, doubling
 
 ```sh
 dotnet test tests/Loyaltte.Tests              # xUnit, stub handler + HttpListener
-dotnet pack src/Loyaltte -c Release           # Loyaltte.0.1.1.nupkg (+ .snupkg) with this README and the MIT license
+dotnet pack src/Loyaltte -c Release           # Loyaltte.0.1.2.nupkg (+ .snupkg) with this README and the MIT license
 dotnet test tests/Loyaltte.Tests --filter PassesTheSharedServerContract   # the shared server contract (needs node and packages/sdk-spec; skips without)
 dotnet run --project tools/ContractHarness       # its stdin/stdout harness (tools/ContractHarness, not packed)
 dotnet run --project tools/Harness < cases    # the sign / verify stdin protocol used by packages/dev-portal samples

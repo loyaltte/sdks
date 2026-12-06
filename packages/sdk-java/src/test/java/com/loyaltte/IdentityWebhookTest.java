@@ -38,6 +38,9 @@ class IdentityWebhookTest {
             {"\u00c5sa/\u00fc \u65e5\u672c", 1794000999L, "inst_unicode0001",
                 "d8a9c3bf9bb81797ec3be3a310d2215dbd466a6a4bbf3af34884892d07b3c93c",
                 "4fddbe6c9e2555c9774eb8f04260e1477078290d021888f975df428f3b93c7e8"},
+            {"gid://shopify/Customer/7012345678901", 1794001500L, "inst_gid0000001",
+                "adf2ef2b9da6931da12da023f70c2f5aeec97377c62c5177a5326a1b591278e0",
+                "2557b6917d3e3fcb61b5e335477ddf0c704727253452cfb4e6d0063a8c7a4834"},
         };
         for (Object[] x : v) {
             SignedIdentity plain = Identity.sign(SECRET, (String) x[0], null, (Long) x[1]);
@@ -48,6 +51,22 @@ class IdentityWebhookTest {
             assertEquals("install", bound.getBind());
             assertEquals(x[1], bound.getTimestamp());
             assertEquals(x[0], bound.toMap().get("customer_id"));
+        }
+    }
+
+    // refusals copied from packages/sdk-spec/contract/rules/identity.json
+    @Test
+    void signRefusesAColonInTheInstallIdOnly() {
+        Object[][] refusals = {
+            {"KAV-1029", 1794000000L, "inst:3f2a9c1d7b"},
+            {"a", 1794000000L, "1794000000:b"},
+        };
+        for (Object[] r : refusals) {
+            ValidationException e = assertThrows(ValidationException.class,
+                () -> Identity.sign(SECRET, (String) r[0], (String) r[2], (Long) r[1]));
+            assertEquals("INVALID_ARGUMENT", e.getCode());
+            assertEquals("invalid", e.getFields().get("install_id"));
+            assertFalse(e.getMessage().contains(SECRET));
         }
     }
 

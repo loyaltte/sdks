@@ -8,11 +8,11 @@ sign customers in to your app, and verify webhooks. Zero runtime dependencies (`
 
 ## Install
 
-JitPack (built from the `java-v0.1.1` tag of [loyaltte/sdks](https://github.com/loyaltte/sdks)):
+JitPack (built from the `java-v0.1.2` tag of [loyaltte/sdks](https://github.com/loyaltte/sdks)):
 
 ```kotlin
 repositories { maven("https://jitpack.io") }
-dependencies { implementation("com.github.loyaltte:sdks:java-v0.1.1") }
+dependencies { implementation("com.github.loyaltte:sdks:java-v0.1.2") }
 ```
 
 Maven Central (`com.loyaltte:loyaltte-java:0.1.0`) comes later. To try it locally today:
@@ -75,7 +75,7 @@ Map<String, Object> signIn(@RequestBody Map<String, String> body, Principal user
 }
 ```
 
-`Identity.sign(secret, customerId)` is the older plain form (`bind` is null). Ids are signed as UTF-8.
+`Identity.sign(secret, customerId)` is the older plain form (`bind` is null). Ids are signed as UTF-8. An `installId` containing `:` (the separator of the signed text) is refused with a `ValidationException` (code `INVALID_ARGUMENT`). A `customerId` may contain `:` (a Shopify `gid://shopify/Customer/123`, say).
 
 ## Webhooks (read the RAW body)
 

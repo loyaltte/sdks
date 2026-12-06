@@ -173,6 +173,8 @@ function lines() {
     out.push({ line: `sign\t${SECRET}\t${b64(v.customer_id)}\t${v.timestamp}\t${v.install_id}`, expect: v.install_bound, what: `install-bound ${v.customer_id}` });
     out.push({ line: `sign\t${SECRET}\t${b64(v.customer_id)}\t${v.timestamp}\t-`, expect: v.plain, what: `plain ${v.customer_id}` });
   }
+  for (const r of identity.refusals)
+    out.push({ line: `sign\t${SECRET}\t${b64(r.customer_id)}\t${r.timestamp}\t${r.install_id ?? "-"}`, expect: "REFUSED", what: `refuses ${r.note}` });
   for (const c of webhookCases())
     out.push({ line: `verify\t${c.secret}\t${c.now}\t${b64(c.header)}\t${c.body.toString("base64")}`, expect: String(c.expect), what: `webhook: ${c.name}` });
   return out;
@@ -189,7 +191,7 @@ function runHarness(label, cmd, args, options, cases) {
       record("server", false, `${label}: ${c.what}: expected ${c.expect}, got ${got[i]}`);
     }
   });
-  if (!bad) record("server", true, `${label}: ${identity.vectors.length * 2} identity vectors and ${webhookCases().length} webhook cases match`);
+  if (!bad) record("server", true, `${label}: ${identity.vectors.length * 2} identity vectors, ${identity.refusals.length} refusals and ${webhookCases().length} webhook cases match`);
 }
 
 async function checkServer() {
@@ -204,7 +206,12 @@ async function checkServer() {
     if (node.signLoyaltteIdentity(SECRET, v.customer_id, null, v.timestamp).signature !== v.plain) nodeBad++;
   }
   for (const c of webhookCases()) if (verify.verifyLoyaltteSignature(c.secret, c.header, c.body, c.now) !== c.expect) { nodeBad++; console.log("node webhook mismatch:", c.name); }
-  record("server", nodeBad === 0, `node: identity vectors and webhook cases ${nodeBad ? "DO NOT match" : "match"}`);
+  for (const r of identity.refusals) {
+    let refused = false;
+    try { node.signLoyaltteIdentity(SECRET, r.customer_id, r.install_id, r.timestamp); } catch { refused = true; }
+    if (!refused) { nodeBad++; console.log("node sign did not refuse:", r.note); }
+  }
+  record("server", nodeBad === 0, `node: identity vectors, refusals and webhook cases ${nodeBad ? "DO NOT match" : "match"}`);
 
   runHarness("python", "python3", ["-I", "_harness.py"], { cwd: dir("python"), env: { ...process.env, PYTHONPATH: dir("python") } }, cases);
   const php = sh("php", ["-v"]);
@@ -256,6 +263,7 @@ function sdkCases(base, run) {
   const cases = [
     { line: `signin\t${SECRET}\t-\t${install}`, what: "sign-in refuses a visitor who is not logged in", expect: (o) => o === "401" },
     { line: `signin\t${SECRET}\tKAV-1029\tx`, what: "sign-in refuses a bad install id", expect: (o) => o === "400" },
+    { line: `signin\t${SECRET}\tKAV-1029\tinst:3f2a9c1d7b`, what: "sign-in refuses an install id with ':'", expect: (o) => o === "400" },
     {
       line: `signin\t${SECRET}\tKAV-1029\t${install}`,
       what: "sign-in signs a logged-in customer for that install",

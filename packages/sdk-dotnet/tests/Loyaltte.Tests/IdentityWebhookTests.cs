@@ -51,6 +51,25 @@ namespace Loyaltte.Tests
         }
 
         [Fact]
+        public void SignRefusesAColonInTheInstallIdOnly()
+        {
+            var c = Contract();
+            var secret = c.GetProperty("secret").GetString()!;
+            var count = 0;
+            foreach (var r in c.GetProperty("refusals").EnumerateArray())
+            {
+                count++;
+                var install = r.GetProperty("install_id").GetString();
+                var e = Assert.Throws<ValidationException>(() =>
+                    Identity.Sign(secret, r.GetProperty("customer_id").GetString()!, install, r.GetProperty("timestamp").GetInt64()));
+                Assert.Equal("INVALID_ARGUMENT", e.Code);
+                Assert.Null(e.Status);
+                Assert.True(e.Fields!.ContainsKey("install_id"));
+            }
+            Assert.True(count >= 2);
+        }
+
+        [Fact]
         public void SignedIdentitySerialisesWithSnakeCaseNames()
         {
             var json = JsonSerializer.Serialize(Identity.Sign("lps_fake", "C1", "inst_1", 5));
@@ -166,6 +185,12 @@ namespace Loyaltte.Tests
                 expect.Add(v.GetProperty("install_bound").GetString()!);
                 lines.Add($"sign\t{secret}\t{B(cid)}\t{ts}\t-");
                 expect.Add(v.GetProperty("plain").GetString()!);
+            }
+            foreach (var r in c.GetProperty("refusals").EnumerateArray())
+            {
+                var install = r.GetProperty("install_id").GetString();
+                lines.Add($"sign\t{secret}\t{B(r.GetProperty("customer_id").GetString()!)}\t{r.GetProperty("timestamp").GetInt64()}\t{install}");
+                expect.Add("REFUSED");
             }
             foreach (var (h, b, e) in new[]
             {

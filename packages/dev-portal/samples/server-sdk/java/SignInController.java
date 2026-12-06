@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class SignInController {
     record SignInRequest(String installId) {}
 
-    private static final Pattern INSTALL_ID = Pattern.compile("[A-Za-z0-9._:-]{8,128}");
+    private static final Pattern INSTALL_ID = Pattern.compile("[A-Za-z0-9._-]{8,128}");
 
     @PostMapping("/loyaltte/sign-in")
     public ResponseEntity<?> signIn(@RequestBody SignInRequest body, Principal user) {

@@ -25,12 +25,18 @@ public final class Identity {
      * @param customerId your own customer id (or the customer's mobile number); signed as UTF-8 bytes
      * @param installId the install id the app sends; null for the older plain form
      * @param timestamp Unix seconds; null for now
+     * @throws ValidationException (code {@code INVALID_ARGUMENT}) when {@code installId} contains {@code ':'},
+     *     the separator of the signed parts. A {@code customerId} may contain {@code ':'}.
      */
     public static SignedIdentity sign(String secret, String customerId, String installId, Long timestamp) {
         if (secret == null || secret.isEmpty()) throw new IllegalArgumentException("secret must be your identify secret (lps_...)");
         if (customerId == null || customerId.isEmpty()) throw new IllegalArgumentException("customerId must be a non-empty string");
         if (installId != null && installId.isEmpty()) {
             throw new IllegalArgumentException("installId must be non-empty, or null for the older plain form");
+        }
+        // ':' joins the parts: an install id that holds one could make a signature fit two different (customer, install) pairs.
+        if (installId != null && installId.indexOf(':') >= 0) {
+            throw ValidationException.invalid("installId must not contain ':' (it separates the signed parts)", "install_id", "invalid");
         }
         long ts = timestamp == null ? Instant.now().getEpochSecond() : timestamp;
         String text = installId != null ? customerId + ":" + ts + ":" + installId : customerId + ":" + ts;

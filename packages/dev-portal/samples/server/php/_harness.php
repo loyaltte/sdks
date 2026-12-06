@@ -6,7 +6,11 @@ require __DIR__ . '/verify.php';
 while (($line = fgets(STDIN)) !== false) {
     $p = explode("\t", rtrim($line, "\n"));
     if ($p[0] === 'sign') {
-        echo signLoyaltteIdentity($p[1], base64_decode($p[2]), $p[4] === '-' ? null : $p[4], (int) $p[3])['signature'], "\n";
+        try {
+            echo signLoyaltteIdentity($p[1], base64_decode($p[2]), $p[4] === '-' ? null : $p[4], (int) $p[3])['signature'], "\n";
+        } catch (InvalidArgumentException $e) {
+            echo "REFUSED\n";
+        }
     } elseif ($p[0] === 'verify') {
         echo verifyLoyaltteSignature($p[1], base64_decode($p[3]), base64_decode($p[4]), (int) $p[2]) ? "true" : "false", "\n";
     }
