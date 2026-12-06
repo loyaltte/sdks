@@ -1,0 +1,44 @@
+{
+  "name": "identity",
+  "description": "How a customer is verified. The SDK never signs: the brand's server does, with the identify secret (Settings > App push), and hands the SDK a timestamp and signature. Server SDKs implement `sign`; client SDKs only pass the values on.",
+  "algorithm": {
+    "install_bound (use this)": "hex(HMAC-SHA256(secret, customer_id + ':' + timestamp + ':' + install_id)), sent with bind = 'install'",
+    "plain (older SDKs)": "hex(HMAC-SHA256(secret, customer_id + ':' + timestamp))",
+    "timestamp": "Unix seconds when signed. The server accepts +/- 900 seconds.",
+    "customer_id": "The brand's own customer id (or the customer's mobile number).",
+    "install_id": "The install id the SDK sends (SDK.installId). The brand's server gets it from the app when it asks for a signature."
+  },
+  "secret": "lps_contract_test_secret_0000000000",
+  "vectors": [
+    {
+      "customer_id": "KAV-1029",
+      "timestamp": 1794000000,
+      "install_id": "inst_3f2a9c1d7b",
+      "plain": "9de614c3865cbd87ada19fa2842b8eb90be17bf9c58e9be582b7a700860edcbd",
+      "install_bound": "b0391e59f35f679f6bf9e574927855340e09c584ea994da5c3b5b0bdd812747d"
+    },
+    {
+      "customer_id": "9876500001",
+      "timestamp": 1794000123,
+      "install_id": "inst_abcdefgh01",
+      "plain": "b2e2ffef2428aa6a94c5b39e43055bba378c64028e55ba22d577ccf08d0b067f",
+      "install_bound": "d89303904d2da1b2c8de3cdd4a9930920b8dc04e9b08db9d4f67098f6fccb904"
+    },
+    {
+      "customer_id": "Åsa/ü 日本",
+      "timestamp": 1794000999,
+      "install_id": "inst_unicode0001",
+      "plain": "d8a9c3bf9bb81797ec3be3a310d2215dbd466a6a4bbf3af34884892d07b3c93c",
+      "install_bound": "4fddbe6c9e2555c9774eb8f04260e1477078290d021888f975df428f3b93c7e8",
+      "note": "UTF-8 bytes"
+    }
+  ],
+  "client_rules": [
+    "Never compute, log or store the identify secret in an app or a page.",
+    "Keep the session returned by identify in secure storage (Keychain / Keystore / an HttpOnly-free secure store on web); never in logs.",
+    "A 404 from inbox, member or consent with a session means the session ended: drop it and tell the app to sign in again (identify). Do not retry.",
+    "sign-out clears the local session and install link even when the network call fails; retry the server call later (best effort).",
+    "identify, inbox, member and consent-with-session are online calls: when offline, fail fast with an error; never queue them.",
+    "An install secret (device_secret) is stored with the install id, in secure storage, and sent on every call for that install (header X-Loyaltte-Device-Secret)."
+  ]
+}

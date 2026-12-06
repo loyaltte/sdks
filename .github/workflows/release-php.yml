@@ -1,0 +1,61 @@
+# Publishes the PHP server SDK `loyaltte/loyaltte-php` when a `php-vX.Y.Z` tag is pushed to this repository.
+# Source in the private monorepo: packages/sdk-public/.github/workflows/release-php.yml (scripts/sync-public-sdks.sh copies it).
+#
+# Composer (Packagist) needs composer.json at a repository's root, so packages/sdk-php is mirrored to its own
+# read-only repository, github.com/loyaltte/sdk-php, as a subtree split: its `main` follows this folder and each
+# release gets a `vX.Y.Z` tag there. Packagist picks the tag up through its GitHub hook.
+# The push uses a deploy key that can write only to loyaltte/sdk-php, stored as SDK_PHP_DEPLOY_KEY in the
+# `php` environment of this repository (usable only by php-v* tags).
+# Release tags can only be created by organization admins (the "Protect release tags" ruleset).
+name: release-php
+
+on:
+  push:
+    tags: ["php-v[0-9]+.[0-9]+.[0-9]+*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-php
+  cancel-in-progress: false
+
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    environment: php
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.3", extensions: "curl, json", coverage: none, tools: composer:v2 }
+      - name: The tag matches the package version
+        working-directory: packages/sdk-php
+        run: |
+          v="$(sed -n "s/.*const VERSION = '\(.*\)';/\1/p" src/Version.php)"
+          [ "$GITHUB_REF_NAME" = "php-v$v" ] || { echo "tag $GITHUB_REF_NAME does not match src/Version.php ($v)"; exit 1; }
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - name: Test
+        working-directory: packages/sdk-php
+        run: |
+          composer validate --strict
+          composer install --no-interaction --no-progress
+          vendor/bin/phpunit
+          vendor/bin/phpstan analyse --no-progress
+      - name: Split packages/sdk-php and push it to loyaltte/sdk-php (main + tag)
+        env:
+          DEPLOY_KEY: ${{ secrets.SDK_PHP_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/sdk_php && chmod 600 ~/.ssh/sdk_php
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/sdk_php -o IdentitiesOnly=yes"
+          split="$(git subtree split --prefix=packages/sdk-php HEAD)"
+          git push git@github.com:loyaltte/sdk-php.git "$split:refs/heads/main" --force
+          if git ls-remote --tags git@github.com:loyaltte/sdk-php.git "refs/tags/v$VERSION" | grep -q .; then
+            echo "v$VERSION already exists on loyaltte/sdk-php: nothing to tag"
+          else
+            git push git@github.com:loyaltte/sdk-php.git "$split:refs/tags/v$VERSION"
+          fi
+          rm -f ~/.ssh/sdk_php

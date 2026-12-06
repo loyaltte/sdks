@@ -16,6 +16,17 @@ packages/sdk-flutter/example/dart_defines.local.json
 .dart_tool/
 .flutter-plugins-dependencies
 Pods/
+# server SDKs
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+packages/sdk-python/dist/
+packages/sdk-php/vendor/
+packages/sdk-php/composer.lock
+.phpunit.result.cache
+.phpunit.cache/
 # the sample apps' local settings (real push needs your own Firebase file; never commit either)
 # developer portal
 packages/dev-portal/dist/
