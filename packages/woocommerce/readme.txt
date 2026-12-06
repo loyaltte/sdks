@@ -4,7 +4,7 @@ Tags: loyalty, points, rewards, woocommerce, customer loyalty
 Requires at least: 6.3
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,6 +50,9 @@ Yes, with WP-CLI: `wp loyaltte sync-orders --since=2026-11-01`. Loyaltte accepts
 Yes, both are declared compatible.
 
 == Changelog ==
+
+= 0.1.1 =
+* Bundles Loyaltte PHP SDK 0.1.2: a TLS certificate failure (expired, self-signed, wrong host) is never retried, and bad input is refused locally with clearer errors. No settings change.
 
 = 0.1.0 =
 * First release: orders to bills, refunds to returns, order box with Retry now, My Account Points tab, WP-CLI back-fill, optional website tracking.
