@@ -6,7 +6,7 @@
  */
 
 define( 'ABSPATH', __DIR__ . '/' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- WordPress's own constant, faked for unit tests.
-define( 'LOYALTTE_WC_VERSION', '0.1.1' );
+define( 'LOYALTTE_WC_VERSION', '0.1.2' );
 
 $loyaltte_wc_root = dirname( __DIR__ );
 if ( ! is_file( $loyaltte_wc_root . '/lib/sdk/autoload.php' ) ) {

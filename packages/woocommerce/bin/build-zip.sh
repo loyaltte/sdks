@@ -17,8 +17,10 @@ cp -R "$here/includes" "$here/assets" "$here/lib" "$stage"/
 [ -d "$here/languages" ] && cp -R "$here/languages" "$stage"/
 cp "$here/../sdk-php/LICENSE" "$stage/lib/sdk/LICENSE-SDK-MIT"
 
-# Nothing else ships: no tests, composer files, phpcs/phpunit config, bin, e2e.
+# Nothing else ships: no tests, composer files, phpcs/phpunit config, bin, e2e, and no .wordpress-org
+# (listing banners, icons and screenshots go to the WordPress.org SVN /assets folder, not into the plugin).
 (cd "$here/build/stage" && zip -qr "$zip_path" loyaltte-for-woocommerce -x '*.DS_Store')
 rm -rf "$here/build/stage"
+if unzip -l "$zip_path" | grep -q '\.wordpress-org'; then echo "the zip must not contain .wordpress-org" >&2; exit 1; fi
 echo "$zip_path"
 unzip -l "$zip_path" | tail -1

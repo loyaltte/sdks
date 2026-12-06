@@ -20,8 +20,6 @@ class Loyaltte_WC_Plugin {
 	 * @return void
 	 */
 	public static function boot() {
-		load_plugin_textdomain( 'loyaltte-for-woocommerce', false, dirname( plugin_basename( LOYALTTE_WC_FILE ) ) . '/languages' );
-
 		$problem = self::environment_problem();
 		if ( null !== $problem ) {
 			add_action(

@@ -139,6 +139,10 @@ For your servers, with a secret key: [Node.js](/server-sdks/node/), [Python](/se
 
 A WordPress plugin: [WooCommerce](/platforms/woocommerce/). Installed from the zip on [GitHub Releases](https://github.com/loyaltte/sdks/releases). Tags `woocommerce-vX.Y.Z`.
 
+### 0.1.2 (6 Dec 2026)
+
+- **Fix:** ready for the WordPress.org directory: the bundled SDK no longer carries its own cURL transport (WordPress makes every call), the plugin no longer loads a translation folder it does not have, and it is tested with WordPress 7.1 and WooCommerce 11.3. No settings change; update by uploading the new zip.
+
 ### 0.1.1 (6 Dec 2026)
 
 - **Fix:** bundles the PHP SDK 0.1.2, so a TLS certificate failure (expired, self-signed, wrong host) is never retried and fails at once, and bad input is refused locally with clearer errors. No settings change; update by uploading the new zip.
