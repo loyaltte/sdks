@@ -4,7 +4,7 @@
     <AssemblyName>Loyaltte</AssemblyName>
     <RootNamespace>Loyaltte</RootNamespace>
     <PackageId>Loyaltte</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Authors>Loyaltte</Authors>
     <Company>Loyaltte</Company>
     <Description>The Loyaltte server SDK for .NET: record bills and returns, look customers up, send events, sign customers in for your mobile app and verify webhooks.</Description>
@@ -29,5 +29,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Loyaltte.Tests" />
+    <InternalsVisibleTo Include="ContractHarness" />
   </ItemGroup>
 </Project>

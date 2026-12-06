@@ -17,7 +17,7 @@ show a customer's points, tier, member card and inbox inside your own app.
 | PHP (server)                             | `packages/sdk-php`          | 0.1.1   | [README](packages/sdk-php/README.md)                       |
 | Python (server)                          | `packages/sdk-python`       | 0.1.1   | [README](packages/sdk-python/README.md)                    |
 | Java (server)                            | `packages/sdk-java`         | 0.1.1   | [README](packages/sdk-java/README.md)                      |
-| .NET (server)                            | `packages/sdk-dotnet`       | 0.1.0   | [README](packages/sdk-dotnet/README.md)                    |
+| .NET (server)                            | `packages/sdk-dotnet`       | 0.1.1   | [README](packages/sdk-dotnet/README.md)                    |
 | WooCommerce plugin                       | `packages/woocommerce`      | 0.1.0   | [readme](packages/woocommerce/readme.txt)                  |
 | Magento 2 module                         | `packages/magento`          | 0.1.0   | [README](packages/magento/README.md)                       |
 | API spec, contract tests and mock server | `packages/sdk-spec`         |         | [README](packages/sdk-spec/README.md)                      |

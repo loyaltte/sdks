@@ -1,4 +1,4 @@
-# Loyaltte 0.1.0 (.NET)
+# Loyaltte 0.1.1 (.NET)
 
 The Loyaltte server SDK for .NET: record bills and returns, look customers up, send website and app events, sign customers in for your mobile app and verify webhooks.
 
@@ -71,7 +71,7 @@ The SDK never changes an injected client's headers, `BaseAddress` or `Timeout` (
 
 ## Bills, money and idempotency
 
-Money is a `decimal` or a decimal **string** (`"4200.00"`), never a `double` or `float`: a floating-point number anywhere in a bill or return body throws `ArgumentException` before anything is sent. A `decimal` is sent as a string with the invariant culture, whatever the server's locale.
+Money is a `decimal` or a decimal **string** (`"4200.00"`), never a `double` or `float`: a floating-point number anywhere in a bill or return body, or an `amount` that is not decimal text like `"4200.00"`, throws `ValidationException` (code `INVALID_ARGUMENT`) before anything is sent. A `decimal` is sent as a string with the invariant culture, whatever the server's locale.
 
 `Bills.CreateAsync()` and `Returns.CreateAsync()` always send an `Idempotency-Key` (1 to 255 printable ASCII characters). Pass your own (an order reference is ideal) or the SDK makes a UUID. Every retry of the call reuses the same key, so a bill is never recorded twice: if the first try reached the server, the retry gets the first receipt back (`replayed: true`). To stay safe across a crash or a queue retry, pass the same key you used before; a failed call's exception carries it as `ex.IdempotencyKey`.
 
@@ -155,7 +155,7 @@ Every error extends `LoyaltteException`, which has `Status`, `Code`, `Fields`, `
 | `ApiConnectionException`      | no answer: DNS, connect, TLS, timeout                      |
 | `WebhookSignatureException`   | `Webhook.ConstructEvent()` failed                          |
 
-Bad arguments (an empty id, `.` or `..` as an id, a float amount, a key with odd characters) throw `ArgumentException` before anything is sent. A cancelled `CancellationToken` throws `OperationCanceledException`.
+Bad arguments (an empty id, `.` or `..` as an id, a float amount, a key with odd characters) throw `ValidationException` (`Status` null, code `INVALID_ARGUMENT`, `Fields` naming the input) before anything is sent; a refused key (`lak_`, `lps_`, odd characters) throws `LoyaltteException` with code `INVALID_KEY` when the client is built. A cancelled `CancellationToken` throws `OperationCanceledException`.
 
 ## Retries
 
@@ -170,7 +170,9 @@ Built in, following the contract: full-jitter exponential backoff (1 s, doubling
 
 ```sh
 dotnet test tests/Loyaltte.Tests              # xUnit, stub handler + HttpListener
-dotnet pack src/Loyaltte -c Release           # Loyaltte.0.1.0.nupkg (+ .snupkg) with this README and the MIT license
+dotnet pack src/Loyaltte -c Release           # Loyaltte.0.1.1.nupkg (+ .snupkg) with this README and the MIT license
+dotnet test tests/Loyaltte.Tests --filter PassesTheSharedServerContract   # the shared server contract (needs node and packages/sdk-spec; skips without)
+dotnet run --project tools/ContractHarness       # its stdin/stdout harness (tools/ContractHarness, not packed)
 dotnet run --project tools/Harness < cases    # the sign / verify stdin protocol used by packages/dev-portal samples
 ```
 

@@ -83,7 +83,9 @@ namespace Loyaltte.Tests
         [InlineData("lyt_live_a\u007f")]
         public void RefusesBadKeys(string key)
         {
-            var ex = Assert.Throws<ArgumentException>(() => new LoyaltteClient(key));
+            var ex = Assert.Throws<LoyaltteException>(() => new LoyaltteClient(key));
+            Assert.Equal("INVALID_KEY", ex.Code);
+            Assert.Null(ex.Status);
             if (key.Trim().Length > 3) Assert.DoesNotContain(key, ex.Message);
         }
 
@@ -115,7 +117,7 @@ namespace Loyaltte.Tests
             var r = stub.Requests[0];
             Assert.Equal("https://api.loyaltte.com/v1/customers/lookup?phone=%2B91%2098765%2F43210", r.Url);
             Assert.Equal("Bearer " + Key, r.Headers["Authorization"]);
-            Assert.Equal("dotnet/0.1.0", r.Headers["X-Loyaltte-SDK"]);
+            Assert.Equal("dotnet/0.1.1", r.Headers["X-Loyaltte-SDK"]);
             Assert.Equal(HttpMethod.Get, r.Method);
         }
 
@@ -123,15 +125,15 @@ namespace Loyaltte.Tests
         public void VersionMatchesPackage()
         {
             var v = typeof(LoyaltteClient).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false);
-            Assert.StartsWith("0.1.0", ((System.Reflection.AssemblyInformationalVersionAttribute)v[0]).InformationalVersion);
+            Assert.StartsWith("0.1.1", ((System.Reflection.AssemblyInformationalVersionAttribute)v[0]).InformationalVersion);
         }
 
         [Fact]
         public async Task LookupNeedsExactlyOne()
         {
             var (client, _, _) = Make(new StubHandler());
-            await Assert.ThrowsAsync<ArgumentException>(() => client.Customers.LookupAsync());
-            await Assert.ThrowsAsync<ArgumentException>(() => client.Customers.LookupAsync(phone: "1", email: "a@b.c"));
+            await Assert.ThrowsAsync<ValidationException>(() => client.Customers.LookupAsync());
+            await Assert.ThrowsAsync<ValidationException>(() => client.Customers.LookupAsync(phone: "1", email: "a@b.c"));
         }
 
         [Theory]
@@ -142,8 +144,8 @@ namespace Loyaltte.Tests
         public async Task RefusesBadIds(string id)
         {
             var (client, stub, _) = Make(new StubHandler());
-            await Assert.ThrowsAsync<ArgumentException>(() => client.Customers.RetrieveAsync(id));
-            await Assert.ThrowsAsync<ArgumentException>(() => client.Customers.PointsAsync(id));
+            await Assert.ThrowsAsync<ValidationException>(() => client.Customers.RetrieveAsync(id));
+            await Assert.ThrowsAsync<ValidationException>(() => client.Customers.PointsAsync(id));
             Assert.Empty(stub.Requests);
         }
 
@@ -190,12 +192,12 @@ namespace Loyaltte.Tests
         public async Task FloatsAreRefusedForMoneyBeforeSending()
         {
             var (client, stub, _) = Make(new StubHandler());
-            var e1 = await Assert.ThrowsAsync<ArgumentException>(() => client.Bills.CreateAsync(new { amount = 4200.5 }));
+            var e1 = await Assert.ThrowsAsync<ValidationException>(() => client.Bills.CreateAsync(new { amount = 4200.5 }));
             Assert.Contains("floating-point", e1.Message);
-            await Assert.ThrowsAsync<ArgumentException>(() => client.Bills.PreviewAsync(new { items = new[] { new { amount = 1.5f } } }));
-            await Assert.ThrowsAsync<ArgumentException>(() => client.Returns.CreateAsync(new Dictionary<string, object> { ["amount"] = 2.0d }));
-            await Assert.ThrowsAsync<ArgumentException>(() => client.Bills.CreateAsync(JsonDocument.Parse("{\"amount\":4200.5}").RootElement));
-            await Assert.ThrowsAsync<ArgumentException>(() => client.Bills.CreateAsync(new Dictionary<string, object> { ["x"] = new Dictionary<string, JsonElement> { ["total"] = JsonDocument.Parse("4200.5").RootElement } }));
+            await Assert.ThrowsAsync<ValidationException>(() => client.Bills.PreviewAsync(new { items = new[] { new { amount = 1.5f } } }));
+            await Assert.ThrowsAsync<ValidationException>(() => client.Returns.CreateAsync(new Dictionary<string, object> { ["amount"] = 2.0d }));
+            await Assert.ThrowsAsync<ValidationException>(() => client.Bills.CreateAsync(JsonDocument.Parse("{\"amount\":4200.5}").RootElement));
+            await Assert.ThrowsAsync<ValidationException>(() => client.Bills.CreateAsync(new Dictionary<string, object> { ["x"] = new Dictionary<string, JsonElement> { ["total"] = JsonDocument.Parse("4200.5").RootElement } }));
             Assert.Empty(stub.Requests);
         }
 
@@ -267,8 +269,34 @@ namespace Loyaltte.Tests
         public async Task RefusesBadIdempotencyKeys(string key)
         {
             var (client, stub, _) = Make(new StubHandler());
-            await Assert.ThrowsAsync<ArgumentException>(() => client.Bills.CreateAsync(new { amount = "1" }, key));
-            await Assert.ThrowsAsync<ArgumentException>(() => client.Returns.CreateAsync(new { amount = "1" }, key));
+            await Assert.ThrowsAsync<ValidationException>(() => client.Bills.CreateAsync(new { amount = "1" }, key));
+            await Assert.ThrowsAsync<ValidationException>(() => client.Returns.CreateAsync(new { amount = "1" }, key));
+            Assert.Empty(stub.Requests);
+        }
+
+        [Fact]
+        public async Task LocalRefusalsAreValidationErrorsWithFields()
+        {
+            var (client, stub, _) = Make(new StubHandler());
+            var empty = await Assert.ThrowsAsync<ValidationException>(() => client.Events.SendAsync(new object[0]));
+            Assert.Null(empty.Status);
+            Assert.Equal("INVALID_ARGUMENT", empty.Code);
+            Assert.Equal("empty", empty.Fields["events"].GetString());
+            await Assert.ThrowsAsync<ValidationException>(() => client.Visitors.IdentifyAsync("anon_1"));
+            Assert.Empty(stub.Requests);
+        }
+
+        [Theory]
+        [InlineData("4,200.10")]
+        [InlineData("-5")]
+        [InlineData("1e3")]
+        [InlineData("")]
+        [InlineData(" 12")]
+        public async Task RefusesMoneyTextThatIsNotDecimal(string amount)
+        {
+            var (client, stub, _) = Make(new StubHandler());
+            await Assert.ThrowsAsync<ValidationException>(() => client.Bills.CreateAsync(new { amount }));
+            await Assert.ThrowsAsync<ValidationException>(() => client.Returns.CreateAsync(new { amount = 1000 }));
             Assert.Empty(stub.Requests);
         }
 
@@ -276,7 +304,7 @@ namespace Loyaltte.Tests
         public async Task RefusesTooLongIdempotencyKey()
         {
             var (client, _, _) = Make(new StubHandler());
-            await Assert.ThrowsAsync<ArgumentException>(() => client.Bills.CreateAsync(new { amount = "1" }, new string('a', 256)));
+            await Assert.ThrowsAsync<ValidationException>(() => client.Bills.CreateAsync(new { amount = "1" }, new string('a', 256)));
         }
 
         // ---- retries ---------------------------------------------------------------------------------
@@ -303,15 +331,15 @@ namespace Loyaltte.Tests
         public async Task NonIdempotentPostRetriesOn429OnlyWithRetryAfter()
         {
             var (c1, s1, _) = Make(new StubHandler().Reply(429).Reply(200));
-            await Assert.ThrowsAsync<RateLimitException>(() => c1.Visitors.IdentifyAsync("v"));
+            await Assert.ThrowsAsync<RateLimitException>(() => c1.Visitors.IdentifyAsync("v", phone: "9876543210"));
             Assert.Single(s1.Requests);
 
             var (c2, s2, _) = Make(new StubHandler().Reply(429, "{}", ("Retry-After", "1")).Reply(200));
-            await c2.Visitors.IdentifyAsync("v");
+            await c2.Visitors.IdentifyAsync("v", phone: "9876543210");
             Assert.Equal(2, s2.Requests.Count);
 
             var (c3, s3, _) = Make(new StubHandler().Reply(503, "{}", ("Retry-After", "1")).Reply(200));
-            await Assert.ThrowsAsync<ApiException>(() => c3.Visitors.IdentifyAsync("v"));
+            await Assert.ThrowsAsync<ApiException>(() => c3.Visitors.IdentifyAsync("v", phone: "9876543210"));
             Assert.Single(s3.Requests);
         }
 
@@ -399,8 +427,8 @@ namespace Loyaltte.Tests
         [InlineData(422, typeof(ValidationException))]
         [InlineData(429, typeof(RateLimitException))]
         [InlineData(500, typeof(ApiException))]
-        [InlineData(418, typeof(LoyaltteException))]
-        [InlineData(302, typeof(LoyaltteException))]
+        [InlineData(418, typeof(ApiException))]
+        [InlineData(302, typeof(ApiException))]
         public async Task ErrorMapping(int status, Type type)
         {
             var (client, _, _) = Make(new StubHandler().Reply(status, "{\"error\":{\"code\":\"X\",\"message\":\"nope\",\"fields\":{\"scope\":\"bills:write\"},\"requestId\":\"req_1\"}}", ("Retry-After", "3")), maxRetries: 0);
@@ -483,8 +511,8 @@ namespace Loyaltte.Tests
         public async Task EventsValidate()
         {
             var (client, _, _) = Make(new StubHandler());
-            await Assert.ThrowsAsync<ArgumentException>(() => client.Events.SendAsync(new object[0]));
-            await Assert.ThrowsAsync<ArgumentException>(() => client.Events.SendAsync(new object[] { new { p = new string('x', 70000) } }));
+            await Assert.ThrowsAsync<ValidationException>(() => client.Events.SendAsync(new object[0]));
+            await Assert.ThrowsAsync<ValidationException>(() => client.Events.SendAsync(new object[] { new { p = new string('x', 70000) } }));
         }
 
         [Fact]

@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -72,13 +73,13 @@ namespace Loyaltte
         internal static string CheckSecretKey(string? secretKey)
         {
             if (string.IsNullOrWhiteSpace(secretKey))
-                throw new ArgumentException("Loyaltte needs your secret key (lyt_live_... or lyt_test_...), from Settings > API keys.", nameof(secretKey));
+                throw new LoyaltteException("Loyaltte needs your secret key (lyt_live_... or lyt_test_...), from Settings > API keys.", code: "INVALID_KEY");
             if (secretKey!.StartsWith("lak_", StringComparison.Ordinal))
-                throw new ArgumentException("That is a publishable key (lak_...), which belongs in apps and web pages. Server code needs a secret key (lyt_live_... or lyt_test_...).", nameof(secretKey));
+                throw new LoyaltteException("That is a publishable key (lak_...), which belongs in apps and web pages. Server code needs a secret key (lyt_live_... or lyt_test_...).", code: "INVALID_KEY");
             if (secretKey.StartsWith("lps_", StringComparison.Ordinal))
-                throw new ArgumentException("That is an identify secret (lps_...). Use it with Identity.Sign(); the API client needs a secret key (lyt_live_... or lyt_test_...).", nameof(secretKey));
+                throw new LoyaltteException("That is an identify secret (lps_...). Use it with Identity.Sign(); the API client needs a secret key (lyt_live_... or lyt_test_...).", code: "INVALID_KEY");
             if (!IsPrintableAscii(secretKey) || secretKey.IndexOf(' ') >= 0)
-                throw new ArgumentException("The secret key has stray whitespace or odd characters; check how you read it from your settings.", nameof(secretKey));
+                throw new LoyaltteException("The secret key has stray whitespace or odd characters; check how you read it from your settings.", code: "INVALID_KEY");
             return secretKey;
         }
 
@@ -94,7 +95,7 @@ namespace Loyaltte
         {
             if (key == null) return NewIdempotencyKey();
             if (key.Length == 0 || key.Length > 255 || !IsPrintableAscii(key))
-                throw new ArgumentException("idempotencyKey must be 1-255 printable ASCII characters", nameof(key));
+                throw Invalid.Argument("idempotencyKey must be 1-255 printable ASCII characters", "idempotency_key", "invalid");
             return key;
         }
 
@@ -125,17 +126,48 @@ namespace Loyaltte
             try
             {
                 var bytes = JsonSerializer.SerializeToUtf8Bytes(body, body.GetType(), strictMoney ? Strict : Lax);
+                if (strictMoney) CheckMoney(bytes);
                 return bytes;
             }
-            catch (JsonException ex) when (ex.InnerException is ArgumentException inner)
+            catch (JsonException ex) when (ex.InnerException is ValidationException inner)
             {
-                throw new ArgumentException(inner.Message, "body");
+                throw inner;
             }
             catch (JsonException ex)
             {
-                throw new ArgumentException("The body could not be serialised to JSON: " + ex.Message, "body");
+                throw Invalid.Argument("The body could not be serialised to JSON: " + ex.Message, "body", "invalid");
             }
         }
+
+        private static readonly Regex MoneyText = new Regex(@"^[0-9]+(\.[0-9]+)?$", RegexOptions.CultureInvariant);
+
+        // Every "amount" in a bill or return body is decimal text like "4200.00": a number or other text is refused.
+        private static void CheckMoney(byte[] bytes)
+        {
+            using var doc = JsonDocument.Parse(bytes);
+            CheckMoney(doc.RootElement);
+        }
+
+        private static void CheckMoney(JsonElement el)
+        {
+            if (el.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var p in el.EnumerateObject())
+                {
+                    if (p.Name == "amount" && p.Value.ValueKind != JsonValueKind.Null &&
+                        !(p.Value.ValueKind == JsonValueKind.String && MoneyText.IsMatch(p.Value.GetString()!)))
+                        throw MoneyError();
+                    CheckMoney(p.Value);
+                }
+            }
+            else if (el.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var i in el.EnumerateArray()) CheckMoney(i);
+            }
+        }
+
+        private static ValidationException MoneyError() =>
+            Invalid.Argument("amount must be decimal text like \"4200.00\" (digits with an optional decimal part), not a number", "amount", "must be a decimal string like \"4200.00\"");
 
         private static void RefuseFractions(JsonElement el)
         {
@@ -154,8 +186,8 @@ namespace Loyaltte
             }
         }
 
-        internal static ArgumentException FloatError() =>
-            new ArgumentException("floating-point numbers are not accepted for money; pass a decimal or a decimal string (e.g. \"4200.00\")", "body");
+        internal static ValidationException FloatError() =>
+            Invalid.Argument("floating-point numbers are not accepted for money; pass a decimal or a decimal string (e.g. \"4200.00\")", "amount", "must be a decimal string like \"4200.00\"");
 
         private sealed class DecimalAsStringConverter : JsonConverter<decimal>
         {
@@ -447,8 +479,7 @@ namespace Loyaltte
             if (status == 409) return new ConflictException(message, status, code, fields, requestId, ra);
             if (status == 400 || status == 422) return new ValidationException(message, status, code, fields, requestId, ra);
             if (status == 429) return new RateLimitException(message, status, code, fields, requestId, ra);
-            if (status >= 500) return new ApiException(message, status, code, fields, requestId, ra);
-            return new LoyaltteException(message, status, code, fields, requestId, ra);
+            return new ApiException(message, status, code, fields, requestId, ra);
         }
     }
 }
