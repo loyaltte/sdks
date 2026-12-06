@@ -21,6 +21,13 @@ export const versions = {
   "react-native": JSON.parse(read("sdk-react-native", "package.json")).version,
   flutter: grab(read("sdk-flutter", "pubspec.yaml"), /^version: ([\d.]+)/m, "Flutter"),
   spec: JSON.parse(read("sdk-spec", "package.json")).version,
+  // the server SDKs and the WooCommerce plugin
+  node: JSON.parse(read("sdk-node", "package.json")).version,
+  python: grab(read("sdk-python", "src", "loyaltte", "_version.py"), /__version__ = "([\d.]+)"/, "Python"),
+  php: grab(read("sdk-php", "src", "Version.php"), /VERSION = '([\d.]+)'/, "PHP"),
+  java: grab(read("sdk-java", "src", "main", "java", "com", "loyaltte", "Version.java"), /VERSION = "([\d.]+)"/, "Java"),
+  dotnet: grab(read("sdk-dotnet", "src", "Loyaltte", "Loyaltte.csproj"), /<Version>([\d.]+)<\/Version>/, ".NET"),
+  woocommerce: grab(read("woocommerce", "loyaltte-for-woocommerce.php"), /^\s*\* Version:\s+([\d.]+)/m, "WooCommerce"),
 };
 
 /** Git tag of each release in the public repository (github.com/loyaltte/sdks). */
@@ -30,6 +37,8 @@ export const tags = {
   web: `web-v${versions.web}`,
   "react-native": `react-native-v${versions["react-native"]}`,
   flutter: `flutter-v${versions.flutter}`,
+  java: `java-v${versions.java}`,
+  woocommerce: `woocommerce-v${versions.woocommerce}`,
 };
 
 if (import.meta.url === `file://${process.argv[1]}`) console.log(JSON.stringify({ versions, tags }, null, 2));

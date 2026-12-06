@@ -3,10 +3,26 @@ title: "Your servers"
 description: "What your server does with Loyaltte: sign customers in, call the REST API with a secret key, and receive signed webhooks."
 ---
 
-import { Tabs, TabItem, Aside } from "@astrojs/starlight/components";
+import { Tabs, TabItem, Aside, LinkCard, CardGrid } from "@astrojs/starlight/components";
 import Sample from "../../../components/Sample.astro";
 
 <p class="lead">Your server has three jobs: vouch for customers, call Loyaltte with a secret key when it needs to read or record something, and receive webhooks when something happens.</p>
+
+## Use an SDK
+
+For Node.js, Python, PHP, Java and .NET there is a server SDK. It does the four jobs below in a few lines each, retries safely, and records a bill exactly once. Pick yours:
+
+<CardGrid>
+  <LinkCard title="Node.js" description="@loyaltte/node on npm" href="/server-sdks/node/" />
+  <LinkCard title="Python" description="loyaltte on PyPI" href="/server-sdks/python/" />
+  <LinkCard title="PHP" description="loyaltte/loyaltte-php on Packagist" href="/server-sdks/php/" />
+  <LinkCard title="Java" description="com.github.loyaltte:sdks on JitPack" href="/server-sdks/java/" />
+  <LinkCard title=".NET" description="NuGet release coming soon" href="/server-sdks/dotnet/" />
+</CardGrid>
+
+Running WooCommerce? The [WooCommerce plugin](/platforms/woocommerce/) needs no code at all.
+
+Another language, or you would rather not add a dependency? Everything below works with plain HTTP and `curl`.
 
 ## 1. Vouch for customers
 

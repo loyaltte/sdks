@@ -90,6 +90,16 @@ The signature is the hex **HMAC-SHA256**, keyed with the signing secret, of the 
   </TabItem>
 </Tabs>
 
+With a server SDK, verifying and parsing is one call. Each takes the secret, the `Loyaltte-Signature` header and the raw body, and throws a signature error you answer with a 400:
+
+| Language | The call | Full example |
+| --- | --- | --- |
+| Node.js | `Loyaltte.webhooks.constructEvent({ secret, header, rawBody })` | [Node.js](/server-sdks/node/#4-verify-a-webhook) |
+| Python | `webhooks.construct_event(secret, header, raw_body)` | [Python](/server-sdks/python/#4-verify-a-webhook) |
+| PHP | `\Loyaltte\Webhook::constructEvent($secret, $header, $rawBody)` | [PHP](/server-sdks/php/#4-verify-a-webhook) |
+| Java | `Webhook.constructEvent(secret, header, rawBody)` | [Java](/server-sdks/java/#4-verify-a-webhook) |
+| .NET | `Webhook.ConstructEvent(secret, header, rawBody)` | [.NET](/server-sdks/dotnet/#4-verify-a-webhook) |
+
 Each of these runs in this portal's checks against ten cases: a valid delivery, a rotation, a tampered body, a wrong secret, a timestamp just outside and just inside the five minutes, one from the future, a missing timestamp, a missing signature and garbage.
 
 ## Answer quickly, and retries

@@ -97,6 +97,24 @@ Swift package and CocoaPod `LoyaltteSDK`. Tags `vX.Y.Z`.
 - First real release: a Flutter plugin that bridges to the native Android core (`android-v0.1.1`) and the iOS core (`v1.0.0`), over Pigeon. Installs as a git dependency; no registry account.
 - init, track, flush, verified identify and sign-out, push registration and receipts, inbox, member card, channel consent, opt-out, status; the native listener and delegate as `Loyaltte.events`; typed `LoyaltteException` with the native codes.
 
+## Server SDKs
+
+For your servers, with a secret key: [Node.js](/server-sdks/node/), [Python](/server-sdks/python/), [PHP](/server-sdks/php/), [Java](/server-sdks/java/) and [.NET](/server-sdks/dotnet/). Each has its own version; the Java tag in the public repository is `java-vX.Y.Z`.
+
+### 0.1.0 (6 Dec 2026)
+
+- First release of the server SDKs: `@loyaltte/node` on npm, `loyaltte` on PyPI, `loyaltte/loyaltte-php` on Packagist, `com.github.loyaltte:sdks:java-v0.1.0` on JitPack. The .NET package `Loyaltte` is written and tested; its NuGet release is coming soon.
+- One shared contract for all five, so they behave the same: retries with backoff that honour `Retry-After` and never sleep more than 300 s in a call, an idempotency key on every bill and return that is reused on each retry and exposed on the error, money as decimal strings, https-only base URLs, events sent in batches of at most 100 events and 64 KiB, and one typed error class per kind of failure.
+- Each signs customers in for the app SDKs and verifies webhooks against the raw body.
+
+## WooCommerce
+
+A WordPress plugin: [WooCommerce](/platforms/woocommerce/). Installed from the zip on [GitHub Releases](https://github.com/loyaltte/sdks/releases). Tags `woocommerce-vX.Y.Z`.
+
+### 0.1.0 (6 Dec 2026)
+
+- First release: orders become bills when they reach the status you choose, refunds become returns, an order box with **Retry now**, back-fill with `wp loyaltte sync-orders`, optional website tracking, and an optional My Account **Points** tab that is off by default.
+
 ## API spec
 
 `packages/sdk-spec`, version 1.1.0. The SDK surface and the server API in one OpenAPI document, the contract test suite and the mock server.
