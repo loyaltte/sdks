@@ -1,4 +1,4 @@
-# loyaltte 0.1.0 (Python)
+# loyaltte 0.1.1 (Python)
 
 The Loyaltte server SDK for Python: record bills and returns, look up customers and their points, send events, sign customers in to your app, and verify webhooks.
 
@@ -144,7 +144,7 @@ All errors derive from `LoyaltteError` (`status`, `code`, `message`, `fields`, `
 | `PermissionDeniedError` | 403: the key lacks a permission (`fields["scope"]`) or the plan lacks the feature |
 | `NotFoundError`         | 404                                                                               |
 | `ConflictError`         | 409                                                                               |
-| `ValidationError`       | 400, 422 (`fields` names each input)                                              |
+| `ValidationError`       | 400, 422 (`fields` names each input), and any argument refused locally: status `None`, code `INVALID_ARGUMENT` (`InvalidArgumentError`, also a `ValueError`; `InvalidMoneyError` also a `TypeError`) |
 | `RateLimitError`        | 429 (`retry_after` seconds)                                                       |
 | `ApiError`              | 5xx                                                                               |
 | `APIConnectionError`    | no answer: DNS, connect, TLS, reset, timeout                                      |

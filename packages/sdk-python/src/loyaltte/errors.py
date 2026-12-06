@@ -73,5 +73,23 @@ class APIConnectionError(LoyaltteError):
     """No answer: DNS, connect, TLS, reset or timeout. The request may or may not have been processed."""
 
 
+class InvalidArgumentError(ValidationError, ValueError):
+    """A local refusal of an argument, before any request (status None, code INVALID_ARGUMENT)."""
+
+    def __init__(self, message: str, fields: Optional[Dict[str, Any]] = None) -> None:
+        super().__init__(message, code="INVALID_ARGUMENT", fields=fields)
+
+
+class InvalidMoneyError(InvalidArgumentError, TypeError):
+    """An amount that is not a decimal string (a float, a number, ``"4,200"``): refused before any request."""
+
+
+class InvalidKeyError(LoyaltteError, ValueError):
+    """The secret key was refused when the client was built (a publishable key, an identify secret, odd characters)."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message, code="INVALID_KEY")
+
+
 class WebhookSignatureError(LoyaltteError):
     """The webhook's signature is missing, malformed, wrong or outside the tolerance window."""
