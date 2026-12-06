@@ -10,7 +10,7 @@
 #
 # The Java server SDK (packages/sdk-java) is built from java-v* tags the same way:
 #   git tag java-v0.1.0 && git push origin java-v0.1.0
-#   com.github.loyaltte.sdks:loyaltte-java:java-v0.1.0
+#   com.github.loyaltte:sdks:java-v0.1.0   (one module, so JitPack names it after the repository)
 jdk:
   - openjdk17
 install:
