@@ -84,6 +84,12 @@ for (const v of identity.vectors) {
   if (hmac(`${v.customer_id}:${v.timestamp}:${v.install_id}`) !== v.install_bound)
     fail(`identity bound vector for ${v.customer_id} is wrong`);
 }
+for (const r of identity.refusals)
+  if (r.field !== "install_id" || !r.install_id.includes(":"))
+    fail(`identity refusal "${r.note}" must be an install id with ':'`);
+const refused = identity.refusals.find((r) => r.customer_id === "a");
+if (refused && hmac(`a:${refused.timestamp}:${refused.install_id}`) !== hmac(`a:${refused.timestamp}:${refused.timestamp}:b`))
+  fail("identity refusal 'same signed text' does not collide");
 const retry = rules("retry");
 for (const e of retry.examples) {
   const want = Math.min(

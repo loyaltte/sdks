@@ -38,7 +38,7 @@ An app SDK never decides who the customer is. Your server vouches for the logged
 
 <Sample file="server-sdk/node/sign-in.ts" region="sign-in" title="sign-in.ts" />
 
-This is Express; the call is the same in any framework. `Loyaltte.signIdentity` returns `{ customer_id, timestamp, signature, bind }`, and your app gives those to its SDK's `identify`. The signature is valid for 15 minutes.
+This is Express; the call is the same in any framework. `Loyaltte.signIdentity` returns `{ customer_id, timestamp, signature, bind }`, and your app gives those to its SDK's `identify`. The signature is valid for 15 minutes. An `installId` containing `:` is refused with a `ValidationError` (code `INVALID_ARGUMENT`), because `:` is the separator of the signed text. A customer id may contain `:` (a Shopify `gid://shopify/Customer/123`, say).
 
 ## 2. Record a bill
 
@@ -88,7 +88,7 @@ Built in, and the same in every server SDK: up to 8 attempts with exponential ba
 
 ## Versions and requirements
 
-Node 18 or newer. Version 0.1.1. Zero runtime dependencies. ES modules, CommonJS and TypeScript types are in the package.
+Node 18 or newer. Version 0.1.2. Zero runtime dependencies. ES modules, CommonJS and TypeScript types are in the package.
 
 [npm](https://www.npmjs.com/package/@loyaltte/node) · [Source](https://github.com/loyaltte/sdks/tree/main/packages/sdk-node) · [Changelog](/changelog/#server-sdks) · [Versioning](/versioning/)
 

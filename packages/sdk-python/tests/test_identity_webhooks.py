@@ -9,7 +9,7 @@ from typing import List, Tuple
 
 import pytest
 
-from loyaltte import WebhookSignatureError, sign_identity, webhooks
+from loyaltte import InvalidArgumentError, ValidationError, WebhookSignatureError, sign_identity, webhooks
 
 ROOT = Path(__file__).resolve().parents[1]
 IDENTITY = json.loads((ROOT.parents[0] / "sdk-spec" / "contract" / "rules" / "identity.json").read_text("utf-8"))
@@ -42,6 +42,15 @@ def test_sign_defaults_timestamp_and_validates() -> None:
         sign_identity(SECRET, "")
     with pytest.raises(ValueError):
         sign_identity(SECRET, "c1", timestamp=1.5)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("r", IDENTITY["refusals"], ids=lambda r: r["note"])
+def test_sign_refuses_a_colon_in_the_install_id(r: dict) -> None:  # type: ignore[type-arg]
+    with pytest.raises(InvalidArgumentError) as caught:
+        sign_identity(SECRET, r["customer_id"], r["install_id"], r["timestamp"])
+    assert isinstance(caught.value, ValidationError) and isinstance(caught.value, ValueError)
+    assert caught.value.code == "INVALID_ARGUMENT" and caught.value.status is None
+    assert caught.value.fields == {"install_id": "invalid"}
 
 
 def test_verify_valid_and_rotation() -> None:
@@ -114,6 +123,9 @@ def test_harness_protocol() -> None:
         cid = b64(v["customer_id"].encode())
         cases.append((f"sign\t{SECRET}\t{cid}\t{v['timestamp']}\t{v['install_id']}", v["install_bound"]))
         cases.append((f"sign\t{SECRET}\t{cid}\t{v['timestamp']}\t-", v["plain"]))
+    for r in IDENTITY["refusals"]:
+        cid = b64(r["customer_id"].encode())
+        cases.append((f"sign\t{SECRET}\t{cid}\t{r['timestamp']}\t{r['install_id']}", "REFUSED"))
     other = mac(NOW, b"tampered")
     wh = [
         (f"t={NOW},v1={mac(NOW)}", BODY, "true"),

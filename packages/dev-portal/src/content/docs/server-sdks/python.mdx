@@ -36,7 +36,7 @@ An app SDK never decides who the customer is. Your server vouches for the logged
 
 <Sample file="server-sdk/python/sign_in.py" region="sign-in" title="sign_in.py" />
 
-This is Flask. In FastAPI it is the same call: `return sign_identity(secret, user.id, body.install_id)`. The result has `customer_id`, `timestamp`, `signature` and `bind`, and your app gives those to its SDK's `identify`. The signature is valid for 15 minutes.
+This is Flask. In FastAPI it is the same call: `return sign_identity(secret, user.id, body.install_id)`. The result has `customer_id`, `timestamp`, `signature` and `bind`, and your app gives those to its SDK's `identify`. The signature is valid for 15 minutes. An `install_id` containing `:` is refused with `InvalidArgumentError` (code `INVALID_ARGUMENT`), because `:` is the separator of the signed text. A customer id may contain `:` (a Shopify `gid://shopify/Customer/123`, say).
 
 ## 2. Record a bill
 
@@ -86,7 +86,7 @@ Built in, and the same in every server SDK: up to 8 attempts with exponential ba
 
 ## Versions and requirements
 
-Python 3.9 or newer. Version 0.1.1. No dependencies. The package is typed (`py.typed`).
+Python 3.9 or newer. Version 0.1.2. No dependencies. The package is typed (`py.typed`).
 
 [PyPI](https://pypi.org/project/loyaltte/) · [Source](https://github.com/loyaltte/sdks/tree/main/packages/sdk-python) · [Changelog](/changelog/#server-sdks) · [Versioning](/versioning/)
 

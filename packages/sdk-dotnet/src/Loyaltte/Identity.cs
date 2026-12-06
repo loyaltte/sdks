@@ -38,6 +38,8 @@ namespace Loyaltte
         /// Install-bound (use this): hex HMAC-SHA256 of <c>customer:timestamp:install</c>, bind "install".
         /// Plain (older SDKs, when <paramref name="installId"/> is null): <c>customer:timestamp</c>, bind null.
         /// The server accepts a timestamp within 900 seconds. UTF-8 bytes.
+        /// An <paramref name="installId"/> containing ':' (the separator) is refused with a
+        /// <see cref="ValidationException"/>, code INVALID_ARGUMENT. A <paramref name="customerId"/> may contain ':'.
         /// </summary>
         public static SignedIdentity Sign(string secret, string customerId, string? installId = null, long? timestamp = null)
         {
@@ -45,6 +47,9 @@ namespace Loyaltte
             if (string.IsNullOrEmpty(customerId)) throw new ArgumentException("customerId must be a non-empty string", nameof(customerId));
             if (installId != null && installId.Length == 0)
                 throw new ArgumentException("installId must be non-empty, or null for the older plain form", nameof(installId));
+            // ':' joins the parts: an install id that holds one could make a signature fit two different (customer, install) pairs.
+            if (installId != null && installId.IndexOf(':') >= 0)
+                throw Invalid.Argument("installId must not contain ':' (it separates the signed parts)", "install_id", "invalid");
             var ts = timestamp ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             string text;
             if (installId != null)

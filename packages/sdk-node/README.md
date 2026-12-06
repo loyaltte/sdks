@@ -1,4 +1,4 @@
-# @loyaltte/node 0.1.1
+# @loyaltte/node 0.1.2
 
 Loyaltte for Node.js servers: record bills and returns **exactly once**, look up customers and their points, send events, sign customers in for the app SDKs, and verify webhooks.
 
@@ -133,7 +133,7 @@ app.post("/loyaltte/sign-in", (req, res) => {
   const customerId = req.session?.customerId; // YOUR login: never trust an id sent by the app
   if (!customerId) return res.sendStatus(401);
   const { installId } = req.body; // the app's SDK installId
-  if (typeof installId !== "string" || !/^[A-Za-z0-9._:-]{8,128}$/.test(installId))
+  if (typeof installId !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(installId))
     return res.sendStatus(400);
 
   res.set("Cache-Control", "no-store").json(
@@ -146,7 +146,7 @@ app.post("/loyaltte/sign-in", (req, res) => {
 });
 ```
 
-`signIdentity` returns `{ customer_id, timestamp, signature, bind }`. The signature is the hex HMAC-SHA256 of `customer_id:timestamp:install_id` and is valid for 15 minutes.
+`signIdentity` returns `{ customer_id, timestamp, signature, bind }`. The signature is the hex HMAC-SHA256 of `customer_id:timestamp:install_id` and is valid for 15 minutes. An `installId` containing `:` is refused with a `ValidationError` (code `INVALID_ARGUMENT`), because `:` is the separator of the signed text. A customer id may contain `:` (a Shopify `gid://shopify/Customer/123`, say).
 
 ## Webhooks
 

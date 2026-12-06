@@ -25,6 +25,8 @@ export interface SignedIdentity {
 /**
  * Signs a customer in: hex HMAC-SHA256, keyed with the identify secret, of `<customerId>:<timestamp>[:<installId>]`
  * (UTF-8). Hand the result to your app, which passes it to the Loyaltte SDK's `identify`.
+ * `:` joins the parts, so an install id containing one is refused (ValidationError, `INVALID_ARGUMENT`).
+ * A customer id may contain `:` (for example a Shopify `gid://shopify/Customer/123`).
  */
 export function signIdentity({
   secret,
@@ -38,6 +40,10 @@ export function signIdentity({
     throw invalidArgument("customerId is required.", { customerId: "required" });
   if (installId !== undefined && (typeof installId !== "string" || installId === ""))
     throw invalidArgument("installId must be a non-empty string.", { installId: "invalid" });
+  if (installId?.includes(":"))
+    throw invalidArgument("installId must not contain ':' (it separates the signed parts).", {
+      installId: "invalid",
+    });
   const ts = timestamp ?? Math.floor(Date.now() / 1000);
   if (!Number.isSafeInteger(ts) || ts < 0)
     throw invalidArgument("timestamp is whole unix seconds.", { timestamp: "invalid" });

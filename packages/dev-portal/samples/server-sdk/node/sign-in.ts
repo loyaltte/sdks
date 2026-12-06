@@ -10,7 +10,7 @@ app.post("/loyaltte/sign-in", (req, res) => {
   if (!customerId) return res.sendStatus(401);
 
   const { installId } = req.body; // the app sends the SDK's install id
-  if (typeof installId !== "string" || !/^[A-Za-z0-9._:-]{8,128}$/.test(installId))
+  if (typeof installId !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(installId))
     return res.sendStatus(400);
 
   res.set("Cache-Control", "no-store").json(

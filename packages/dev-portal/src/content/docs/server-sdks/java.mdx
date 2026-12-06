@@ -14,7 +14,7 @@ Use this on your **server only**: it holds a secret key. Apps and web pages use 
 
 ## Install
 
-From [JitPack](https://jitpack.io/#loyaltte/sdks), built from the `java-v0.1.1` tag of the public repository. JitPack names it after the repository: `com.github.loyaltte:sdks`. It needs **Java 11 or newer**.
+From [JitPack](https://jitpack.io/#loyaltte/sdks), built from the `java-v0.1.2` tag of the public repository. JitPack names it after the repository: `com.github.loyaltte:sdks`. It needs **Java 11 or newer**.
 
 <Tabs syncKey="java-build">
   <TabItem label="Gradle">
@@ -45,7 +45,7 @@ An app SDK never decides who the customer is. Your server vouches for the logged
 
 <Sample file="server-sdk/java/SignInController.java" region="sign-in" title="SignInController.java" />
 
-This is Spring Boot; the call is the same in any framework. `Identity.sign(...)` returns a `SignedIdentity`: `toMap()` gives `customer_id`, `timestamp`, `signature` and `bind`, which your app gives to its SDK's `identify`. The signature is valid for 15 minutes.
+This is Spring Boot; the call is the same in any framework. `Identity.sign(...)` returns a `SignedIdentity`: `toMap()` gives `customer_id`, `timestamp`, `signature` and `bind`, which your app gives to its SDK's `identify`. The signature is valid for 15 minutes. An `installId` containing `:` is refused with a `ValidationException` (code `INVALID_ARGUMENT`), because `:` is the separator of the signed text. A customer id may contain `:` (a Shopify `gid://shopify/Customer/123`, say).
 
 ## 2. Record a bill
 
@@ -97,7 +97,7 @@ One Java-only difference: when a connection drops before any reply arrives, Java
 
 ## Versions and requirements
 
-Java 11 or newer. Version 0.1.1, tag `java-v0.1.1`. No runtime dependencies.
+Java 11 or newer. Version 0.1.2, tag `java-v0.1.2`. No runtime dependencies.
 
 [JitPack](https://jitpack.io/#loyaltte/sdks) · [Source](https://github.com/loyaltte/sdks/tree/main/packages/sdk-java) · [Changelog](/changelog/#server-sdks) · [Versioning](/versioning/)
 

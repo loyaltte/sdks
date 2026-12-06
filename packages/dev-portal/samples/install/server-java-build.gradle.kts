@@ -4,6 +4,6 @@ repositories {
 }
 
 dependencies {
-    implementation("com.github.loyaltte:sdks:java-v0.1.1")
+    implementation("com.github.loyaltte:sdks:java-v0.1.2")
 }
 // endregion

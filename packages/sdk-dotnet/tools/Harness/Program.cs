@@ -26,7 +26,14 @@ namespace Loyaltte.Harness
                 {
                     var customer = Encoding.UTF8.GetString(Convert.FromBase64String(parts[2]));
                     var install = parts[4] == "-" ? null : parts[4];
-                    output.WriteLine(Identity.Sign(parts[1], customer, install, long.Parse(parts[3])).Signature);
+                    try
+                    {
+                        output.WriteLine(Identity.Sign(parts[1], customer, install, long.Parse(parts[3])).Signature);
+                    }
+                    catch (ValidationException)
+                    {
+                        output.WriteLine("REFUSED");
+                    }
                 }
                 else if (parts[0] == "verify" && parts.Length == 5)
                 {

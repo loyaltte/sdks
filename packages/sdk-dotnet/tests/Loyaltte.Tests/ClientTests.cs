@@ -117,7 +117,7 @@ namespace Loyaltte.Tests
             var r = stub.Requests[0];
             Assert.Equal("https://api.loyaltte.com/v1/customers/lookup?phone=%2B91%2098765%2F43210", r.Url);
             Assert.Equal("Bearer " + Key, r.Headers["Authorization"]);
-            Assert.Equal("dotnet/0.1.1", r.Headers["X-Loyaltte-SDK"]);
+            Assert.Equal("dotnet/0.1.2", r.Headers["X-Loyaltte-SDK"]);
             Assert.Equal(HttpMethod.Get, r.Method);
         }
 
@@ -125,7 +125,7 @@ namespace Loyaltte.Tests
         public void VersionMatchesPackage()
         {
             var v = typeof(LoyaltteClient).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false);
-            Assert.StartsWith("0.1.1", ((System.Reflection.AssemblyInformationalVersionAttribute)v[0]).InformationalVersion);
+            Assert.StartsWith("0.1.2", ((System.Reflection.AssemblyInformationalVersionAttribute)v[0]).InformationalVersion);
         }
 
         [Fact]

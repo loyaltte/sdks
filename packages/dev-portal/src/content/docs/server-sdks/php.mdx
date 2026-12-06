@@ -44,7 +44,7 @@ And the Laravel version, with both routes:
 
 <Sample file="server-sdk/php/laravel.php" region="laravel" title="routes/web.php" />
 
-Your route calls it with your own session's customer and the request body. The result has `customer_id`, `timestamp`, `signature` and `bind`, and your app gives those to its SDK's `identify`. The signature is valid for 15 minutes.
+Your route calls it with your own session's customer and the request body. The result has `customer_id`, `timestamp`, `signature` and `bind`, and your app gives those to its SDK's `identify`. The signature is valid for 15 minutes. An `install_id` containing `:` is refused with a `ValidationError` (code `INVALID_ARGUMENT`), because `:` is the separator of the signed text. A customer id may contain `:` (a Shopify `gid://shopify/Customer/123`, say).
 
 ## 2. Record a bill
 
@@ -98,7 +98,7 @@ Built in, and the same in every server SDK: up to 8 attempts with exponential ba
 
 ## Versions and requirements
 
-PHP 7.4 or newer with `ext-curl` and `ext-json`. Version 0.1.2. No other dependencies.
+PHP 7.4 or newer with `ext-curl` and `ext-json`. Version 0.1.3. No other dependencies.
 
 [Packagist](https://packagist.org/packages/loyaltte/loyaltte-php) · [Source](https://github.com/loyaltte/sdks/tree/main/packages/sdk-php) · [Changelog](/changelog/#server-sdks) · [Versioning](/versioning/)
 

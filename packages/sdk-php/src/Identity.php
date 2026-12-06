@@ -13,7 +13,8 @@ final class Identity
     /**
      * Hex HMAC-SHA256, keyed with the identify secret, of "<customer_id>:<timestamp>:<install_id>" (install-bound,
      * `bind` = "install") or, without an install id, of "<customer_id>:<timestamp>" (`bind` = null, older SDKs).
-     * The strings are hashed as the UTF-8 bytes you pass in.
+     * The strings are hashed as the UTF-8 bytes you pass in. An install id containing ':' is refused
+     * with a ValidationError (status null, code INVALID_ARGUMENT, `fields` naming install_id). A customer id may contain ':'.
      *
      * @return array{customer_id: string, timestamp: int, signature: string, bind: string|null}
      */
@@ -24,6 +25,10 @@ final class Identity
         }
         if ($customerId === '') {
             throw new ValidationError('customer_id is empty.');
+        }
+        // ':' joins the parts: an install id that holds one could make a signature fit two different (customer, install) pairs.
+        if ($installId !== null && strpos($installId, ':') !== false) {
+            throw new ValidationError("install_id must not contain ':' (it separates the signed parts).", null, 'INVALID_ARGUMENT', ['install_id' => 'invalid']);
         }
         $timestamp = $timestamp ?? time();
         $bound = $installId !== null && $installId !== '';

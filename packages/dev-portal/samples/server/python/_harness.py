@@ -13,7 +13,10 @@ for line in sys.stdin:
     parts = line.rstrip("\n").split("\t")
     if parts[0] == "sign":
         _, secret, customer, ts, install = parts
-        print(sign_loyaltte_identity(secret, b64(customer), None if install == "-" else install, int(ts))["signature"])
+        try:
+            print(sign_loyaltte_identity(secret, b64(customer), None if install == "-" else install, int(ts))["signature"])
+        except ValueError:
+            print("REFUSED")
     elif parts[0] == "verify":
         _, secret, now, header, body = parts
         print("true" if verify_loyaltte_signature(secret, b64(header), base64.b64decode(body), int(now)) else "false")

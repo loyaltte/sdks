@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Loyaltte\Tests;
 
 use Loyaltte\Identity;
+use Loyaltte\ValidationError;
 use Loyaltte\Webhook;
 use Loyaltte\WebhookSignatureError;
 use PHPUnit\Framework\TestCase;
@@ -45,6 +46,22 @@ final class IdentityWebhookTest extends TestCase
             $plain = Identity::sign($c['secret'], $v['customer_id'], null, $v['timestamp']);
             self::assertSame($v['plain'], $plain['signature']);
             self::assertNull($plain['bind']);
+        }
+    }
+
+    public function testSignRefusesAColonInTheInstallIdOnly(): void
+    {
+        $c = $this->contract();
+        self::assertGreaterThanOrEqual(2, count($c['refusals']));
+        foreach ($c['refusals'] as $r) {
+            try {
+                Identity::sign($c['secret'], $r['customer_id'], $r['install_id'], $r['timestamp']);
+                self::fail('not refused: ' . $r['note']);
+            } catch (ValidationError $e) {
+                self::assertSame('INVALID_ARGUMENT', $e->errorCode, $r['note']);
+                self::assertNull($e->status);
+                self::assertArrayHasKey('install_id', $e->fields);
+            }
         }
     }
 
@@ -131,6 +148,10 @@ final class IdentityWebhookTest extends TestCase
             $expect[] = $v['install_bound'];
             $lines[] = implode("\t", ['sign', $c['secret'], base64_encode($v['customer_id']), $v['timestamp'], '-']);
             $expect[] = $v['plain'];
+        }
+        foreach ($c['refusals'] as $r) {
+            $lines[] = implode("\t", ['sign', $c['secret'], base64_encode($r['customer_id']), $r['timestamp'], $r['install_id']]);
+            $expect[] = 'REFUSED';
         }
         $now = self::NOW;
         $body = $this->body();

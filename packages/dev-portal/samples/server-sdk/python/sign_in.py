@@ -15,7 +15,7 @@ def loyaltte_sign_in():
         return "", 401
 
     install_id = (request.get_json(silent=True) or {}).get("installId", "")  # the SDK's install id
-    if not re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", str(install_id)):
+    if not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", str(install_id)):
         return "", 400
 
     signed = sign_identity(

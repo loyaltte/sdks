@@ -12,6 +12,9 @@ public final class LoyaltteSign {
      * Pass installId = null for the older plain form "customerId:timestamp".
      */
     public static Signed signIdentity(String identifySecret, String customerId, String installId, long timestamp) throws Exception {
+        if (installId != null && installId.contains(":")) {
+            throw new IllegalArgumentException("installId must not contain ':' (it separates the signed parts)");
+        }
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(identifySecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
         String text = installId == null ? customerId + ":" + timestamp : customerId + ":" + timestamp + ":" + installId;

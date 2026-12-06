@@ -5,7 +5,9 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -19,7 +21,10 @@ type Signed struct {
 // SignLoyaltteIdentity is the hex HMAC-SHA256, keyed with your identify secret, of "<customerID>:<timestamp>:<installID>".
 // Pass timestamp 0 to use the current time. An empty installID gives the older plain form "<customerID>:<timestamp>"
 //.
-func SignLoyaltteIdentity(identifySecret, customerID, installID string, timestamp int64) Signed {
+func SignLoyaltteIdentity(identifySecret, customerID, installID string, timestamp int64) (Signed, error) {
+	if strings.Contains(installID, ":") {
+		return Signed{}, errors.New("installID must not contain ':' (it separates the signed parts)")
+	}
 	if timestamp == 0 {
 		timestamp = time.Now().Unix()
 	}
@@ -29,7 +34,7 @@ func SignLoyaltteIdentity(identifySecret, customerID, installID string, timestam
 	}
 	mac := hmac.New(sha256.New, []byte(identifySecret))
 	mac.Write([]byte(text))
-	return Signed{CustomerID: customerID, Timestamp: timestamp, Signature: hex.EncodeToString(mac.Sum(nil))}
+	return Signed{CustomerID: customerID, Timestamp: timestamp, Signature: hex.EncodeToString(mac.Sum(nil))}, nil
 }
 
 // endregion

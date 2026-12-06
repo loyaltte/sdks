@@ -74,13 +74,13 @@ Not part of the Loyaltte API: only of the mock.
 
 Everything above is for the SDKs inside apps and pages (publishable key, `/api/v1/sdk/*`). A **server SDK** calls the Server API (`/v1/*`, tag "Server API") with a **secret key**, and also signs customers in and verifies webhooks. It is done when it passes:
 
-| What                   | Where                     | How                                                                                               |
-| ---------------------- | ------------------------- | ------------------------------------------------------------------------------------------------- |
-| Identity signing       | `rules/identity.json`     | `vectors[]`: plain and install-bound, unicode included. Turn them into unit tests.                |
-| Webhook verification   | `rules/webhooks.json`     | `cases[]` (24: rotation, replay window, malformed headers, non-UTF-8 bytes). Unit tests.          |
-| What a server SDK does | `rules/server.json`       | headers, key refusal and secrecy, retries by operation class, idempotency, money, limits, errors. |
-| The wire               | `server/vectors/*.json`   | same format as `vectors/`; extra `auth` modes below. They pin the mock (tag `mock-only`).         |
-| Behaviour end to end   | `server/scenarios/*.json` | driven through a **harness** (below) by `server-run.mjs`, against the mock.                       |
+| What                   | Where                     | How                                                                                                             |
+| ---------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Identity signing       | `rules/identity.json`     | `vectors[]`: plain and install-bound, unicode included; `refusals[]`: install ids with `:` that `sign` refuses. |
+| Webhook verification   | `rules/webhooks.json`     | `cases[]` (24: rotation, replay window, malformed headers, non-UTF-8 bytes). Unit tests.                        |
+| What a server SDK does | `rules/server.json`       | headers, key refusal and secrecy, retries by operation class, idempotency, money, limits, errors.               |
+| The wire               | `server/vectors/*.json`   | same format as `vectors/`; extra `auth` modes below. They pin the mock (tag `mock-only`).                       |
+| Behaviour end to end   | `server/scenarios/*.json` | driven through a **harness** (below) by `server-run.mjs`, against the mock.                                     |
 
 `identity.json` and `webhooks.json` are the single source for every language: `packages/dev-portal/scripts/check-samples.mjs` feeds the same cases to the Node, Python, PHP, Java and Go samples, and the Node SDK's tests read them too.
 

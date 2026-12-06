@@ -5,9 +5,13 @@
     "install_bound (use this)": "hex(HMAC-SHA256(secret, customer_id + ':' + timestamp + ':' + install_id)), sent with bind = 'install'",
     "plain (older SDKs)": "hex(HMAC-SHA256(secret, customer_id + ':' + timestamp))",
     "timestamp": "Unix seconds when signed. The server accepts +/- 900 seconds.",
+    "separator": "':' joins the parts, so install_id must not contain ':'. With one, a signature made for one (customer_id, install_id) pair could verify for another. `sign` refuses such an install id before it computes anything, and the server treats a signed install id that contains ':' as a bad signature (403, the same answer as any wrong signature).",
+    "timestamp_text": "The timestamp is signed as a canonical decimal integer (digits only, no sign, no leading zeros, no exponent).",
+    "customer_id_may_contain_colon": "customer_id may contain ':' (for example 'gid://shopify/Customer/123'): with no ':' in install_id, splitting the signed text from the right is unique (install_id after the last ':', the timestamp is the digits before it, customer_id is the rest).",
     "customer_id": "The brand's own customer id (or the customer's mobile number).",
     "install_id": "The install id the SDK sends (SDK.installId). The brand's server gets it from the app when it asks for a signature."
   },
+  "refusal": "sign throws the SDK's local validation error: code INVALID_ARGUMENT, status null, fields naming the argument ('install_id', in the SDK's own spelling) with a short reason. Nothing is signed. Only install_id is refused; a customer_id with ':' signs normally.",
   "secret": "lps_contract_test_secret_0000000000",
   "vectors": [
     {
@@ -31,6 +35,30 @@
       "plain": "d8a9c3bf9bb81797ec3be3a310d2215dbd466a6a4bbf3af34884892d07b3c93c",
       "install_bound": "4fddbe6c9e2555c9774eb8f04260e1477078290d021888f975df428f3b93c7e8",
       "note": "UTF-8 bytes"
+    },
+    {
+      "customer_id": "gid://shopify/Customer/7012345678901",
+      "timestamp": 1794001500,
+      "install_id": "inst_gid0000001",
+      "plain": "adf2ef2b9da6931da12da023f70c2f5aeec97377c62c5177a5326a1b591278e0",
+      "install_bound": "2557b6917d3e3fcb61b5e335477ddf0c704727253452cfb4e6d0063a8c7a4834",
+      "note": "a ':' in the customer id is allowed"
+    }
+  ],
+  "refusals": [
+    {
+      "customer_id": "KAV-1029",
+      "timestamp": 1794000000,
+      "install_id": "inst:3f2a9c1d7b",
+      "field": "install_id",
+      "note": "':' in the install id"
+    },
+    {
+      "customer_id": "a",
+      "timestamp": 1794000000,
+      "install_id": "1794000000:b",
+      "field": "install_id",
+      "note": "the same signed text as customer 'a:1794000000', install 'b' would give"
     }
   ],
   "client_rules": [

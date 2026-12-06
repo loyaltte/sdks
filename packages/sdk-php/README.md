@@ -1,4 +1,4 @@
-# loyaltte/loyaltte-php 0.1.2
+# loyaltte/loyaltte-php 0.1.3
 
 The Loyaltte server SDK for PHP: record bills and returns, look customers up, send website and app events, sign customers in for your mobile app and verify webhooks.
 
@@ -96,7 +96,7 @@ Route::post('/loyaltte/sign-in', function (Request $request) {
 })->middleware('auth');
 ```
 
-Customer and install ids are joined with `:`, so do not build `customer_id` from user-typed text containing `:`. Without an install id you get the older plain form (`bind` is `null`). The signature is valid for 15 minutes.
+Customer and install ids are joined with `:`, so an `install_id` containing `:` is refused with a `ValidationError` (code `INVALID_ARGUMENT`). A `customer_id` may contain `:` (a Shopify `gid://shopify/Customer/123`, say). Without an install id you get the older plain form (`bind` is `null`). The signature is valid for 15 minutes.
 
 ## Webhooks
 

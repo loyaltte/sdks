@@ -15,7 +15,11 @@ public final class Harness {
             if (p[0].equals("sign")) {
                 String customer = new String(Base64.getDecoder().decode(p[2]), StandardCharsets.UTF_8);
                 String install = p[4].equals("-") ? null : p[4];
-                System.out.println(Identity.sign(p[1], customer, install, Long.parseLong(p[3])).getSignature());
+                try {
+                    System.out.println(Identity.sign(p[1], customer, install, Long.parseLong(p[3])).getSignature());
+                } catch (com.loyaltte.ValidationException e) {
+                    System.out.println("REFUSED");
+                }
             } else if (p[0].equals("verify")) {
                 String header = new String(Base64.getDecoder().decode(p[3]), StandardCharsets.UTF_8);
                 System.out.println(Webhook.verify(java.util.Collections.singletonList(p[1]), header,

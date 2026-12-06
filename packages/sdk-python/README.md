@@ -1,4 +1,4 @@
-# loyaltte 0.1.1 (Python)
+# loyaltte 0.1.2 (Python)
 
 The Loyaltte server SDK for Python: record bills and returns, look up customers and their points, send events, sign customers in to your app, and verify webhooks.
 
@@ -92,7 +92,7 @@ def loyaltte_sign_in():
     return jsonify(signed)                 # {"customer_id", "timestamp", "signature", "bind": "install"}
 ```
 
-FastAPI is the same: `return sign_identity(secret, user.id, body.install_id)`. Without an `install_id` you get the older plain form (`bind` is `None`). The server accepts a timestamp within 15 minutes.
+FastAPI is the same: `return sign_identity(secret, user.id, body.install_id)`. Without an `install_id` you get the older plain form (`bind` is `None`). The server accepts a timestamp within 15 minutes. An `install_id` containing `:` is refused with `InvalidArgumentError` (a `ValidationError` and a `ValueError`, code `INVALID_ARGUMENT`), because `:` is the separator of the signed text. A customer id may contain `:` (a Shopify `gid://shopify/Customer/123`, say).
 
 ## Webhooks
 
@@ -138,17 +138,17 @@ The same `bill_number` again returns the first receipt with `replayed: true`; th
 
 All errors derive from `LoyaltteError` (`status`, `code`, `message`, `fields`, `request_id`, `retry_after`):
 
-| Class                   | When                                                                              |
-| ----------------------- | --------------------------------------------------------------------------------- |
-| `AuthenticationError`   | 401: the key is missing, revoked or mistyped                                      |
-| `PermissionDeniedError` | 403: the key lacks a permission (`fields["scope"]`) or the plan lacks the feature |
-| `NotFoundError`         | 404                                                                               |
-| `ConflictError`         | 409                                                                               |
+| Class                   | When                                                                                                                                                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AuthenticationError`   | 401: the key is missing, revoked or mistyped                                                                                                                                                         |
+| `PermissionDeniedError` | 403: the key lacks a permission (`fields["scope"]`) or the plan lacks the feature                                                                                                                    |
+| `NotFoundError`         | 404                                                                                                                                                                                                  |
+| `ConflictError`         | 409                                                                                                                                                                                                  |
 | `ValidationError`       | 400, 422 (`fields` names each input), and any argument refused locally: status `None`, code `INVALID_ARGUMENT` (`InvalidArgumentError`, also a `ValueError`; `InvalidMoneyError` also a `TypeError`) |
-| `RateLimitError`        | 429 (`retry_after` seconds)                                                       |
-| `ApiError`              | 5xx                                                                               |
-| `APIConnectionError`    | no answer: DNS, connect, TLS, reset, timeout                                      |
-| `WebhookSignatureError` | from `webhooks.construct_event`                                                   |
+| `RateLimitError`        | 429 (`retry_after` seconds)                                                                                                                                                                          |
+| `ApiError`              | 5xx                                                                                                                                                                                                  |
+| `APIConnectionError`    | no answer: DNS, connect, TLS, reset, timeout                                                                                                                                                         |
+| `WebhookSignatureError` | from `webhooks.construct_event`                                                                                                                                                                      |
 
 Quote `request_id` to support.
 
