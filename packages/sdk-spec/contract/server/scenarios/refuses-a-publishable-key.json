@@ -1,0 +1,24 @@
+{
+  "name": "refuses-a-publishable-key",
+  "description": "A publishable key (lak_...) cannot call the Server API: the client refuses to be built, and sends nothing.",
+  "init": {
+    "key": "publishable",
+    "expect": {
+      "ok": false,
+      "error": {
+        "type": "LoyaltteError",
+        "status": "$null",
+        "code": "INVALID_KEY",
+        "message": {
+          "$regex": "[Pp]ublishable"
+        }
+      }
+    }
+  },
+  "steps": [],
+  "expect": {
+    "mock": {
+      "requests_total": 0
+    }
+  }
+}

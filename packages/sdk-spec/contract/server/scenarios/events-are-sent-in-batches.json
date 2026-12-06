@@ -1,0 +1,119 @@
+{
+  "name": "events-are-sent-in-batches",
+  "description": "A longer list is sent in order as requests of at most 100 events and 64 KiB, and the counts are summed. An empty list is a local ValidationError (status null).",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "call": {
+        "operation": "serverTrackEvents",
+        "input": {
+          "body": {
+            "events": {
+              "$repeat": {
+                "count": 101,
+                "item": {
+                  "id": "a-{{run}}-{{i}}",
+                  "type": "page_viewed"
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "accepted": 101,
+          "duplicates": 0,
+          "rejected": []
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "serverTrackEvents",
+        "input": {
+          "body": {
+            "events": {
+              "$repeat": {
+                "count": 100,
+                "item": {
+                  "id": "b-{{run}}-{{i}}",
+                  "type": "page_viewed"
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "accepted": 100
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "serverTrackEvents",
+        "input": {
+          "body": {
+            "events": {
+              "$repeat": {
+                "count": 70,
+                "item": {
+                  "id": "c-{{run}}-{{i}}",
+                  "type": "page_viewed",
+                  "properties": {
+                    "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "accepted": 70
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "serverTrackEvents",
+        "input": {
+          "body": {
+            "events": []
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ValidationError",
+          "status": "$null",
+          "code": "INVALID_ARGUMENT",
+          "fields": {
+            "events": "empty"
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "serverTrackEvents": {
+          "count": 5
+        }
+      },
+      "server": {
+        "event_count": 271
+      }
+    }
+  }
+}

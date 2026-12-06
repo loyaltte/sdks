@@ -1,0 +1,499 @@
+{
+  "name": "server-api",
+  "description": "The Server API on the mock (secret key, /v1/…): keys and scopes, each operation, Idempotency-Key semantics on bills and returns, bill and return numbers, rate limits. Needs the mock's fixture member, so mock-only. Server SDKs are tested with the scenarios next door; these pin the wire.",
+  "tags": ["mock-only"],
+  "steps": [
+    {
+      "name": "checkKey: the key's account, mode, permissions and stores (Bearer)",
+      "request": {
+        "operation": "checkKey",
+        "auth": "secret",
+        "headers": { "X-Loyaltte-SDK": "node/0.1.0" }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "key_id": "$uuid",
+          "mode": "test",
+          "scopes": "$array",
+          "account": { "id": "$uuid", "name": "$nonempty" },
+          "stores": ["{{store_id}}"]
+        },
+        "headers": { "x-request-id": "$nonempty" }
+      }
+    },
+    {
+      "name": "checkKey: X-API-Key works the same",
+      "request": { "operation": "checkKey", "auth": "api-key" },
+      "expect": { "status": 200, "body": { "key_id": "$uuid" } }
+    },
+    {
+      "name": "no key is a 401 with the error shape and a request id",
+      "request": { "operation": "checkKey", "auth": "none" },
+      "expect": {
+        "status": 401,
+        "body": {
+          "error": { "code": "UNAUTHORIZED", "message": "$nonempty", "requestId": "$nonempty" }
+        },
+        "headers": { "x-request-id": "$nonempty" }
+      }
+    },
+    {
+      "name": "a revoked key is a 401",
+      "request": { "operation": "checkKey", "auth": "revoked" },
+      "expect": { "status": 401, "body": { "error": { "code": "UNAUTHORIZED" } } }
+    },
+    {
+      "name": "a publishable key is not a secret key: 401",
+      "request": { "operation": "checkKey", "auth": "publishable" },
+      "expect": { "status": 401 }
+    },
+    {
+      "name": "a key without the permission is a 403 naming it",
+      "request": {
+        "operation": "recordBill",
+        "auth": "readonly",
+        "headers": { "Idempotency-Key": "{{uuid}}" },
+        "body": { "store_id": "{{store_id}}", "amount": "100.00", "bill_number": "RO-{{run}}" }
+      },
+      "expect": {
+        "status": 403,
+        "body": { "error": { "code": "FORBIDDEN", "fields": { "scope": "bills:write" } } }
+      }
+    },
+    {
+      "name": "serverTrackEvents: accepted, then the same ids are duplicates, a bad name is rejected",
+      "vars": { "e1": "ev_{{run}}_1", "e2": "ev_{{run}}_2" },
+      "request": {
+        "operation": "serverTrackEvents",
+        "auth": "secret",
+        "body": {
+          "events": [
+            {
+              "id": "{{e1}}",
+              "type": "page_viewed",
+              "anonymous_id": "anon_{{run}}_0001",
+              "properties": { "url": "https://example.com/" }
+            },
+            { "id": "{{e2}}", "type": "Bad Name" }
+          ]
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "accepted": 1,
+          "duplicates": 0,
+          "rejected": [{ "index": 1, "id": "{{e2}}", "reason": "$nonempty" }],
+          "dropped_properties": []
+        }
+      }
+    },
+    {
+      "name": "serverTrackEvents: the same id again is counted once",
+      "request": {
+        "operation": "serverTrackEvents",
+        "auth": "secret",
+        "body": {
+          "events": [{ "id": "{{e1}}", "type": "page_viewed", "anonymous_id": "anon_{{run}}_0001" }]
+        }
+      },
+      "expect": { "status": 200, "body": { "accepted": 0, "duplicates": 1, "rejected": [] } }
+    },
+    {
+      "name": "serverTrackEvents: more than 100 events is a 400",
+      "request": {
+        "operation": "serverTrackEvents",
+        "auth": "secret",
+        "body": {
+          "events": {
+            "$repeat": {
+              "count": 101,
+              "item": { "id": "bulk_{{run}}_{{i}}", "type": "page_viewed" }
+            }
+          }
+        }
+      },
+      "expect": { "status": 400, "body": { "error": { "code": "VALIDATION_ERROR" } } }
+    },
+    {
+      "name": "serverTrackEvents needs events:write",
+      "request": {
+        "operation": "serverTrackEvents",
+        "auth": "readonly",
+        "body": { "events": [{ "type": "page_viewed" }] }
+      },
+      "expect": { "status": 403, "body": { "error": { "fields": { "scope": "events:write" } } } }
+    },
+    {
+      "name": "serverIdentify links a visitor to a customer, with the events it had",
+      "request": {
+        "operation": "serverIdentify",
+        "auth": "secret",
+        "body": { "anonymous_id": "anon_{{run}}_0001", "phone": "{{customer_phone}}" }
+      },
+      "expect": { "status": 200, "body": { "status": "linked", "earlier_events": 1 } }
+    },
+    {
+      "name": "serverIdentify: nobody to link to is a 400",
+      "request": {
+        "operation": "serverIdentify",
+        "auth": "secret",
+        "body": { "anonymous_id": "anon_{{run}}_0001" }
+      },
+      "expect": { "status": 400, "body": { "error": { "code": "VALIDATION_ERROR" } } }
+    },
+    {
+      "name": "serverIdentify: an unknown customer is a 404",
+      "request": {
+        "operation": "serverIdentify",
+        "auth": "secret",
+        "body": { "anonymous_id": "anon_{{run}}_0001", "email": "nobody@example.com" }
+      },
+      "expect": { "status": 404, "body": { "error": { "code": "NOT_FOUND" } } }
+    },
+    {
+      "name": "lookupCustomer by phone: +91, spaces and a leading 0 don't matter",
+      "request": {
+        "operation": "lookupCustomer",
+        "auth": "secret",
+        "query": { "phone": "+91 98765 00001" }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "found": true,
+          "customer": {
+            "id": "{{customer_id}}",
+            "member": true,
+            "points_value": "$string",
+            "consent": { "sms": "opted_in" }
+          }
+        }
+      }
+    },
+    {
+      "name": "lookupCustomer by your own id",
+      "request": {
+        "operation": "lookupCustomer",
+        "auth": "secret",
+        "query": { "external_id": "{{external_id}}" }
+      },
+      "expect": { "status": 200, "body": { "found": true } }
+    },
+    {
+      "name": "lookupCustomer by email is not case sensitive",
+      "request": {
+        "operation": "lookupCustomer",
+        "auth": "secret",
+        "query": { "email": "ASHA.Verma@Example.com" }
+      },
+      "expect": { "status": 200, "body": { "found": true } }
+    },
+    {
+      "name": "lookupCustomer: no such customer is found: false (not a 404)",
+      "request": {
+        "operation": "lookupCustomer",
+        "auth": "secret",
+        "query": { "phone": "{{unknown_customer}}" }
+      },
+      "expect": { "status": 200, "body": { "found": false, "customer": "$null" } }
+    },
+    {
+      "name": "lookupCustomer: nothing to look up is a 400",
+      "request": { "operation": "lookupCustomer", "auth": "secret" },
+      "expect": { "status": 400 }
+    },
+    {
+      "name": "getCustomer masks contact details",
+      "request": { "operation": "getCustomer", "auth": "secret" },
+      "expect": {
+        "status": 200,
+        "body": { "customer": { "id": "{{customer_id}}", "phone": { "$regex": "•" } } }
+      }
+    },
+    {
+      "name": "getCustomer: unknown id is a 404",
+      "vars": { "customer_id": "00000000-0000-4000-8000-000000000000" },
+      "request": { "operation": "getCustomer", "auth": "secret" },
+      "expect": { "status": 404, "body": { "error": { "code": "NOT_FOUND" } } }
+    },
+    {
+      "name": "getCustomer: not an id is a 400",
+      "vars": { "customer_id": "nope" },
+      "request": { "operation": "getCustomer", "auth": "secret" },
+      "expect": { "status": 400 }
+    },
+    {
+      "name": "getCustomerPoints",
+      "vars": { "customer_id": "3f1c2a9e-5b7d-4c11-9a2e-7d4b8c6e1f20" },
+      "request": { "operation": "getCustomerPoints", "auth": "secret" },
+      "expect": {
+        "status": 200,
+        "body": {
+          "customer_id": "{{customer_id}}",
+          "balance": 1240,
+          "lifetime_earned": "$int",
+          "lifetime_redeemed": "$int",
+          "expiring_soon": "$int"
+        }
+      }
+    },
+    {
+      "name": "previewBill works a bill out without recording it (money is text)",
+      "request": {
+        "operation": "previewBill",
+        "auth": "secret",
+        "body": {
+          "store_id": "{{store_id}}",
+          "amount": "4200.00",
+          "customer": { "phone": "{{customer_phone}}" },
+          "redeem_points": 400
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": {
+          "customer_found": true,
+          "subtotal": "4200.00",
+          "point_value": "0.50",
+          "redeem_points": 400,
+          "points_discount": "200.00",
+          "payable": "4000.00",
+          "earn": { "points": 40 },
+          "problems": []
+        }
+      }
+    },
+    {
+      "name": "previewBill names what would stop it",
+      "request": {
+        "operation": "previewBill",
+        "auth": "secret",
+        "body": {
+          "store_id": "{{store_id}}",
+          "amount": "4200.00",
+          "customer": { "phone": "{{customer_phone}}" },
+          "redeem_points": 5000
+        }
+      },
+      "expect": {
+        "status": 200,
+        "body": { "redeem_points": 1240, "problems": ["not_enough_points"] }
+      }
+    },
+    {
+      "name": "recordBill needs an Idempotency-Key",
+      "request": {
+        "operation": "recordBill",
+        "auth": "secret",
+        "body": { "store_id": "{{store_id}}", "amount": "100.00", "bill_number": "NK-{{run}}" }
+      },
+      "expect": {
+        "status": 400,
+        "body": {
+          "error": { "code": "VALIDATION_ERROR", "fields": { "Idempotency-Key": "required" } }
+        }
+      }
+    },
+    {
+      "name": "recordBill: recorded (201), points move",
+      "vars": { "idem": "{{uuid}}", "bill": "B-{{run}}-1" },
+      "request": {
+        "operation": "recordBill",
+        "auth": "secret",
+        "headers": { "Idempotency-Key": "{{idem}}" },
+        "body": {
+          "store_id": "{{store_id}}",
+          "amount": "500.00",
+          "bill_number": "{{bill}}",
+          "customer": { "phone": "{{customer_phone}}" }
+        }
+      },
+      "expect": {
+        "status": 201,
+        "body": {
+          "bill_number": "{{bill}}",
+          "replayed": false,
+          "subtotal": "500.00",
+          "payable": "500.00",
+          "points_earned": 5,
+          "points_spent": 0,
+          "points_balance": 1245
+        }
+      },
+      "save": { "bill_id": "bill_id" }
+    },
+    {
+      "name": "recordBill: the same key and the same body again is the first answer, replayed",
+      "request": {
+        "operation": "recordBill",
+        "auth": "secret",
+        "headers": { "Idempotency-Key": "{{idem}}" },
+        "body": {
+          "store_id": "{{store_id}}",
+          "amount": "500.00",
+          "bill_number": "{{bill}}",
+          "customer": { "phone": "{{customer_phone}}" }
+        }
+      },
+      "expect": {
+        "status": 201,
+        "body": { "bill_id": "{{bill_id}}", "replayed": true, "points_balance": 1245 }
+      }
+    },
+    {
+      "name": "recordBill: the same key with another body is a 409",
+      "request": {
+        "operation": "recordBill",
+        "auth": "secret",
+        "headers": { "Idempotency-Key": "{{idem}}" },
+        "body": {
+          "store_id": "{{store_id}}",
+          "amount": "999.00",
+          "bill_number": "{{bill}}",
+          "customer": { "phone": "{{customer_phone}}" }
+        }
+      },
+      "expect": { "status": 409, "body": { "error": { "code": "IDEMPOTENCY_KEY_REUSED" } } }
+    },
+    {
+      "name": "recordBill: another key, the same bill number and the same bill is replayed",
+      "request": {
+        "operation": "recordBill",
+        "auth": "secret",
+        "headers": { "Idempotency-Key": "{{uuid}}" },
+        "body": {
+          "store_id": "{{store_id}}",
+          "amount": "500.00",
+          "bill_number": "{{bill}}",
+          "customer": { "phone": "{{customer_phone}}" }
+        }
+      },
+      "expect": { "status": 201, "body": { "bill_id": "{{bill_id}}", "replayed": true } }
+    },
+    {
+      "name": "recordBill: another key, the same bill number, a different bill is a 409",
+      "request": {
+        "operation": "recordBill",
+        "auth": "secret",
+        "headers": { "Idempotency-Key": "{{uuid}}" },
+        "body": {
+          "store_id": "{{store_id}}",
+          "amount": "700.00",
+          "bill_number": "{{bill}}",
+          "customer": { "phone": "{{customer_phone}}" }
+        }
+      },
+      "expect": { "status": 409, "body": { "error": { "code": "CONFLICT" } } }
+    },
+    {
+      "name": "recordBill: a store that isn't the account's is a 404",
+      "request": {
+        "operation": "recordBill",
+        "auth": "secret",
+        "headers": { "Idempotency-Key": "{{uuid}}" },
+        "body": {
+          "store_id": "00000000-0000-4000-8000-000000000000",
+          "amount": "100.00",
+          "bill_number": "S-{{run}}"
+        }
+      },
+      "expect": { "status": 404 }
+    },
+    {
+      "name": "recordBill: a walk-in earns nothing",
+      "request": {
+        "operation": "recordBill",
+        "auth": "secret",
+        "headers": { "Idempotency-Key": "{{uuid}}" },
+        "body": { "store_id": "{{store_id}}", "amount": "300.00", "bill_number": "W-{{run}}" }
+      },
+      "expect": {
+        "status": 201,
+        "body": { "customer_id": "$null", "points_earned": 0, "points_balance": 0 }
+      }
+    },
+    {
+      "name": "recordReturn: part of the bill, points come back off",
+      "vars": { "ridem": "{{uuid}}", "ret": "R-{{run}}-1" },
+      "request": {
+        "operation": "recordReturn",
+        "auth": "secret",
+        "headers": { "Idempotency-Key": "{{ridem}}" },
+        "body": { "bill_number": "{{bill}}", "return_number": "{{ret}}", "amount": "250.00" }
+      },
+      "expect": {
+        "status": 201,
+        "body": {
+          "bill_number": "{{bill}}",
+          "replayed": false,
+          "returned_amount": "250.00",
+          "points_taken_back": 2,
+          "points_given_back": 0,
+          "points_balance": 1243
+        }
+      },
+      "save": { "return_id": "bill_id" }
+    },
+    {
+      "name": "recordReturn: the same key again is replayed",
+      "request": {
+        "operation": "recordReturn",
+        "auth": "secret",
+        "headers": { "Idempotency-Key": "{{ridem}}" },
+        "body": { "bill_number": "{{bill}}", "return_number": "{{ret}}", "amount": "250.00" }
+      },
+      "expect": {
+        "status": 201,
+        "body": { "bill_id": "{{return_id}}", "replayed": true, "points_balance": 1243 }
+      }
+    },
+    {
+      "name": "recordReturn: the same return number with another amount is a 409",
+      "request": {
+        "operation": "recordReturn",
+        "auth": "secret",
+        "headers": { "Idempotency-Key": "{{uuid}}" },
+        "body": { "bill_number": "{{bill}}", "return_number": "{{ret}}", "amount": "10.00" }
+      },
+      "expect": { "status": 409 }
+    },
+    {
+      "name": "recordReturn: a bill that was never recorded is a 404",
+      "request": {
+        "operation": "recordReturn",
+        "auth": "secret",
+        "headers": { "Idempotency-Key": "{{uuid}}" },
+        "body": { "bill_number": "NOPE-{{run}}", "return_number": "R-{{run}}-9", "amount": "10.00" }
+      },
+      "expect": { "status": 404 }
+    },
+    {
+      "name": "recordReturn: more than the bill is a 400",
+      "request": {
+        "operation": "recordReturn",
+        "auth": "secret",
+        "headers": { "Idempotency-Key": "{{uuid}}" },
+        "body": { "bill_number": "{{bill}}", "return_number": "R-{{run}}-2", "amount": "9999.00" }
+      },
+      "expect": { "status": 400 }
+    },
+    {
+      "name": "429 with Retry-After once a key is over its limit",
+      "control": {
+        "path": "limit",
+        "body": { "operationId": "checkKey", "max": 0, "retry_after": 7 }
+      }
+    },
+    {
+      "name": "the 429 names the wait",
+      "request": { "operation": "checkKey", "auth": "secret" },
+      "expect": {
+        "status": 429,
+        "body": { "error": { "code": "TOO_MANY_REQUESTS" } },
+        "headers": { "retry-after": "7" }
+      }
+    }
+  ]
+}

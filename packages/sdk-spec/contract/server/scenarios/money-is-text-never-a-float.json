@@ -1,0 +1,137 @@
+{
+  "name": "money-is-text-never-a-float",
+  "description": "Amounts go out as the decimal strings the caller gave and come back as the strings the server sent. A number for an amount is refused locally.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "call": {
+        "operation": "previewBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "4200.10",
+            "redeem_points": 0
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "subtotal": "4200.10",
+          "payable": "4200.10",
+          "point_value": "0.50"
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "recordBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "4200.10",
+            "bill_number": "M-{{run}}"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "subtotal": "4200.10",
+          "payable": "4200.10",
+          "discount": "0.00"
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "recordBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": 4200.1,
+            "bill_number": "M2-{{run}}"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ValidationError",
+          "status": "$null",
+          "code": "INVALID_ARGUMENT",
+          "fields": {
+            "amount": "$nonempty"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "recordBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "4,200.10",
+            "bill_number": "M3-{{run}}"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ValidationError",
+          "status": "$null",
+          "code": "INVALID_ARGUMENT"
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "recordReturn",
+        "input": {
+          "body": {
+            "bill_number": "M-{{run}}",
+            "return_number": "MR-{{run}}",
+            "amount": 1000
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ValidationError",
+          "status": "$null",
+          "code": "INVALID_ARGUMENT"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "previewBill": {
+          "count": 1,
+          "each": {
+            "body": {
+              "amount": "4200.10"
+            }
+          }
+        },
+        "recordBill": {
+          "count": 1,
+          "each": {
+            "body": {
+              "amount": "4200.10"
+            }
+          }
+        },
+        "recordReturn": {
+          "count": 0
+        }
+      }
+    }
+  }
+}

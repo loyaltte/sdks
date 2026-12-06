@@ -1,0 +1,79 @@
+{
+  "name": "return-lost-reply-is-recorded-once",
+  "description": "Same for returns: the reply is lost, the retry reuses the key, the return is recorded once.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "call": {
+        "operation": "recordBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "500.00",
+            "bill_number": "B-{{run}}",
+            "customer": {
+              "phone": "{{customer_phone}}"
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "recordReturn",
+          "processFirst": true,
+          "mode": "drop"
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "recordReturn",
+        "input": {
+          "body": {
+            "bill_number": "B-{{run}}",
+            "return_number": "R-{{run}}",
+            "amount": "250.00"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "replayed": true,
+          "points_balance": 1243
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "recordReturn": {
+          "count": 2,
+          "idempotency_keys": "same",
+          "each": {
+            "idempotencyKey": {
+              "$regex": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "server": {
+        "returns": {
+          "$length": 1
+        },
+        "customer": {
+          "balance": 1243
+        }
+      }
+    }
+  }
+}

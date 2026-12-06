@@ -1,0 +1,62 @@
+{
+  "name": "bill-retry-reuses-one-idempotency-key",
+  "description": "The SDK makes an Idempotency-Key (UUID v4) when the caller gives none, and the retry after a 503 sends the same one.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "recordBill",
+          "status": 503
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "recordBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "500.00",
+            "bill_number": "B-{{run}}",
+            "customer": {
+              "phone": "{{customer_phone}}"
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "points_balance": 1245
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "recordBill": {
+          "count": 2,
+          "idempotency_keys": "same",
+          "each": {
+            "idempotencyKey": {
+              "$regex": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      },
+      "server": {
+        "bills": {
+          "$length": 1
+        },
+        "customer": {
+          "balance": 1245
+        }
+      }
+    }
+  }
+}

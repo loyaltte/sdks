@@ -44,6 +44,7 @@ const assert = (group, condition, detail) => {
 
 const { createMock, FIXTURES } = await import(pathToFileURL(join(PACKAGES, "sdk-spec", "mock", "server.mjs")).href);
 const identity = JSON.parse(readFileSync(join(PACKAGES, "sdk-spec", "contract", "rules", "identity.json"), "utf8"));
+const webhooks = JSON.parse(readFileSync(join(PACKAGES, "sdk-spec", "contract", "rules", "webhooks.json"), "utf8"));
 const spec = JSON.parse(readFileSync(join(PACKAGES, "sdk-spec", "openapi.json"), "utf8"));
 const MOCK_KEY = FIXTURES.publishableKey;
 const read = (...p) => readFileSync(join(SAMPLES, ...p), "utf8");
@@ -151,24 +152,16 @@ async function checkTs(mock, base) {
 const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
 const SECRET = identity.secret;
 
+// ONE source of truth: packages/sdk-spec/contract/rules/webhooks.json (the Node SDK's tests read it too).
 function webhookCases() {
-  const body = Buffer.from('{"id":"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1","type":"purchase.completed","data":{"customer_id":"3f1c","store_id":null,"note":"Åsa ü 日本"}}', "utf8");
-  const whsec = "whsec_contract_test_secret_0001";
-  const now = 1794000000;
-  const mac = (t, b = body) => createHmac("sha256", whsec).update(`${t}.`).update(b).digest("hex");
-  const other = mac(now, Buffer.from("tampered"));
-  return [
-    { name: "valid", header: `t=${now},v1=${mac(now)}`, body, expect: true },
-    { name: "valid, rotation (second v1 matches)", header: `t=${now},v1=${other},v1=${mac(now)}`, body, expect: true },
-    { name: "tampered body", header: `t=${now},v1=${mac(now)}`, body: Buffer.from("tampered"), expect: false },
-    { name: "wrong secret", header: `t=${now},v1=${createHmac("sha256", "whsec_other").update(`${now}.`).update(body).digest("hex")}`, body, expect: false },
-    { name: "older than 5 minutes", header: `t=${now - 301},v1=${mac(now - 301)}`, body, expect: false },
-    { name: "5 minutes exactly is fine", header: `t=${now - 300},v1=${mac(now - 300)}`, body, expect: true },
-    { name: "from the future (> 5 minutes)", header: `t=${now + 301},v1=${mac(now + 301)}`, body, expect: false },
-    { name: "no timestamp", header: `v1=${mac(now)}`, body, expect: false },
-    { name: "no signature", header: `t=${now}`, body, expect: false },
-    { name: "garbage signature", header: `t=${now},v1=zz`, body, expect: false },
-  ].map((c) => ({ ...c, secret: whsec, now }));
+  return webhooks.cases.map((c) => ({
+    name: c.name,
+    header: c.header,
+    body: c.body_base64 !== undefined ? Buffer.from(c.body_base64, "base64") : Buffer.from(c.body_utf8, "utf8"),
+    expect: c.expect,
+    secret: webhooks.secret,
+    now: webhooks.now,
+  }));
 }
 
 function lines() {

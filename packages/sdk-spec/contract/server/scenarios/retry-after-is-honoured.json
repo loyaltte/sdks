@@ -1,0 +1,48 @@
+{
+  "name": "retry-after-is-honoured",
+  "description": "A 429 with Retry-After: the SDK waits at least that long, then tries again and succeeds.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "checkKey",
+          "status": 429,
+          "code": "TOO_MANY_REQUESTS",
+          "retry_after": 3
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "checkKey"
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "key_id": "$uuid"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "checkKey": {
+          "count": 2
+        }
+      }
+    },
+    "sdk": {
+      "waits_ms": [
+        {
+          "min": 3000,
+          "max": 3600000
+        }
+      ]
+    }
+  }
+}

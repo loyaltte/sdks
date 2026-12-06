@@ -1,0 +1,50 @@
+{
+  "name": "path-ids-of-dots-are-refused-locally",
+  "description": "A customer id of . or .. would walk the URL path: refused before any request.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "call": {
+        "operation": "getCustomer",
+        "input": {
+          "path": {
+            "customer_id": ".."
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ValidationError",
+          "status": "$null",
+          "code": "INVALID_ARGUMENT"
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "getCustomerPoints",
+        "input": {
+          "path": {
+            "customer_id": "."
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ValidationError",
+          "status": "$null",
+          "code": "INVALID_ARGUMENT"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests_total": 0
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "name": "headers-on-every-request",
+  "description": "Every call carries the secret key as a Bearer token and X-Loyaltte-SDK: <platform>/<version>; calls with a body say it is JSON.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "call": {
+        "operation": "checkKey"
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": {
+        "operation": "lookupCustomer",
+        "input": {
+          "query": {
+            "phone": "{{customer_phone}}"
+          }
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": {
+        "operation": "serverTrackEvents",
+        "input": {
+          "body": {
+            "events": [
+              {
+                "id": "h-{{run}}",
+                "type": "page_viewed"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    },
+    {
+      "call": {
+        "operation": "recordBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "500.00",
+            "bill_number": "B-{{run}}",
+            "customer": {
+              "phone": "{{customer_phone}}"
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "all_requests": {
+        "sdk": {
+          "$regex": "^[a-z][a-z0-9-]{1,23}/[0-9]+(\\.[0-9]+){0,3}([-+][0-9A-Za-z.-]+)?$"
+        },
+        "auth": {
+          "scheme": "bearer",
+          "valid": true
+        },
+        "key": "$null"
+      },
+      "requests": {
+        "checkKey": {
+          "count": 1
+        },
+        "recordBill": {
+          "count": 1,
+          "each": {
+            "idempotencyKey": {
+              "$regex": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        },
+        "lookupCustomer": {
+          "count": 1,
+          "each": {
+            "idempotencyKey": "$null"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "name": "get-is-retried-on-server-errors",
+  "description": "A GET that gets 503 twice is retried with backoff (full jitter: 0..1000 ms, then 0..2000 ms) and then succeeds.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "getCustomerPoints",
+          "status": 503
+        }
+      }
+    },
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "getCustomerPoints",
+          "status": 503
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "getCustomerPoints",
+        "input": {
+          "path": {
+            "customer_id": "{{customer_id}}"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "balance": 1240
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "getCustomerPoints": {
+          "count": 3
+        }
+      }
+    },
+    "sdk": {
+      "waits_ms": [
+        {
+          "min": 0,
+          "max": 1000
+        },
+        {
+          "min": 0,
+          "max": 2000
+        }
+      ]
+    }
+  }
+}

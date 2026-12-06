@@ -1,0 +1,76 @@
+{
+  "name": "gives-up-after-max-retries",
+  "description": "With max_retries 2 a GET that keeps failing is tried 3 times, then raises the typed error for its status.",
+  "init": {
+    "key": "secret",
+    "max_retries": 2
+  },
+  "steps": [
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "lookupCustomer",
+          "status": 503
+        }
+      }
+    },
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "lookupCustomer",
+          "status": 503
+        }
+      }
+    },
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "lookupCustomer",
+          "status": 503
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "lookupCustomer",
+        "input": {
+          "query": {
+            "phone": "{{customer_phone}}"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ApiError",
+          "status": 503,
+          "code": "UNAVAILABLE"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "lookupCustomer": {
+          "count": 3
+        }
+      }
+    },
+    "sdk": {
+      "waits_ms": [
+        {
+          "min": 0,
+          "max": 1000
+        },
+        {
+          "min": 0,
+          "max": 2000
+        }
+      ]
+    }
+  }
+}
