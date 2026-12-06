@@ -95,10 +95,10 @@ class ClientTest {
     @Test
     void refusesBadIds() {
         Loyaltte c = client();
-        assertThrows(IllegalArgumentException.class, () -> c.customers().retrieve("."));
-        assertThrows(IllegalArgumentException.class, () -> c.customers().retrieve(".."));
-        assertThrows(IllegalArgumentException.class, () -> c.customers().points(" "));
-        assertThrows(IllegalArgumentException.class, () -> c.customers().retrieve(null));
+        assertThrows(ValidationException.class, () -> c.customers().retrieve("."));
+        assertThrows(ValidationException.class, () -> c.customers().retrieve(".."));
+        assertThrows(ValidationException.class, () -> c.customers().points(" "));
+        assertThrows(ValidationException.class, () -> c.customers().retrieve(null));
         assertEquals(0, stub.requests.size());
     }
 
@@ -111,16 +111,51 @@ class ClientTest {
     }
 
     @Test
+    void localRefusalsAreValidationErrorsWithACodeAndNoRequest() {
+        for (Object amount : new Object[] {4200L, "4,200.10", "-5", "1e3", "", null}) {
+            Map<String, Object> b = bill();
+            b.put("amount", amount);
+            ValidationException e = assertThrows(ValidationException.class, () -> client().returns().create(b), String.valueOf(amount));
+            assertEquals("INVALID_ARGUMENT", e.getCode());
+            assertEquals(0, e.getStatus());
+            assertTrue(e.getFields().containsKey("amount"), String.valueOf(e.getFields()));
+        }
+        ValidationException empty = assertThrows(ValidationException.class,
+                () -> client().events().send(Collections.<Map<String, Object>>emptyList()));
+        assertEquals("empty", empty.getFields().get("events"));
+        assertEquals(0, stub.requests.size());
+    }
+
+    @Test
+    void otherStatusesAreApiErrorsWithAnHttpCode() {
+        stub.reply(new Resp(413, "<html>too big</html>"));
+        LoyaltteException e = assertThrows(ApiException.class, () -> client().key().retrieve());
+        assertEquals("HTTP_413", e.getCode());
+        stub.reply(new Resp(418, "{}"));
+        assertThrows(ApiException.class, () -> client().key().retrieve());
+    }
+
+    @Test
+    void aRetryAfterBeyondTheSleepBudgetEndsTheCall() {
+        Resp r = new Resp(429, "{\"error\":{\"code\":\"TOO_MANY_REQUESTS\",\"message\":\"slow down\"}}");
+        r.headers.put("Retry-After", "400");
+        stub.reply(r);
+        RateLimitException e = assertThrows(RateLimitException.class, () -> client().key().retrieve());
+        assertEquals(Long.valueOf(400), e.getRetryAfter());
+        assertEquals(1, stub.requests.size());
+    }
+
+    @Test
     void moneyIsAStringAndFloatsAreRefused() {
         stub.reply(new Resp(200, "{\"payable\":\"4200.00\"}"));
         client().bills().preview(bill());
         assertTrue(stub.requests.get(0).body.contains("\"amount\":\"4200.00\""), stub.requests.get(0).body);
         Map<String, Object> f = bill();
         f.put("amount", 4200.0);
-        assertThrows(IllegalArgumentException.class, () -> client().bills().preview(f));
+        assertThrows(ValidationException.class, () -> client().bills().preview(f));
         Map<String, Object> nested = bill();
         nested.put("items", Collections.singletonList(Collections.singletonMap("price", 1.5f)));
-        assertThrows(IllegalArgumentException.class, () -> client().bills().create(nested));
+        assertThrows(ValidationException.class, () -> client().bills().create(nested));
         assertEquals(1, stub.requests.size());
     }
 
@@ -155,7 +190,7 @@ class ClientTest {
     void refusesOddIdempotencyKeys() {
         Loyaltte c = client();
         for (String k : new String[] {"", "a\nb", "café", "a\u0000b", "x".repeat(256), "tab\t"}) {
-            assertThrows(IllegalArgumentException.class, () -> c.bills().create(bill(), k), k);
+            assertThrows(ValidationException.class, () -> c.bills().create(bill(), k), k);
         }
         assertEquals(0, stub.requests.size());
     }
@@ -251,7 +286,7 @@ class ClientTest {
         }
         stub.requests.clear();
         stub.reply(new Resp(418, "nope"));
-        assertEquals(LoyaltteException.class, assertThrows(LoyaltteException.class, () -> client().key().retrieve()).getClass());
+        assertEquals(ApiException.class, assertThrows(LoyaltteException.class, () -> client().key().retrieve()).getClass());
     }
 
     @Test
@@ -276,11 +311,11 @@ class ClientTest {
 
     @Test
     void refusesWrongKeysAndOddConfig() {
-        assertThrows(IllegalArgumentException.class, () -> new Loyaltte("lak_publishable_fake"));
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> new Loyaltte("lps_identify_fake_secret"));
+        assertEquals("INVALID_KEY", assertThrows(LoyaltteException.class, () -> new Loyaltte("lak_publishable_fake")).getCode());
+        LoyaltteException e = assertThrows(LoyaltteException.class, () -> new Loyaltte("lps_identify_fake_secret"));
         assertFalse(e.getMessage().contains("lps_identify_fake_secret"));
         for (String k : new String[] {null, "", "  ", "lyt_test_a b", "lyt_test_a\n", "lyt_test_café"}) {
-            assertThrows(IllegalArgumentException.class, () -> new Loyaltte(k), String.valueOf(k));
+            assertThrows(LoyaltteException.class, () -> new Loyaltte(k), String.valueOf(k));
         }
         assertThrows(IllegalArgumentException.class, () -> Loyaltte.builder(KEY).baseUrl("http://api.example.com").build());
         assertThrows(IllegalArgumentException.class, () -> Loyaltte.builder(KEY).baseUrl("ftp://x").build());
@@ -356,7 +391,7 @@ class ClientTest {
         assertEquals(1, ((List<?>) total.get("rejected")).size());
         assertTrue(stub.requests.get(0).body.startsWith("{\"events\":[{\"id\":\"e0\""));
         assertTrue(stub.requests.get(2).body.contains("\"id\":\"e249\""));
-        assertThrows(IllegalArgumentException.class, () -> client().events().send(Collections.<Map<String, Object>>emptyList()));
+        assertThrows(ValidationException.class, () -> client().events().send(Collections.<Map<String, Object>>emptyList()));
     }
 
     @Test
@@ -366,7 +401,7 @@ class ClientTest {
         client().events().send(evs);
         assertEquals(2, stub.requests.size()); // 3 x 20 KB would exceed 64 KiB
         for (Stub.Req r : stub.requests) assertTrue(r.body.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 65536);
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(ValidationException.class,
                 () -> client().events().send(Collections.singletonList(Collections.singletonMap("p", "y".repeat(70000)))));
     }
 
@@ -381,11 +416,11 @@ class ClientTest {
         Loyaltte c = client();
         Map<String, Object> huge = bill();
         huge.put("amount", new BigDecimal("1e999999999"));
-        assertThrows(IllegalArgumentException.class, () -> c.bills().preview(huge));
+        assertThrows(ValidationException.class, () -> c.bills().preview(huge));
         Map<String, Object> cyc = new LinkedHashMap<>();
         cyc.put("self", cyc);
-        assertThrows(IllegalArgumentException.class, () -> c.bills().preview(cyc));
-        assertThrows(IllegalArgumentException.class, () -> c.customers().retrieve("a\ud800b"));
+        assertThrows(ValidationException.class, () -> c.bills().preview(cyc));
+        assertThrows(ValidationException.class, () -> c.customers().retrieve("a\ud800b"));
         assertEquals(0, stub.requests.size());
     }
 

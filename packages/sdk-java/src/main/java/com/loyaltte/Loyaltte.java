@@ -135,16 +135,16 @@ public final class Loyaltte {
     }
 
     static String id(String value, String what) {
-        if (value == null || value.trim().isEmpty()) throw new IllegalArgumentException(what + " must be a non-empty string");
+        if (value == null || value.trim().isEmpty()) throw ValidationException.invalid(what + " must be a non-empty string", what, "required");
         boolean allDots = true;
         for (int i = 0; i < value.length(); i++) if (value.charAt(i) != '.') allDots = false;
-        if (allDots) throw new IllegalArgumentException(what + " is not valid");
+        if (allDots) throw ValidationException.invalid(what + " is not valid", what, "invalid");
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
             boolean ok = !Character.isSurrogate(c)
                     || (Character.isHighSurrogate(c) && i + 1 < value.length() && Character.isLowSurrogate(value.charAt(i + 1)))
                     || (Character.isLowSurrogate(c) && i > 0 && Character.isHighSurrogate(value.charAt(i - 1)));
-            if (!ok) throw new IllegalArgumentException(what + " is not valid text");
+            if (!ok) throw ValidationException.invalid(what + " is not valid text", what, "invalid");
         }
         return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
     }
@@ -178,7 +178,7 @@ public final class Loyaltte {
          */
         @SuppressWarnings("unchecked")
         public Map<String, Object> send(List<? extends Map<String, ?>> events) {
-            if (events == null || events.isEmpty()) throw new IllegalArgumentException("events must not be empty");
+            if (events == null || events.isEmpty()) throw ValidationException.invalid("events must not be empty", "events", "empty");
             List<List<Object>> batches = new ArrayList<>();
             List<Object> current = new ArrayList<>();
             int size = EMPTY_EVENTS.length();
@@ -186,7 +186,7 @@ public final class Loyaltte {
                 Object item = HttpCore.normalise(e, false, "event");
                 int n = Json.write(item).getBytes(StandardCharsets.UTF_8).length + 1;
                 if (n + EMPTY_EVENTS.length() > MAX_BODY_BYTES) {
-                    throw new IllegalArgumentException("one event is larger than " + MAX_BODY_BYTES + " bytes");
+                    throw ValidationException.invalid("one event is larger than " + MAX_BODY_BYTES + " bytes", "events", "too_large");
                 }
                 if (!current.isEmpty() && (current.size() >= MAX_EVENTS_PER_BATCH || size + n > MAX_BODY_BYTES)) {
                     batches.add(current);
@@ -226,8 +226,8 @@ public final class Loyaltte {
 
         /** Link a visitor's earlier events to the customer, found by phone, email or your external id. */
         public Map<String, Object> identify(String anonymousId, LookupParams who) {
-            if (anonymousId == null || anonymousId.isEmpty()) throw new IllegalArgumentException("anonymousId is required");
-            if (who == null) throw new IllegalArgumentException("who is required: LookupParams.phone/email/externalId");
+            if (anonymousId == null || anonymousId.isEmpty()) throw ValidationException.invalid("anonymousId is required", "anonymous_id", "required");
+            if (who == null) throw ValidationException.invalid("who is required: LookupParams.phone/email/externalId", "customer", "required");
             Map<String, Object> body = new LinkedHashMap<>();
             body.put("anonymous_id", anonymousId);
             body.put(who.name(), who.value());
@@ -241,7 +241,7 @@ public final class Loyaltte {
 
         /** GET /v1/customers/lookup. Returns {@code found} and, when found, {@code customer}. */
         public Map<String, Object> lookup(LookupParams params) {
-            if (params == null) throw new IllegalArgumentException("give a LookupParams");
+            if (params == null) throw ValidationException.invalid("give a LookupParams", "query", "required");
             Map<String, String> q = new LinkedHashMap<>();
             q.put(params.name(), params.value());
             return map(http.request("GET", "/v1/customers/lookup", q, null, false, null, false));
@@ -265,7 +265,9 @@ public final class Loyaltte {
 
         /** POST /v1/bills/preview: what a bill would earn and cost, without recording it. Amounts: String or BigDecimal. */
         public Map<String, Object> preview(Map<String, ?> body) {
-            return map(http.request("POST", "/v1/bills/preview", null, requireBody(body), false, null, true));
+            Map<String, ?> checked = requireBody(body);
+            HttpCore.requireMoney(checked);
+            return map(http.request("POST", "/v1/bills/preview", null, checked, false, null, true));
         }
 
         /** As {@link #create(Map, String)} with a generated Idempotency-Key. */
@@ -280,8 +282,10 @@ public final class Loyaltte {
          * first receipt with {@code replayed: true}.
          */
         public Map<String, Object> create(Map<String, ?> body, String idempotencyKey) {
+            Map<String, ?> checked = requireBody(body);
+            HttpCore.requireMoney(checked);
             String key = HttpCore.checkIdempotencyKey(idempotencyKey);
-            return map(http.request("POST", "/v1/bills", null, requireBody(body), true, key, true));
+            return map(http.request("POST", "/v1/bills", null, checked, true, key, true));
         }
     }
 
@@ -300,13 +304,15 @@ public final class Loyaltte {
          * derived from your return number), or it may be recorded twice.
          */
         public Map<String, Object> create(Map<String, ?> body, String idempotencyKey) {
+            Map<String, ?> checked = requireBody(body);
+            HttpCore.requireMoney(checked);
             String key = HttpCore.checkIdempotencyKey(idempotencyKey);
-            return map(http.request("POST", "/v1/returns", null, requireBody(body), true, key, true));
+            return map(http.request("POST", "/v1/returns", null, checked, true, key, true));
         }
     }
 
     private static Map<String, ?> requireBody(Map<String, ?> body) {
-        if (body == null) throw new IllegalArgumentException("body is required");
+        if (body == null) throw ValidationException.invalid("body is required", "body", "required");
         return body;
     }
 }

@@ -91,20 +91,24 @@ final class HttpCore {
 
     static String checkSecretKey(String key) {
         if (key == null || key.trim().isEmpty()) {
-            throw new IllegalArgumentException("Loyaltte needs your secret key (lyt_live_... or lyt_test_...), from Settings > API keys.");
+            throw invalidKey("Loyaltte needs your secret key (lyt_live_... or lyt_test_...), from Settings > API keys.");
         }
         if (key.startsWith("lak_")) {
-            throw new IllegalArgumentException("That is a publishable key (lak_...), which belongs in apps and web pages. "
+            throw invalidKey("That is a publishable key (lak_...), which belongs in apps and web pages. "
                     + "Server code needs a secret key (lyt_live_... or lyt_test_...).");
         }
         if (key.startsWith("lps_")) {
-            throw new IllegalArgumentException("That is an identify secret (lps_...). Use it with Identity.sign(); "
+            throw invalidKey("That is an identify secret (lps_...). Use it with Identity.sign(); "
                     + "the API client needs a secret key (lyt_live_... or lyt_test_...).");
         }
         if (!isPrintableAscii(key)) {
-            throw new IllegalArgumentException("The secret key has stray whitespace or odd characters; check how you read it from your settings.");
+            throw invalidKey("The secret key has stray whitespace or odd characters; check how you read it from your settings.");
         }
         return key;
+    }
+
+    private static LoyaltteException invalidKey(String message) {
+        return new LoyaltteException(message, 0, "INVALID_KEY", null, null, null);
     }
 
     /** Printable ASCII, no space (0x21-0x7e). */
@@ -122,12 +126,50 @@ final class HttpCore {
 
     static String checkIdempotencyKey(String key) {
         if (key == null) return newIdempotencyKey();
-        if (key.isEmpty() || key.length() > 255) throw new IllegalArgumentException("idempotencyKey must be 1-255 printable ASCII characters");
+        if (key.isEmpty() || key.length() > 255) throw badKey();
         for (int i = 0; i < key.length(); i++) {
             char c = key.charAt(i);
-            if (c < 0x20 || c > 0x7e) throw new IllegalArgumentException("idempotencyKey must be 1-255 printable ASCII characters");
+            if (c < 0x20 || c > 0x7e) throw badKey();
         }
         return key;
+    }
+
+    private static ValidationException badKey() {
+        return ValidationException.invalid("idempotencyKey must be 1-255 printable ASCII characters", "idempotency_key", "invalid");
+    }
+
+    /** The last name in a path like {@code body.items[0].amount}, for the error's fields. */
+    private static String leaf(String path) {
+        String s = path.substring(path.lastIndexOf('.') + 1);
+        int i = s.indexOf('[');
+        return i > 0 ? s.substring(0, i) : (s.isEmpty() ? "body" : s);
+    }
+
+    static ValidationException invalidAt(String path, String message) {
+        return ValidationException.invalid(message, leaf(path), "invalid");
+    }
+
+    private static final java.util.regex.Pattern DECIMAL = java.util.regex.Pattern.compile("^\\d+(\\.\\d+)?$");
+
+    /**
+     * A bill's or return's {@code amount} (and each {@code items[].amount}) must be a decimal String or BigDecimal:
+     * a number, a sign, an exponent, a comma or an empty string is refused before any request.
+     */
+    static void requireMoney(Map<String, ?> body) {
+        requireAmount(body.get("amount"), "amount");
+        Object items = body.get("items");
+        if (items instanceof Iterable) {
+            int i = 0;
+            for (Object item : (Iterable<?>) items) {
+                if (item instanceof Map) requireAmount(((Map<?, ?>) item).get("amount"), "items[" + i + "].amount");
+                i++;
+            }
+        }
+    }
+
+    private static void requireAmount(Object v, String path) {
+        boolean ok = v instanceof BigDecimal || (v instanceof String && DECIMAL.matcher((String) v).matches());
+        if (!ok) throw invalidAt(path, path + " must be a decimal string like \"4200.00\" (never a number: floats lose paise)");
     }
 
     /** Make a body JSON-safe: BigDecimal -> string. With strictMoney a float or double anywhere is refused. */
@@ -136,16 +178,16 @@ final class HttpCore {
     }
 
     static String decimal(BigDecimal d, String path) {
-        if (Math.abs(d.scale()) > 100 || d.precision() > 100) throw new IllegalArgumentException(path + ": that amount is out of range");
+        if (Math.abs(d.scale()) > 100 || d.precision() > 100) throw invalidAt(path, path + ": that amount is out of range");
         return d.toPlainString();
     }
 
     private static Object normalise(Object value, boolean strictMoney, String path, int depth) {
-        if (depth > Json.MAX_DEPTH) throw new IllegalArgumentException(path + ": body is nested too deeply");
+        if (depth > Json.MAX_DEPTH) throw invalidAt(path, path + ": body is nested too deeply");
         if (value instanceof BigDecimal) return decimal((BigDecimal) value, path);
         if (value instanceof Double || value instanceof Float) {
             if (strictMoney) {
-                throw new IllegalArgumentException(path + ": floats are not accepted for money; pass a decimal String or BigDecimal (e.g. \"4200.00\")");
+                throw invalidAt(path, path + ": floats are not accepted for money; pass a decimal String or BigDecimal (e.g. \"4200.00\")");
             }
             return value;
         }
@@ -237,7 +279,11 @@ final class HttpCore {
         String target = baseUrl + path + (query == null || query.isEmpty() ? "" : query(query));
         byte[] payload = null;
         if (body != null) {
-            payload = Json.write(normalise(body, strictMoney, "body")).getBytes(StandardCharsets.UTF_8);
+            try {
+                payload = Json.write(normalise(body, strictMoney, "body")).getBytes(StandardCharsets.UTF_8);
+            } catch (IllegalArgumentException e) {
+                throw ValidationException.invalid(String.valueOf(e.getMessage()), "body", "invalid");
+            }
         }
         boolean repeatable = method.equals("GET") || idempotent;
         try {
@@ -375,6 +421,8 @@ final class HttpCore {
             // A write with no idempotency guarantee: only a 429 (rate limited, not processed) that says when to come back.
             boolean safeToRepeat = repeatable || (raw.status == 429 && retryAfter != null);
             if (canRetry && RETRY_STATUSES.contains(raw.status) && safeToRepeat) {
+                // A Retry-After longer than what is left of the call's budget ends the call with this error: no early retry.
+                if (retryAfter != null && retryAfter * 1000 > MAX_TOTAL_SLEEP_MS - slept) throw error(raw, retryAfter);
                 slept += pause(attempt, retryAfter, slept);
                 continue;
             }
@@ -435,7 +483,7 @@ final class HttpCore {
             // keep the generic message
         }
         message = redact(message);
-        code = redact(code);
+        code = redact(code == null ? "HTTP_" + status : code);
         requestId = redact(requestId);
         if (status == 401) return new AuthenticationException(message, status, code, fields, requestId, retryAfter);
         if (status == 403) return new PermissionDeniedException(message, status, code, fields, requestId, retryAfter);
@@ -443,7 +491,6 @@ final class HttpCore {
         if (status == 409) return new ConflictException(message, status, code, fields, requestId, retryAfter);
         if (status == 400 || status == 422) return new ValidationException(message, status, code, fields, requestId, retryAfter);
         if (status == 429) return new RateLimitException(message, status, code, fields, requestId, retryAfter);
-        if (status >= 500) return new ApiException(message, status, code, fields, requestId, retryAfter);
-        return new LoyaltteException(message, status, code, fields, requestId, retryAfter);
+        return new ApiException(message, status, code, fields, requestId, retryAfter); // every other status
     }
 }

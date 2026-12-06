@@ -6,7 +6,7 @@ public final class LookupParams {
     private final String value;
 
     private LookupParams(String name, String value) {
-        if (value == null || value.trim().isEmpty()) throw new IllegalArgumentException(name + " must be a non-empty string");
+        if (value == null || value.trim().isEmpty()) throw ValidationException.invalid(name + " must be a non-empty string", name, "required");
         this.name = name;
         this.value = value;
     }
