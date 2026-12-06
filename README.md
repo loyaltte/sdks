@@ -13,7 +13,7 @@ show a customer's points, tier, member card and inbox inside your own app.
 | Website (`loyaltte.js`)                  | `packages/sdk-web`          | 2.0.0   | [README](packages/sdk-web/README.md)                       |
 | React Native                             | `packages/sdk-react-native` | 0.2.1   | [README](packages/sdk-react-native/README.md)              |
 | Flutter                                  | `packages/sdk-flutter`      | 0.1.1   | [README](packages/sdk-flutter/README.md)                   |
-| Node.js (server)                         | `packages/sdk-node`         | 0.1.0   | [README](packages/sdk-node/README.md)                      |
+| Node.js (server)                         | `packages/sdk-node`         | 0.1.1   | [README](packages/sdk-node/README.md)                      |
 | PHP (server)                             | `packages/sdk-php`          | 0.1.0   | [README](packages/sdk-php/README.md)                       |
 | Python (server)                          | `packages/sdk-python`       | 0.1.0   | [README](packages/sdk-python/README.md)                    |
 | Java (server)                            | `packages/sdk-java`         | 0.1.0   | [README](packages/sdk-java/README.md)                      |

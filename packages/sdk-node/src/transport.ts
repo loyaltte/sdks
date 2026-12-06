@@ -144,13 +144,20 @@ export class Transport {
       const retriesLeft = attempt <= maxRetries && slept < RETRY.maxTotalSleepMs;
       let response: Response;
       let text: string;
+      // A plain timer (not AbortSignal.timeout, whose timer is unref'd on Node 18) so the timeout always fires,
+      // covering the body read too; cleared as soon as the attempt ends.
+      const controller = new AbortController();
+      const timer = setTimeout(
+        () => controller.abort(new DOMException("The request timed out.", "TimeoutError")),
+        timeoutMs,
+      );
       try {
         response = await fetch(url, {
           method: operation.method,
           headers,
           body,
           redirect: "error", // never follow a redirect with the key attached
-          signal: AbortSignal.timeout(timeoutMs),
+          signal: controller.signal,
         });
         text = await response.text();
       } catch (error) {
@@ -166,6 +173,8 @@ export class Transport {
           continue;
         }
         throw this.#connectionError(error);
+      } finally {
+        clearTimeout(timer);
       }
 
       if (response.ok) return this.#parse<T>(response, text);

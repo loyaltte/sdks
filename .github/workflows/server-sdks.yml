@@ -113,15 +113,22 @@ jobs:
         node: ["18", "24"]
     steps:
       - uses: actions/checkout@v4
+      # pnpm itself needs Node 22.13+, so install with Node 24, then switch to the Node version under test.
       - uses: actions/setup-node@v4
-        with: { node-version: "${{ matrix.node }}" }
+        with: { node-version: "24" }
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ matrix.node }}" }
+      - run: node --version
       - name: Contract self-test (mock server, vectors, scenarios)
         run: node packages/sdk-spec/contract/selftest.mjs
-      - name: Node SDK
+      - name: Node SDK (tools called directly, because pnpm cannot run on Node 18)
         working-directory: packages/sdk-node
-        run: pnpm run type-check && pnpm run lint && pnpm run test
+        run: |
+          node_modules/.bin/tsc --noEmit
+          node_modules/.bin/eslint src test scripts
+          node scripts/build.mjs && node scripts/test.mjs
 
   woocommerce:
     runs-on: ubuntu-latest
