@@ -7,16 +7,34 @@ namespace Loyaltte\Http;
 /** The default transport: ext-curl, TLS verification always on. */
 final class CurlTransport implements TransportInterface
 {
-    // curl errors that happen before any byte of the request is sent
+    // curl errors that happen before any byte of the request is sent (and are safe to retry)
     private const NEVER_REACHED = [
-        6,  // CURLE_COULDNT_RESOLVE_HOST
-        7,  // CURLE_COULDNT_CONNECT
-        35, // CURLE_SSL_CONNECT_ERROR
-        51, // CURLE_PEER_FAILED_VERIFICATION
-        58, // CURLE_SSL_CERTPROBLEM
-        60, // CURLE_PEER_FAILED_VERIFICATION (CA)
-        5,  // CURLE_COULDNT_RESOLVE_PROXY
+        5, // CURLE_COULDNT_RESOLVE_PROXY
+        6, // CURLE_COULDNT_RESOLVE_HOST
+        7, // CURLE_COULDNT_CONNECT
+        35, // CURLE_SSL_CONNECT_ERROR (handshake broke off, e.g. a reset: nothing was sent yet; not a certificate failure)
     ];
+
+    // TLS certificate failures: the certificate (or the CA bundle) is wrong, so a retry cannot help. Never retried.
+    private const TLS_FAILURE = [
+        51, // CURLE_PEER_FAILED_VERIFICATION (older curl: wrong host name)
+        58, // CURLE_SSL_CERTPROBLEM
+        60, // CURLE_SSL_CACERT (unknown issuer, self-signed, expired)
+        77, // CURLE_SSL_CACERT_BADFILE (the CA bundle cannot be read)
+        83, // CURLE_SSL_ISSUER_ERROR
+    ];
+
+    /** True when this curl errno is a TLS certificate failure. */
+    public static function isTlsFailure(int $errno): bool
+    {
+        return in_array($errno, self::TLS_FAILURE, true);
+    }
+
+    /** True when this curl errno means the request certainly never reached the server. */
+    public static function isNeverReached(int $errno): bool
+    {
+        return in_array($errno, self::NEVER_REACHED, true);
+    }
 
     public function send(string $method, string $url, array $headers, ?string $body, float $timeout): array
     {
@@ -54,7 +72,9 @@ final class CurlTransport implements TransportInterface
         if ($raw === false || $errno !== 0) {
             throw new TransportException(
                 'Could not reach Loyaltte (curl ' . $errno . '): ' . $error,
-                in_array($errno, self::NEVER_REACHED, true)
+                self::isNeverReached($errno),
+                null,
+                self::isTlsFailure($errno)
             );
         }
         return ['status' => $status, 'headers' => $responseHeaders, 'body' => (string) $raw];

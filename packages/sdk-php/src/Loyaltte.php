@@ -187,6 +187,17 @@ final class Loyaltte
             try {
                 $response = $this->transport->send($method, $url, $headers, $payload, $this->timeout);
             } catch (TransportException $e) {
+                if ($e->tlsFailure) {
+                    // a bad certificate never heals by trying again, for any operation: no retry, no sleep
+                    $err = new ConnectionError(
+                        'TLS certificate verification failed, so the request was not sent. Check the server certificate or the CA bundle. '
+                        . $this->redact($e->getMessage()),
+                        null,
+                        'TLS_VERIFICATION_FAILED'
+                    );
+                    $err->idempotencyKey = $idempotencyKey;
+                    throw $err;
+                }
                 if ($last || !($idempotent || $e->neverReached)) {
                     throw $this->connectionError($this->redact($e->getMessage()), $idempotencyKey); // not chained: the transport's trace holds the request headers
                 }

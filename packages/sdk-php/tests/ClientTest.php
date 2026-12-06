@@ -222,6 +222,29 @@ final class ClientTest extends TestCase
         self::assertGreaterThanOrEqual(2.0, $sleeps[1]);
     }
 
+    public function testTlsFailureIsNeverRetriedForAnyOperation(): void
+    {
+        $calls = [
+            'GET' => fn (Loyaltte $c) => $c->customers->lookup(['phone' => '9876543210']),
+            'bill POST' => fn (Loyaltte $c) => $c->bills->create(['bill_number' => 'B1', 'amount' => '10.00']),
+            'event POST' => fn (Loyaltte $c) => $c->events->send([['id' => 'a', 'type' => 't']]),
+        ];
+        foreach ($calls as $name => $call) {
+            [$c, $t, $sleeps] = $this->client([new TransportException('curl 60: self signed', true, null, true), self::res(200, [])]);
+            try {
+                $call($c);
+                self::fail($name . ': expected ConnectionError');
+            } catch (ConnectionError $e) {
+                self::assertNull($e->status, $name);
+                self::assertSame('TLS_VERIFICATION_FAILED', $e->errorCode, $name);
+                self::assertStringContainsString('CA bundle', $e->getMessage());
+                self::assertStringNotContainsString(self::KEY, $e->getMessage());
+            }
+            self::assertCount(1, $t->requests, $name);
+            self::assertCount(0, $sleeps, $name);
+        }
+    }
+
     public function testNonIdempotentPostNotRetriedOnTimeoutOrBare429(): void
     {
         [$c, $t] = $this->client([new TransportException('timed out', false)]);
