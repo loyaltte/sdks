@@ -3,7 +3,7 @@
  * Plugin Name:       Loyaltte for WooCommerce
  * Plugin URI:        https://loyaltte.com/
  * Description:       Records WooCommerce orders and refunds in Loyaltte so customers earn points, and shows their points in My Account.
- * Version:           0.1.0
+ * Version:           0.1.1
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Requires Plugins:  woocommerce
@@ -21,7 +21,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'LOYALTTE_WC_VERSION', '0.1.0' );
+define( 'LOYALTTE_WC_VERSION', '0.1.1' );
 define( 'LOYALTTE_WC_FILE', __FILE__ );
 define( 'LOYALTTE_WC_PATH', plugin_dir_path( __FILE__ ) );
 define( 'LOYALTTE_WC_URL', plugin_dir_url( __FILE__ ) );
