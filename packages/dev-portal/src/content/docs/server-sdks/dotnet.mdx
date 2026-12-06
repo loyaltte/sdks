@@ -14,13 +14,9 @@ Use this on your **server only**: it holds a secret key. Apps and web pages use 
 
 ## Install
 
-<Aside type="caution" title="NuGet release coming soon">The package will be called `Loyaltte`, and the page will get its NuGet link when it is out. It is not on NuGet yet, so `dotnet add package` will not find it today.</Aside>
+From [NuGet](https://www.nuget.org/packages/Loyaltte).
 
-To try the SDK before the release, clone [github.com/loyaltte/sdks](https://github.com/loyaltte/sdks) and add the project to yours:
-
-```sh
-dotnet add reference path/to/sdks/packages/sdk-dotnet/src/Loyaltte/Loyaltte.csproj
-```
+<Sample file="install/server-dotnet.sh" region="install" title="Terminal" />
 
 It needs **.NET 8**, or any runtime that supports .NET Standard 2.0 (.NET Framework 4.6.2 and newer, .NET Core 2.0 and newer). The code below is the same either way.
 
@@ -94,7 +90,7 @@ One .NET-only difference: when a connection drops before any reply arrives, .NET
 
 ## Versions and requirements
 
-.NET 8, or any .NET Standard 2.0 runtime. Version 0.1.1 (not released on NuGet yet). The only dependency is `System.Text.Json`, and only on .NET Standard 2.0.
+.NET 8, or any .NET Standard 2.0 runtime. Version 0.1.1, [on NuGet](https://www.nuget.org/packages/Loyaltte). The only dependency is `System.Text.Json`, and only on .NET Standard 2.0.
 
 [Source](https://github.com/loyaltte/sdks/tree/main/packages/sdk-dotnet) · [Changelog](/changelog/#server-sdks) · [Versioning](/versioning/)
 
