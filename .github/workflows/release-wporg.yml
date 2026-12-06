@@ -1,0 +1,87 @@
+# Deploys the WooCommerce plugin to WordPress.org (SVN: trunk + tags/X.Y.Z, and the listing banners, icons and
+# screenshots to /assets) when a `woocommerce-vX.Y.Z` tag is pushed, next to release-woocommerce (the GitHub zip).
+# Source in the private monorepo: packages/sdk-public/.github/workflows/release-wporg.yml (scripts/sync-public-sdks.sh copies it).
+#
+# Harmless until the listing exists: the `wporg` environment holds SVN_USERNAME and SVN_PASSWORD, which are added only
+# after WordPress.org approves the plugin and sends its SVN access. While they are missing the deploy steps are SKIPPED
+# (the run stays green and says so). Pre-release tags such as woocommerce-v0.2.0-rc1 are never deployed.
+# Run it by hand (Actions > release-wporg > Run workflow) with dry_run on to see what would be committed.
+# Re-running a version that is already in SVN does nothing (the action stops at an existing tags/X.Y.Z).
+name: release-wporg
+
+on:
+  push:
+    tags: ["woocommerce-v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to deploy, for example woocommerce-v0.1.2"
+        required: true
+      dry_run:
+        description: "Build and prepare, but do not commit to SVN"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-wporg-${{ github.event.inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: wporg
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+      SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+    steps:
+      - name: Are the WordPress.org credentials set?
+        id: creds
+        run: |
+          case "$TAG" in woocommerce-v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "not a woocommerce release tag: $TAG"; exit 1 ;; esac
+          case "${TAG#woocommerce-v}" in *-*) echo "pre-release tag $TAG is not deployed to WordPress.org"; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0 ;; esac
+          if [ -z "$SVN_USERNAME" ] || [ -z "$SVN_PASSWORD" ]; then
+            echo "::notice::SVN_USERNAME / SVN_PASSWORD are not set in the wporg environment: skipping the WordPress.org deploy."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.creds.outputs.go == 'true'
+        with:
+          ref: ${{ env.TAG }}
+      - uses: shivammathur/setup-php@v2
+        if: steps.creds.outputs.go == 'true'
+        with: { php-version: "8.3", extensions: "curl, json", coverage: none }
+      - name: The tag matches the plugin version (header, constant and readme Stable tag)
+        if: steps.creds.outputs.go == 'true'
+        working-directory: packages/woocommerce
+        run: |
+          v="${TAG#woocommerce-v}"
+          grep -q "^ \* Version: *$v\$" loyaltte-for-woocommerce.php || { echo "plugin header Version is not $v"; exit 1; }
+          grep -q "define( 'LOYALTTE_WC_VERSION', '$v' );" loyaltte-for-woocommerce.php || { echo "LOYALTTE_WC_VERSION is not $v"; exit 1; }
+          grep -q "^Stable tag: $v\$" readme.txt || { echo "readme.txt Stable tag is not $v"; exit 1; }
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - name: Build the plugin (the same zip as the GitHub release, without the listing assets)
+        if: steps.creds.outputs.go == 'true'
+        working-directory: packages/woocommerce
+        run: |
+          bin/build-zip.sh
+          rm -rf build/wporg && mkdir -p build/wporg
+          unzip -q "build/loyaltte-for-woocommerce-$VERSION.zip" -d build/wporg
+          test -f build/wporg/loyaltte-for-woocommerce/loyaltte-for-woocommerce.php
+          test ! -e build/wporg/loyaltte-for-woocommerce/.wordpress-org
+      - name: Deploy to WordPress.org
+        if: steps.creds.outputs.go == 'true'
+        # 10up/action-wordpress-plugin-deploy 2.3.0, pinned by commit
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2
+        with:
+          dry-run: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run == 'true' }}
+        env:
+          SLUG: loyaltte-for-woocommerce
+          VERSION: ${{ env.VERSION }}
+          BUILD_DIR: packages/woocommerce/build/wporg/loyaltte-for-woocommerce
+          ASSETS_DIR: packages/woocommerce/.wordpress-org
