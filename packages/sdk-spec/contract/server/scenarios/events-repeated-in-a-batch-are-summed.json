@@ -1,0 +1,65 @@
+{
+  "name": "events-repeated-in-a-batch-are-summed",
+  "description": "The same id twice across two batches: duplicates are summed.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "call": {
+        "operation": "serverTrackEvents",
+        "input": {
+          "body": {
+            "events": [
+              {
+                "id": "d-{{run}}",
+                "type": "page_viewed"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "accepted": 1,
+          "duplicates": 0
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "serverTrackEvents",
+        "input": {
+          "body": {
+            "events": {
+              "$repeat": {
+                "count": 101,
+                "item": {
+                  "id": "d-{{run}}",
+                  "type": "page_viewed"
+                }
+              }
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "accepted": 0,
+          "duplicates": 101
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "serverTrackEvents": {
+          "count": 3
+        }
+      }
+    }
+  }
+}

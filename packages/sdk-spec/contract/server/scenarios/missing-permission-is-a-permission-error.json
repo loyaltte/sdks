@@ -1,0 +1,65 @@
+{
+  "name": "missing-permission-is-a-permission-error",
+  "description": "403 raises PermissionError and fields.scope names the permission; not retried.",
+  "init": {
+    "key": "readonly"
+  },
+  "steps": [
+    {
+      "call": {
+        "operation": "recordBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "500.00",
+            "bill_number": "B-{{run}}",
+            "customer": {
+              "phone": "{{customer_phone}}"
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "PermissionError",
+          "status": 403,
+          "code": "FORBIDDEN",
+          "fields": {
+            "scope": "bills:write"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "getCustomerPoints",
+        "input": {
+          "path": {
+            "customer_id": "{{customer_id}}"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "balance": 1240
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "recordBill": {
+          "count": 1
+        }
+      },
+      "server": {
+        "bills": {
+          "$length": 0
+        }
+      }
+    }
+  }
+}

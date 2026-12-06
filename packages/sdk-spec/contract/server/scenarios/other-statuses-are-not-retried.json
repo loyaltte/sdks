@@ -1,0 +1,75 @@
+{
+  "name": "other-statuses-are-not-retried",
+  "description": "A status outside retry_statuses (here 500 on a POST with no idempotency, and 413) is not retried: exactly one request.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "previewBill",
+          "status": 500
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "previewBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "100.00"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ApiError",
+          "status": 500
+        }
+      }
+    },
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "getCustomer",
+          "status": 413,
+          "code": "PAYLOAD_TOO_LARGE"
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "getCustomer",
+        "input": {
+          "path": {
+            "customer_id": "{{customer_id}}"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ApiError",
+          "status": 413
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "previewBill": {
+          "count": 1
+        },
+        "getCustomer": {
+          "count": 1
+        }
+      }
+    }
+  }
+}

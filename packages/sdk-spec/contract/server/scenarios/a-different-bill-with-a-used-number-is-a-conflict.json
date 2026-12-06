@@ -1,0 +1,67 @@
+{
+  "name": "a-different-bill-with-a-used-number-is-a-conflict",
+  "description": "409 raises ConflictError, not retried.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "call": {
+        "operation": "recordBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "500.00",
+            "bill_number": "B-{{run}}",
+            "customer": {
+              "phone": "{{customer_phone}}"
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "replayed": false
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "recordBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "700.00",
+            "bill_number": "B-{{run}}",
+            "customer": {
+              "phone": "{{customer_phone}}"
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ConflictError",
+          "status": 409,
+          "code": "CONFLICT"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "recordBill": {
+          "count": 2
+        }
+      },
+      "server": {
+        "bills": {
+          "$length": 1
+        }
+      }
+    }
+  }
+}

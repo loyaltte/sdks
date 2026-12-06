@@ -1,0 +1,125 @@
+{
+  "name": "events-retry-only-when-nothing-was-done",
+  "description": "events are POSTs the server can't tell from a new call: retried only on a 429 that says when (Retry-After). A 503, or a 429 without Retry-After, is raised after one request.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "serverTrackEvents",
+          "status": 429,
+          "code": "TOO_MANY_REQUESTS",
+          "retry_after": 2
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "serverTrackEvents",
+        "input": {
+          "body": {
+            "events": [
+              {
+                "id": "ev-{{run}}-1",
+                "type": "page_viewed"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "accepted": 1
+        }
+      }
+    },
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "serverTrackEvents",
+          "status": 503
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "serverTrackEvents",
+        "input": {
+          "body": {
+            "events": [
+              {
+                "id": "ev-{{run}}-2",
+                "type": "page_viewed"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ApiError",
+          "status": 503
+        }
+      }
+    },
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "serverTrackEvents",
+          "status": 429,
+          "code": "TOO_MANY_REQUESTS"
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "serverTrackEvents",
+        "input": {
+          "body": {
+            "events": [
+              {
+                "id": "ev-{{run}}-3",
+                "type": "page_viewed"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "RateLimitError",
+          "status": 429,
+          "retry_after": "$null"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "serverTrackEvents": {
+          "count": 4
+        }
+      },
+      "server": {
+        "event_count": 1
+      }
+    },
+    "sdk": {
+      "waits_ms": [
+        {
+          "min": 2000,
+          "max": 300000
+        }
+      ]
+    }
+  }
+}

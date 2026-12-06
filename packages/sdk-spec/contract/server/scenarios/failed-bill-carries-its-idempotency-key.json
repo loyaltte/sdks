@@ -1,0 +1,80 @@
+{
+  "name": "failed-bill-carries-its-idempotency-key",
+  "description": "An error from bills.create or returns.create carries the Idempotency-Key the call used (the SDK's own, or the caller's), so a caller can resend with it.",
+  "init": {
+    "key": "secret",
+    "max_retries": 1
+  },
+  "steps": [
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "recordBill",
+          "status": 503
+        }
+      }
+    },
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "recordBill",
+          "status": 503
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "recordBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "500.00",
+            "bill_number": "K-{{run}}"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ApiError",
+          "status": 503,
+          "idempotency_key": {
+            "$regex": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "recordBill",
+        "input": {
+          "body": {
+            "store_id": "00000000-0000-4000-8000-000000000000",
+            "amount": "500.00",
+            "bill_number": "K2-{{run}}"
+          }
+        },
+        "idempotency_key": "key-{{run}}"
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "NotFoundError",
+          "status": 404,
+          "idempotency_key": "key-{{run}}"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "recordBill": {
+          "count": 3
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "name": "get-is-retried-after-a-lost-reply",
+  "description": "A dropped connection on a GET is a network error: retried.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "getCustomer",
+          "mode": "drop"
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "getCustomer",
+        "input": {
+          "path": {
+            "customer_id": "{{customer_id}}"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "customer": {
+            "id": "{{customer_id}}"
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "getCustomer": {
+          "count": 2
+        }
+      }
+    },
+    "sdk": {
+      "waits_ms": [
+        {
+          "min": 0,
+          "max": 1000
+        }
+      ]
+    }
+  }
+}

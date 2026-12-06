@@ -1,0 +1,38 @@
+{
+  "name": "revoked-key-is-an-authentication-error",
+  "description": "401 raises AuthenticationError, and is not retried.",
+  "init": {
+    "key": "revoked"
+  },
+  "steps": [
+    {
+      "call": {
+        "operation": "checkKey"
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "AuthenticationError",
+          "status": 401,
+          "code": "UNAUTHORIZED",
+          "message": "$nonempty",
+          "request_id": "$nonempty",
+          "fields": "$null",
+          "retry_after": "$null"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "checkKey": {
+          "count": 1
+        }
+      }
+    },
+    "sdk": {
+      "waits_ms": []
+    }
+  }
+}

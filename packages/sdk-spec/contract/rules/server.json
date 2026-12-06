@@ -1,0 +1,129 @@
+{
+  "name": "server-sdk",
+  "description": "What a server SDK (node, python, php, java, ...) does, in every language. The numbers come from the spec's x-retry, x-limits and x-idempotent; the scenarios in server/scenarios/ test each rule against the mock.",
+  "key": {
+    "send": "Authorization: Bearer <secret key> on every request (the server also accepts X-API-Key). Never in a URL or a body.",
+    "accept_prefixes": ["lyt_live_", "lyt_test_"],
+    "refuse": {
+      "lak_": "a publishable key: for apps and web pages, it cannot call the Server API. Refuse it when the client is built, before any request, with a message that says so.",
+      "lps_": "an identify secret: it signs sign-ins (signIdentity) and is not an API key. Refuse it the same way."
+    },
+    "refusal_error": {
+      "type": "LoyaltteError",
+      "status": null,
+      "code": "INVALID_KEY"
+    },
+    "never_appears_in": [
+      "any log line the SDK writes, at any level",
+      "an error's message, or anything printed from an error (toString, repr, stack, JSON)",
+      "the client object printed or serialised (toString, repr, inspect, JSON, var_dump, debug dumps): show a masked form like lyt_live_...abcd",
+      "any header except Authorization (not the User-Agent, not X-Loyaltte-SDK), URL or query string"
+    ],
+    "test": "scenario secret-key-never-leaks: after calls that succeed and fail, every text the harness reports contains no part of the key longer than its last 4 characters",
+    "base_url": "The address is https only (the key travels in every request). Plain http is accepted only for localhost, 127.0.0.1 and [::1] (tests, the mock). No credentials, query or fragment in it. Refused when the client is built."
+  },
+  "headers": {
+    "every_request": {
+      "X-Loyaltte-SDK": "<platform>/<version>, platform one of the spec's x-sdk-platforms (node, python, php, java, ...), version the SDK's own, e.g. node/0.1.0 or php/0.1.0-beta.1",
+      "Authorization": "Bearer <secret key>",
+      "Accept": "application/json"
+    },
+    "when_there_is_a_body": {
+      "Content-Type": "application/json"
+    },
+    "bills_and_returns": {
+      "Idempotency-Key": "required, 1-255 characters; see idempotency"
+    }
+  },
+  "retry": {
+    "numbers": "x-retry in the spec: base_ms 1000, multiplier 2, max_ms 60000, jitter full, max_attempts 8 (so max_retries 7), retry_statuses [408, 425, 429, 500, 502, 503, 504], honour_retry_after true. Same formula as rules/retry.json; the Retry-After wait is max(Retry-After seconds * 1000, the jittered delay), at most 3600000.",
+    "default_max_retries": "max_attempts - 1 = 7. A caller can set 0 to turn retries off.",
+    "never": "a status that is not in retry_statuses (400, 401, 403, 404, 409, 413, ...): the request is wrong or forbidden, and sending it again cannot help. Exactly one request is made.",
+    "classes": {
+      "always": {
+        "what": "the spec's GET operations (x-idempotent false, no body): retried on every retry_statuses answer and on every network error (no connection, reset, timeout, a lost reply).",
+        "operations": ["checkKey", "lookupCustomer", "getCustomer", "getCustomerPoints"]
+      },
+      "with_idempotency_key": {
+        "what": "operations the spec marks x-idempotent true (bills and returns): retried on every retry_statuses answer and every network error, but ONLY with the same Idempotency-Key as the first attempt, so a retry after a lost reply is answered with the first receipt (replayed true) and records nothing twice.",
+        "operations": ["recordBill", "recordReturn"]
+      },
+      "refused_only": {
+        "what": "POST operations the spec does not mark x-idempotent (the server cannot tell a repeat from a new call): retried ONLY when the server certainly did not do the work: a network error where the request was never sent (connection refused, DNS failure, connect timeout), or a 429 that carries Retry-After. NOT 503, NOT a 429 without Retry-After, NOT after a reset, a timeout or a dropped connection once the request was sent (the reply may have been lost after it was processed): that is a ConnectionError for the caller to decide, and the caller's own event ids make a resend safe. 408, 425, 500, 502, 503 and 504 are not retried either.",
+        "operations": ["serverTrackEvents", "serverIdentify", "previewBill"]
+      }
+    },
+    "waits": "Between attempts, wait (sleep) as above. A test harness replaces the sleep with one that records the milliseconds (init.fake_sleep) so tests don't wait.",
+    "total_sleep": "The sum of every wait (Retry-After or jittered backoff) in ONE call is capped at 300 seconds (x-retry max_ms is per wait; this is per call). A Retry-After larger than what is left of the 300 s ends the call with that 429/503 error at once (no early retry); a jittered wait is cut to what is left. A bad Retry-After must not park a worker for hours.",
+    "tls": "A TLS certificate failure (expired, self-signed, wrong host, unknown issuer) is never retried, for any operation: fail at once with ConnectionError code TLS_VERIFICATION_FAILED. Redirects are not followed (the key must not travel to another address)."
+  },
+  "idempotency": {
+    "header": "Idempotency-Key",
+    "caller_may_give": "bills.create(body, { idempotencyKey }) and returns.create(body, { idempotencyKey }): used as given (1-255 characters, else a local ValidationError before any request).",
+    "else": "the SDK generates a UUID v4 for each call (not for each attempt)",
+    "retries": "every attempt of one call sends the same key",
+    "not_sent": "on operations that do not use it (every GET, events, identify, preview)",
+    "server_answers": {
+      "same key + same body": "the first answer again, with replayed true (status 201 as the first)",
+      "same key + a different body": "409 IDEMPOTENCY_KEY_REUSED -> ConflictError",
+      "same bill_number or return_number, another key, the same bill": "replayed true",
+      "same bill_number or return_number, another key, a different bill": "409 CONFLICT -> ConflictError"
+    },
+    "on_errors": "An error from bills.create / returns.create carries the Idempotency-Key the call used (the SDK's own or the caller's), under idempotency_key in the harness: after a raised error the caller resends with that key. Other SDKs expose it the same way."
+  },
+  "money": {
+    "rule": "Money values (amount, subtotal, payable, points_discount, returned_amount, lifetime_spend, point_value, ...) are decimal STRINGS like \"4200.00\", in both directions. Never a float: the SDK's types say string, a number given for an amount is refused locally (ValidationError, code INVALID_ARGUMENT, fields {amount}) before any request, and answers are returned as the server sent them, never parsed to a float.",
+    "accepted_input": "digits with an optional decimal part: ^\\d+(\\.\\d+)?$ . A sign, an exponent, a comma, spaces or an empty string are refused locally.",
+    "points": "points (redeem_points, points_balance, earn.points, ...) are integers."
+  },
+  "limits": {
+    "max_events_per_batch": 100,
+    "events_over_the_limit": "events.send with more than 100 events or more than x-limits.maxBodyBytes (64 KiB) of JSON sends them in order as several requests of at most 100 events and 64 KiB each (body {\"events\":[...]}) and sums the answers (accepted, duplicates; rejected and dropped_properties joined as the server sent them, so a rejected index is within its own batch). If one batch fails its typed error is raised and earlier batches stay accepted: with an id on every event, resending them all is safe. A single event over 64 KiB is a local ValidationError (fields {events: \"too_large\"}).",
+    "empty_batch": "no events: a local ValidationError (status null, code INVALID_ARGUMENT, fields {events: \"empty\"})",
+    "max_body_bytes": 65536
+  },
+  "timeouts": "one attempt takes at most timeout_ms (default 30000); a timeout is a network error for the retry rules and a ConnectionError when out of attempts",
+  "errors": {
+    "shape": "The API answers { error: { code, message, requestId?, fields? } }. A server SDK raises one typed error with: status (int, null for local and network errors), code (string, the API's, or the SDK's for local ones), message, fields (object or null), request_id (error.requestId, else the X-Request-Id header, else null), retry_after (seconds as a number from Retry-After, else null). Errors from bills and returns also carry idempotency_key (string or null).",
+    "types": [
+      {
+        "type": "LoyaltteError",
+        "when": "the base of all of them; also the key refusal (INVALID_KEY)"
+      },
+      {
+        "type": "AuthenticationError",
+        "when": "status 401"
+      },
+      {
+        "type": "PermissionError",
+        "when": "status 403 (fields.scope names the missing permission)"
+      },
+      {
+        "type": "NotFoundError",
+        "when": "status 404"
+      },
+      {
+        "type": "ConflictError",
+        "when": "status 409"
+      },
+      {
+        "type": "ValidationError",
+        "when": "status 400 or 422 from the API; and every local refusal of an argument (status null, code INVALID_ARGUMENT)"
+      },
+      {
+        "type": "RateLimitError",
+        "when": "status 429, once retries are used up (retry_after set when the server sent it)"
+      },
+      {
+        "type": "ApiError",
+        "when": "any other status (5xx, 413, 408, ...) once retries are used up"
+      },
+      {
+        "type": "ConnectionError",
+        "when": "no answer: no connection, DNS failure, reset, timeout (status null)"
+      }
+    ],
+    "unparsable_answer": "a non-JSON body on an error status still raises the typed error for the status, with code HTTP_<status> and the status text as the message; a non-JSON 2xx raises ApiError (code INVALID_RESPONSE)"
+  },
+  "path_ids": "An id that goes in a URL path is percent-encoded, and \".\" or \"..\" (any run of dots) is refused locally (ValidationError, status null)."
+}

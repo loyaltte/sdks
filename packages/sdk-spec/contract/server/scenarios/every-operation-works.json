@@ -1,0 +1,236 @@
+{
+  "name": "every-operation-works",
+  "description": "Each Server API operation once, with the answers the spec shows; the member's points move by what the bill earned.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "call": {
+        "operation": "checkKey"
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "key_id": "$uuid",
+          "mode": "test",
+          "account": {
+            "id": "$uuid"
+          },
+          "stores": ["{{store_id}}"]
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "serverTrackEvents",
+        "input": {
+          "body": {
+            "events": [
+              {
+                "id": "e-{{run}}-1",
+                "type": "page_viewed",
+                "anonymous_id": "anon_{{run}}_0001"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "accepted": 1,
+          "duplicates": 0,
+          "rejected": []
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "serverIdentify",
+        "input": {
+          "body": {
+            "anonymous_id": "anon_{{run}}_0001",
+            "external_id": "{{external_id}}"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "status": "linked",
+          "earlier_events": 1
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "lookupCustomer",
+        "input": {
+          "query": {
+            "phone": "{{customer_phone}}"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "found": true,
+          "customer": {
+            "id": "{{customer_id}}"
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "lookupCustomer",
+        "input": {
+          "query": {
+            "external_id": "nobody-{{run}}"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "found": false
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "getCustomer",
+        "input": {
+          "path": {
+            "customer_id": "{{customer_id}}"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "customer": {
+            "id": "{{customer_id}}",
+            "points_balance": 1240
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "getCustomerPoints",
+        "input": {
+          "path": {
+            "customer_id": "{{customer_id}}"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "customer_id": "{{customer_id}}",
+          "balance": 1240
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "previewBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "4200.00",
+            "customer": {
+              "phone": "{{customer_phone}}"
+            },
+            "redeem_points": 400
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "payable": "4000.00",
+          "earn": {
+            "points": 40
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "recordBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "500.00",
+            "bill_number": "B-{{run}}",
+            "customer": {
+              "phone": "{{customer_phone}}"
+            }
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "replayed": false,
+          "points_earned": 5,
+          "points_balance": 1245
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "recordReturn",
+        "input": {
+          "body": {
+            "bill_number": "B-{{run}}",
+            "return_number": "R-{{run}}",
+            "amount": "250.00"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "replayed": false,
+          "returned_amount": "250.00",
+          "points_balance": 1243
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "getCustomerPoints",
+        "input": {
+          "path": {
+            "customer_id": "{{customer_id}}"
+          }
+        }
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "balance": 1243
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "server": {
+        "bills": {
+          "$length": 1
+        },
+        "returns": {
+          "$length": 1
+        }
+      }
+    },
+    "sdk": {
+      "waits_ms": []
+    }
+  }
+}

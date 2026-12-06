@@ -13,8 +13,11 @@ show a customer's points, tier, member card and inbox inside your own app.
 | Website (`loyaltte.js`)                  | `packages/sdk-web`          | 2.0.0   | [README](packages/sdk-web/README.md)                       |
 | React Native                             | `packages/sdk-react-native` | 0.2.1   | [README](packages/sdk-react-native/README.md)              |
 | Flutter                                  | `packages/sdk-flutter`      | 0.1.1   | [README](packages/sdk-flutter/README.md)                   |
+| Node.js (server)                         | `packages/sdk-node`         | 0.1.0   | [README](packages/sdk-node/README.md)                      |
 | PHP (server)                             | `packages/sdk-php`          | 0.1.0   | [README](packages/sdk-php/README.md)                       |
 | Python (server)                          | `packages/sdk-python`       | 0.1.0   | [README](packages/sdk-python/README.md)                    |
+| Java (server)                            | `packages/sdk-java`         | 0.1.0   | [README](packages/sdk-java/README.md)                      |
+| .NET (server)                            | `packages/sdk-dotnet`       | 0.1.0   | [README](packages/sdk-dotnet/README.md)                    |
 | API spec, contract tests and mock server | `packages/sdk-spec`         |         | [README](packages/sdk-spec/README.md)                      |
 | Developer portal (source)                | `packages/dev-portal`       |         | [developers.loyaltte.com](https://developers.loyaltte.com) |
 
@@ -42,6 +45,12 @@ npm install @loyaltte/sdk-react-native
 flutter pub add loyaltte_sdk
 ```
 
+**Node.js** (npm, server only):
+
+```sh
+npm install @loyaltte/node
+```
+
 **PHP** (Composer, server only):
 
 ```sh
@@ -52,6 +61,19 @@ composer require loyaltte/loyaltte-php
 
 ```sh
 pip install loyaltte
+```
+
+**Java** (JitPack, server only):
+
+```kotlin
+repositories { maven("https://jitpack.io") }
+dependencies { implementation("com.github.loyaltte.sdks:loyaltte-java:java-v0.1.0") }
+```
+
+**.NET** (NuGet, server only):
+
+```sh
+dotnet add package Loyaltte
 ```
 
 **Website**: copy the snippet from Settings › Website tracking in your Loyaltte account.
