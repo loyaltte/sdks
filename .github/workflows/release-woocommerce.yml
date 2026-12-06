@@ -1,0 +1,57 @@
+# Builds the WooCommerce plugin zip and attaches it to a GitHub Release when a `woocommerce-vX.Y.Z` tag is pushed.
+# Source in the private monorepo: packages/sdk-public/.github/workflows/release-woocommerce.yml (scripts/sync-public-sdks.sh copies it).
+#
+# Shops install it from WordPress: Plugins > Add New > Upload Plugin, choosing loyaltte-for-woocommerce-X.Y.Z.zip.
+# The zip bundles the PHP SDK (packages/sdk-php) under a private namespace; no tests or dev tools ship.
+# No secret is involved: the release is made with this run's own GITHUB_TOKEN.
+# Release tags can only be created by organization admins (the "Protect release tags" ruleset).
+name: release-woocommerce
+
+on:
+  push:
+    tags: ["woocommerce-v[0-9]+.[0-9]+.[0-9]+*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-woocommerce-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the GitHub Release and upload the zip
+    defaults:
+      run:
+        working-directory: packages/woocommerce
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.3", extensions: "curl, json", coverage: none, tools: composer:v2 }
+      - name: The tag matches the plugin version (header, constant and readme Stable tag)
+        run: |
+          v="${GITHUB_REF_NAME#woocommerce-v}"
+          grep -q "^ \* Version: *$v\$" loyaltte-for-woocommerce.php || { echo "plugin header Version is not $v"; exit 1; }
+          grep -q "define( 'LOYALTTE_WC_VERSION', '$v' );" loyaltte-for-woocommerce.php || { echo "LOYALTTE_WC_VERSION is not $v"; exit 1; }
+          grep -q "^Stable tag: $v\$" readme.txt || { echo "readme.txt Stable tag is not $v"; exit 1; }
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - name: Test, lint and build
+        run: |
+          composer install --no-interaction --no-progress
+          composer test
+          vendor/bin/phpcs
+          bin/build-zip.sh
+          cd build && sha256sum "loyaltte-for-woocommerce-$VERSION.zip" > "loyaltte-for-woocommerce-$VERSION.zip.sha256"
+      - name: Publish the GitHub Release (skipped when it already exists)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "release $GITHUB_REF_NAME already exists: nothing to do"; exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" \
+            "build/loyaltte-for-woocommerce-$VERSION.zip" "build/loyaltte-for-woocommerce-$VERSION.zip.sha256" \
+            --title "Loyaltte for WooCommerce $VERSION" \
+            --notes "Install: WordPress admin > Plugins > Add New > Upload Plugin, choose loyaltte-for-woocommerce-$VERSION.zip, Activate, then WooCommerce > Settings > Loyaltte. Needs WordPress 6.3+, WooCommerce 8.0+, PHP 7.4+. Guide: https://github.com/loyaltte/sdks/tree/main/packages/woocommerce"

@@ -1,0 +1,63 @@
+# Throwaway end-to-end environment. Start with ./run.sh; tear down with ./run.sh down.
+name: loyaltte-woo-e2e
+
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: wp
+      MARIADB_USER: wp
+      MARIADB_PASSWORD: wp-e2e-only
+      MARIADB_ROOT_PASSWORD: root-e2e-only
+    ports:
+      - "3390:3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 30
+
+  wordpress:
+    image: wordpress:6.7-php8.2-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: wp
+      WORDPRESS_DB_USER: wp
+      WORDPRESS_DB_PASSWORD: wp-e2e-only
+    ports:
+      - "8890:80"
+    volumes:
+      - wp:/var/www/html
+      - ./.plugin/loyaltte-for-woocommerce:/var/www/html/wp-content/plugins/loyaltte-for-woocommerce
+
+  # Shares the WordPress container's network, so the stub is "localhost:8891" for the plugin
+  # (the PHP SDK only allows plain http for localhost).
+  stub:
+    image: php:8.2-cli
+    network_mode: "service:wordpress"
+    volumes:
+      - ./stub:/stub:ro
+    command: php -S 127.0.0.1:8891 /stub/router.php
+
+  cli:
+    image: wordpress:cli-php8.2
+    # Same network namespace as WordPress, so background jobs run from the CLI can reach the stub on localhost.
+    network_mode: "service:wordpress"
+    user: "33:33"
+    depends_on:
+      - wordpress
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: wp
+      WORDPRESS_DB_USER: wp
+      WORDPRESS_DB_PASSWORD: wp-e2e-only
+    volumes:
+      - wp:/var/www/html
+      - ./.plugin/loyaltte-for-woocommerce:/var/www/html/wp-content/plugins/loyaltte-for-woocommerce
+      - ./scripts:/e2e:ro
+    profiles: ["tools"]
+
+volumes:
+  wp:

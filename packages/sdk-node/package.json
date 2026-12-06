@@ -1,0 +1,61 @@
+{
+  "name": "@loyaltte/node",
+  "version": "0.1.0",
+  "description": "Loyaltte for Node.js servers: record bills and returns exactly once, look up customers and points, send events, sign customers in for the app SDKs, and verify webhooks. Zero dependencies.",
+  "license": "MIT",
+  "homepage": "https://developers.loyaltte.com/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/loyaltte/sdks.git",
+    "directory": "packages/sdk-node"
+  },
+  "keywords": [
+    "loyaltte",
+    "loyalty",
+    "sdk",
+    "webhooks"
+  ],
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "type-check": "tsc --noEmit",
+    "lint": "eslint src test scripts",
+    "test": "node scripts/build.mjs && node scripts/test.mjs",
+    "prepack": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "@types/node": "^22.10.0",
+    "eslint": "^9.18.0",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.20.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
