@@ -1,0 +1,32 @@
+{
+  "name": "loyaltte/loyaltte-php",
+  "description": "Loyaltte server SDK for PHP: record bills and returns, look up customers, send events, sign customers in and verify webhooks.",
+  "type": "library",
+  "license": "MIT",
+  "keywords": ["loyaltte", "loyalty", "sdk", "webhooks"],
+  "homepage": "https://github.com/loyaltte/sdk-php",
+  "require": {
+    "php": ">=7.4",
+    "ext-curl": "*",
+    "ext-json": "*"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^9.6",
+    "phpstan/phpstan": "^1.10"
+  },
+  "autoload": {
+    "psr-4": { "Loyaltte\\": "src/" }
+  },
+  "autoload-dev": {
+    "psr-4": { "Loyaltte\\Tests\\": "tests/" }
+  },
+  "scripts": {
+    "test": "phpunit",
+    "stan": "phpstan analyse"
+  },
+  "config": {
+    "sort-packages": true,
+    "platform": { "php": "7.4.33" }
+  },
+  "minimum-stability": "stable"
+}

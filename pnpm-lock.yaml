@@ -1655,8 +1655,8 @@ packages:
       picomatch:
         optional: true
 
-  flatted@3.6.0:
-    resolution: {integrity: sha512-1Szo+c/GCm/cKBovrfT0Wpqw7fiqZg/xzlZtLtvWlYyvT4zUGZTS8Qo3sXPQ0nWqMg3N4nEFL2Ukzrjnsopwbg==}
+  flatted@3.6.1:
+    resolution: {integrity: sha512-y+dSAAo8rcx1/R6Z3XbZkNN2bou7nx+EhemVqSpklBZdLCxJbtCG4WnuGXrDanpFht8umbN0+4BLlf8wtDoLhg==}
 
   flattie@1.1.1:
     resolution: {integrity: sha512-9UbaD6XdAL97+k/n+N7JwX46K/M6Zc6KcFYskrYL8wbBV/Uyk0CTAMY0VT+qiK5PM7AIc9aTWYtq65U7T+aCNQ==}
@@ -3924,7 +3924,7 @@ snapshots:
       '@scalar/themes': 0.23.0
       '@scalar/types': 0.35.0
       '@scalar/workspace-store': 0.79.3(typescript@5.9.3)
-      flatted: 3.6.0
+      flatted: 3.6.1
       vue: 3.5.47(typescript@5.9.3)
       yaml: 2.9.1
     transitivePeerDependencies:
@@ -4794,7 +4794,7 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
-  flatted@3.6.0: {}
+  flatted@3.6.1: {}
 
   flattie@1.1.1: {}
 
