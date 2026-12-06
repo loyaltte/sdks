@@ -4,7 +4,7 @@ Tags: loyalty, rewards, points, customer loyalty, orders
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.1.2
+Stable tag: 0.1.3
 Requires Plugins: woocommerce
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -84,6 +84,10 @@ Only orders in Indian rupees (INR).
 
 == Changelog ==
 
+= 0.1.3 =
+* The Plugin URI now points to the plugin's own page (developers.loyaltte.com/platforms/woocommerce), separate from the author site.
+* Bundles Loyaltte PHP SDK 0.1.3: a sign-in install id containing ":" is refused. No settings change.
+
 = 0.1.2 =
 * Ready for the WordPress.org directory: the bundled SDK no longer carries its own cURL transport (WordPress makes every call), no unused translation loader, tested with WordPress 7.1 and WooCommerce 11.3. No settings change.
 
@@ -94,6 +98,9 @@ Only orders in Indian rupees (INR).
 * First release: orders to bills, refunds to returns, order box with Retry now, My Account Points tab, WP-CLI back-fill, optional website tracking.
 
 == Upgrade Notice ==
+
+= 0.1.3 =
+Plugin page link and a newer bundled SDK. No settings change; safe to update.
 
 = 0.1.2 =
 Packaging update for the WordPress.org directory. No settings change; safe to update.
