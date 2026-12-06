@@ -46,6 +46,18 @@ Each example is a real file that runs in this portal's checks against the contra
   </TabItem>
 </Tabs>
 
+### With a server SDK
+
+The Loyaltte server SDKs do the signing in one call, with the same result as the examples above. Each page has a full sign-in endpoint for its framework.
+
+| Language | The call | Full example |
+| --- | --- | --- |
+| Node.js | `Loyaltte.signIdentity({ secret, customerId, installId })` | [Node.js](/server-sdks/node/#1-sign-a-customer-in) |
+| Python | `sign_identity(secret, customer_id, install_id)` | [Python](/server-sdks/python/#1-sign-a-customer-in) |
+| PHP | `\Loyaltte\Identity::sign($secret, $customerId, $installId)` | [PHP](/server-sdks/php/#1-sign-a-customer-in) |
+| Java | `Identity.sign(secret, customerId, installId)` | [Java](/server-sdks/java/#1-sign-a-customer-in) |
+| .NET | `Identity.Sign(secret, customerId, installId)` | [.NET](/server-sdks/dotnet/#1-sign-a-customer-in) |
+
 ### The endpoint
 
 The function is the heart of it. Around it you need one route that checks **your own** session and refuses strangers. This one is Node's built-in `http`; the shape is the same in any framework.

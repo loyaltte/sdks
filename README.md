@@ -68,7 +68,7 @@ pip install loyaltte
 
 ```kotlin
 repositories { maven("https://jitpack.io") }
-dependencies { implementation("com.github.loyaltte.sdks:loyaltte-java:java-v0.1.0") }
+dependencies { implementation("com.github.loyaltte:sdks:java-v0.1.0") }
 ```
 
 **.NET** (NuGet, server only):

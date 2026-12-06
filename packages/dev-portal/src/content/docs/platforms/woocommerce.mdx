@@ -1,0 +1,96 @@
+---
+title: "WooCommerce"
+description: "Connect a WooCommerce shop to Loyaltte: orders become bills so customers earn points, refunds take them back. Install from the GitHub Release zip."
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import Sample from "../../../components/Sample.astro";
+
+<p class="lead">A WordPress plugin that connects your WooCommerce shop to your Loyaltte account. When an order reaches the status you choose it is recorded as a bill, so the customer earns points. A refund is recorded as a return, so the points come back. Nothing to code.</p>
+
+[Download the zip](https://github.com/loyaltte/sdks/releases/tag/woocommerce-v0.1.0) · [Changelog](/changelog/#woocommerce) · [Source](https://github.com/loyaltte/sdks/tree/main/packages/woocommerce)
+
+## What it does
+
+- **Orders earn points.** When an order reaches **Completed** or **Processing** (you choose), it is recorded in Loyaltte as a bill, with its items. The customer is found by billing phone (Indian numbers are tidied up) or by email.
+- **Refunds take points back.** Full and partial refunds are recorded as returns against the original bill.
+- **It never slows your shop.** Orders are sent in the background with Action Scheduler, which is built into WooCommerce. If Loyaltte cannot be reached, the plugin tries again with growing waits. Each order has one safe-to-repeat reference, so an order is never counted twice, even if you retry or run the back-fill again.
+- **You can see what happened.** Each order gets a **Loyaltte** box with its status, bill number and points earned, a **Retry now** button, and one note in the order history.
+- **Back-fill past orders** with WP-CLI.
+- **Website tracking, optional.** Paste your Loyaltte website key and the Loyaltte tracker is added to your shop pages.
+- **My Account › Points tab, optional and off by default.**
+
+## Requirements
+
+| | |
+| --- | --- |
+| WordPress | 6.3 or newer |
+| WooCommerce | 8.0 or newer. High-Performance Order Storage (HPOS) and the block checkout both work. |
+| PHP | 7.4 or newer |
+| Currency | Indian rupees. Orders in another currency are not recorded. |
+| Loyaltte | An account, and a secret key with the two permissions below |
+
+## Install
+
+The plugin is not in the WordPress.org directory. It comes as a zip on GitHub Releases.
+
+<Steps>
+
+1. Install and activate WooCommerce 8.0 or newer.
+2. Download `loyaltte-for-woocommerce-0.1.0.zip` from the [`woocommerce-v0.1.0` release](https://github.com/loyaltte/sdks/releases/tag/woocommerce-v0.1.0). All releases are at [github.com/loyaltte/sdks/releases](https://github.com/loyaltte/sdks/releases).
+3. In WordPress open **Plugins › Add New › Upload Plugin**, choose the zip, install it and click **Activate**.
+
+</Steps>
+
+## Connect it to Loyaltte
+
+<Steps>
+
+1. In Loyaltte open **Settings › API keys** and make a **secret key** with the permissions **Record bills and returns** and **Read customers**. It is shown once: copy it.
+2. In WordPress open **WooCommerce › Settings › Loyaltte**, paste the key and click **Save changes**.
+3. Click **Test connection**, choose your store, and save again.
+4. Choose the order status that earns points: **Completed**, or **Processing** if you want points as soon as payment is received. Refunds take points back either way.
+
+</Steps>
+
+Nothing is sent to Loyaltte until you add a key. After saving, the key is never shown again, only its last four characters, and it is never written to logs.
+
+<Aside type="caution">The secret key stays on your WordPress server. Do not paste it into a page, a theme file or a repository. If it leaks, replace it under **Settings › API keys**: the old one stops working at once.</Aside>
+
+## Watch an order go through
+
+Open any order. The **Loyaltte** box says whether it was recorded, with the bill number and the points earned. If it says why it was not, fix that and click **Retry now**: sending again is always safe.
+
+## Record orders from before you installed it
+
+Use WP-CLI. Try it first with `--dry-run`, which counts what would be sent and sends nothing:
+
+<Sample file="install/woocommerce-wpcli.sh" region="backfill" title="Terminal" />
+
+Add `--limit=500` to stop after that many orders. Running it again never counts an order twice: orders already recorded, or waiting in the queue, are skipped. Loyaltte accepts a bill date at most 7 days old, so older orders are recorded with today's date. Refunds that already exist are sent as returns after their bill.
+
+## Website tracking (optional)
+
+To see page and product views in Loyaltte, paste your **website key** (it starts with `lak_`, from **Settings › Website tracking** in Loyaltte) into the Website tracking field. The plugin then adds the Loyaltte tracker to your shop pages. Leave the field empty to keep tracking off. Do Not Track and Global Privacy Control switch the tracker off for that shopper.
+
+## The Points tab in My Account (optional)
+
+Switched on, a **Points** tab under **My Account** shows the signed-in customer's balance. It is **off by default**, and here is why: the tab finds the customer by their billing phone or email, and shoppers can change those in their account. Someone who types in another person's number would see that person's points balance. Switch it on in the plugin's settings only if that is acceptable for your shop.
+
+## What data is sent
+
+For each order the plugin sends Loyaltte, your loyalty provider, the order number, the totals, the items (name, SKU, category, quantity and amount) and the customer's billing phone or email, so the points can be worked out. That is all, and nothing is sent until you add a key.
+
+Shoppers' browsers send page and product events to Loyaltte only if you add a website key. The optional debug log never contains keys, phone numbers or emails. How consent and privacy work across Loyaltte: [Consent and privacy](/guides/consent-and-privacy/).
+
+## Troubleshooting
+
+**An order did not earn points.** Open the order. The Loyaltte box says why, and **Retry now** sends it again. Check that the order is in rupees, that it reached the status you chose, and that it has a billing phone or email.
+
+**Nothing is being sent.** Open **WooCommerce › Settings › Loyaltte** and click **Test connection**. If it fails, check that the key is a secret key (`lyt_live_…`) with both permissions, that it has not been replaced, and that your store is chosen. A publishable key (`lak_…`) is refused.
+
+**Can I record orders from before I installed it?** Yes: the [back-fill](#record-orders-from-before-you-installed-it) above.
+
+**Does it work with the block checkout and HPOS?** Yes, the plugin declares both compatible.
+
+<Aside type="note">The plugin is at version 0.1.0. Are you building your own integration instead? The [server SDKs](/server-sdks/php/) and the [REST API](/get-started/server/) do the same thing from code.</Aside>

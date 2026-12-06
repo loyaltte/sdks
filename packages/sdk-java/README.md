@@ -12,7 +12,7 @@ JitPack (built from the `java-v0.1.0` tag of [loyaltte/sdks](https://github.com/
 
 ```kotlin
 repositories { maven("https://jitpack.io") }
-dependencies { implementation("com.github.loyaltte.sdks:loyaltte-java:java-v0.1.0") }
+dependencies { implementation("com.github.loyaltte:sdks:java-v0.1.0") }
 ```
 
 Maven Central (`com.loyaltte:loyaltte-java:0.1.0`) comes later. To try it locally today:

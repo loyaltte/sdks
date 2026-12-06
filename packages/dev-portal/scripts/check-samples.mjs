@@ -6,6 +6,9 @@
 //   server   Node, Python, PHP, Java and Go sign customers in and verify webhooks: each must reproduce the contract's
 //            identity vectors (packages/sdk-spec/contract/rules/identity.json); the Node sign-in endpoint is called for real
 //   install  the install lines name the released versions and tags (--online also resolves the Swift package from GitHub)
+//   sdks     the server SDK samples (samples/server-sdk): Node is type-checked and run, Python, PHP and Java run, .NET is
+//            compiled in Docker; each signs a customer in, checks a webhook, records a bill twice and reads points
+//            through the real SDK against the mock server
 //   curl     every curl sample names a real operation of the OpenAPI spec and sends valid JSON
 //   android  the Kotlin samples compile against the Android SDK (gradle :docs-samples:compileDebugKotlin)
 //   swift    the Swift samples build against the iOS SDK for the iOS Simulator (xcodebuild)
@@ -27,7 +30,7 @@ const SAMPLES = join(PORTAL, "samples");
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1]?.split(",");
 const only = arg("only");
 const skip = arg("skip") ?? [];
-const GROUPS = ["js", "ts", "server", "curl", "install", "android", "swift", "dart"];
+const GROUPS = ["js", "ts", "server", "sdks", "curl", "install", "android", "swift", "dart"];
 const wanted = GROUPS.filter((g) => (!only || only.includes(g)) && !skip.includes(g));
 
 const results = [];
@@ -240,6 +243,118 @@ async function checkServer() {
   server.close();
 }
 
+// ------------------------------------------------------------------------------------------------ sdks
+// One protocol for every language (see the _harness files): the JS side makes the cases and judges the answers.
+const WEBHOOK_SECRET = "whsec_test_example_0000";
+const SDK_BODY = JSON.stringify({ id: "evt-1001", type: "purchase.completed", created_at: "2026-12-06T07:35:00+00:00", account_id: "acct", data: { customer_id: null, store_id: null } });
+
+function sdkCases(base, run) {
+  const hex = (text) => createHmac("sha256", WEBHOOK_SECRET).update(text).digest("hex");
+  const now = Math.floor(Date.now() / 1000);
+  const sign = (t, body) => `t=${t},v1=${hex(`${t}.${body}`)}`;
+  const install = "inst_3f2a9c1d7b";
+  const cases = [
+    { line: `signin\t${SECRET}\t-\t${install}`, what: "sign-in refuses a visitor who is not logged in", expect: (o) => o === "401" },
+    { line: `signin\t${SECRET}\tKAV-1029\tx`, what: "sign-in refuses a bad install id", expect: (o) => o === "400" },
+    {
+      line: `signin\t${SECRET}\tKAV-1029\t${install}`,
+      what: "sign-in signs a logged-in customer for that install",
+      expect: (o) => {
+        const [status, ts, sig] = o.split(" ");
+        return status === "200" && sig === createHmac("sha256", SECRET).update(`KAV-1029:${ts}:${install}`).digest("hex");
+      },
+    },
+    { line: `webhook\t${WEBHOOK_SECRET}\t${b64(sign(now, SDK_BODY))}\t${b64(SDK_BODY)}`, what: "a signed webhook is accepted", expect: (o) => o === "200" },
+    { line: `webhook\t${WEBHOOK_SECRET}\t${b64(sign(now, SDK_BODY))}\t${b64(SDK_BODY.replace("evt-1001", "evt-9999"))}`, what: "a changed body is refused", expect: (o) => o === "400" },
+    { line: `webhook\t${WEBHOOK_SECRET}\t${b64(sign(now - 4000, SDK_BODY))}\t${b64(SDK_BODY)}`, what: "an old signature is refused", expect: (o) => o === "400" },
+    { line: `webhook\t${WEBHOOK_SECRET}\t\t${b64(SDK_BODY)}`, what: "a missing signature is refused", expect: (o) => o === "400" },
+    { line: `bill\t${base}\t${FIXTURES.secretKey}\t${run}`, what: "a bill is recorded, and the same order again is a replay", expect: (o) => o === "false,true" },
+    { line: `lookup\t${base}\t${FIXTURES.secretKey}\t${FIXTURES.customerPhone}`, what: "a customer is found and her points read", expect: (o) => /^\d+$/.test(o) && Number(o) > 0 },
+  ];
+  return cases;
+}
+
+function runSdkHarness(label, cmd, args, options, cases) {
+  return new Promise((resolve) => {
+    const env = { ...process.env, ...options.env, LOYALTTE_SECRET_KEY: FIXTURES.secretKey, LOYALTTE_IDENTIFY_SECRET: SECRET, LOYALTTE_WEBHOOK_SECRET: WEBHOOK_SECRET };
+    const p = spawn(cmd, args, { ...options, env });
+    let out = "";
+    let err = "";
+    p.stdout.on("data", (d) => (out += d));
+    p.stderr.on("data", (d) => (err += d));
+    const timer = setTimeout(() => { p.kill(); record("sdks", false, `${label}: timed out\n${out}${err}`); resolve(); }, 120000);
+    p.on("close", (code) => {
+      clearTimeout(timer);
+      const got = out.trim().split("\n");
+      if (code !== 0) return resolve(record("sdks", false, `${label}: failed to run (exit ${code})\n${out}${err}`.slice(0, 1500)));
+      let bad = 0;
+      cases.forEach((c, i) => {
+        if (!c.expect(got[i] ?? "")) { bad += 1; record("sdks", false, `${label}: ${c.what}: got "${got[i]}"`); }
+      });
+      if (!bad) record("sdks", true, `${label}: ${cases.length} checks pass (sign-in, webhook, bill twice, points)`);
+      resolve();
+    });
+    p.stdin.end(cases.map((c) => c.line).join("\n") + "\n");
+  });
+}
+
+async function checkSdks(base) {
+  const dir = (l) => join(SAMPLES, "server-sdk", l);
+  const runId = `${Date.now()}`;
+  const cases = (tag) => sdkCases(base, `${tag}-${runId}`);
+
+  // Node: type-check every sample against the SDK source, then run them
+  const tsc = join(PORTAL, "node_modules", ".bin", "tsc");
+  const t = sh(tsc, ["-p", join(dir("node"), "tsconfig.json")]);
+  if (!t.ok) record("sdks", false, `node: tsc failed:\n${t.out}`);
+  else {
+    record("sdks", true, "node: the samples type-check against packages/sdk-node/src");
+    await runSdkHarness("node", process.execPath, ["--experimental-transform-types", "--no-warnings", "--import", join(PORTAL, "scripts", "lib", "register-ts-resolve.mjs"), join(PORTAL, "scripts", "lib", "run-node-sdk.mts"), base], {}, cases("node"));
+  }
+
+  // Python: compile, then run (Flask is replaced by a stand-in in _harness.py)
+  const py = sh("python3", ["-I", "-m", "py_compile", ...readdirSync(dir("python")).filter((f) => f.endsWith(".py")).map((f) => join(dir("python"), f))], { env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } });
+  if (!py.ok) record("sdks", false, `python: py_compile failed\n${py.out}`);
+  else {
+    sh("rm", ["-rf", join(dir("python"), "__pycache__")]);
+    await runSdkHarness("python", "python3", ["-I", "_harness.py"], { cwd: dir("python"), env: { PYTHONDONTWRITEBYTECODE: "1" } }, cases("python"));
+  }
+
+  // PHP: lint every file (Laravel and the route glue are lint-only), run the rest
+  const php = sh("php", ["-v"]);
+  if (!php.ok) record("sdks", false, "php is not installed (brew install php)");
+  else {
+    const bad = readdirSync(dir("php")).filter((f) => f.endsWith(".php")).map((f) => ({ f, r: sh("php", ["-l", join(dir("php"), f)]) })).filter((x) => !x.r.ok);
+    if (bad.length) record("sdks", false, `php: lint failed\n${bad.map((x) => `${x.f}: ${x.r.out}`).join("\n")}`);
+    else await runSdkHarness("php", "php", ["_harness.php"], { cwd: dir("php") }, cases("php"));
+  }
+
+  // Java: compile against the SDK sources (Spring is a stand-in under _stubs), run
+  const home = javaHome();
+  if (!home) record("sdks", false, "java 17 not found (set JAVA_HOME)");
+  else {
+    const out = join(PORTAL, ".generated", "java-sdk-samples");
+    const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith(".java") ? [join(d, e.name)] : []));
+    sh("rm", ["-rf", out]);
+    const env = { ...process.env, JAVA_HOME: home };
+    const c = sh(join(home, "bin", "javac"), ["--release", "17", "-d", out, ...walk(dir("java")), ...walk(join(PACKAGES, "sdk-java", "src", "main", "java"))], { env });
+    if (!c.ok) record("sdks", false, `java: compile failed\n${c.out}`);
+    else await runSdkHarness("java", join(home, "bin", "java"), ["-Dfile.encoding=UTF-8", "-cp", out, "Harness"], { env }, cases("java"));
+  }
+
+  // .NET: compile in Docker (no dotnet SDK on most machines). The mock server listens on 127.0.0.1, which a container
+  // cannot reach, so the .NET samples are compiled but not run; the SDK's own tests run its sign, verify and retries.
+  if (!sh("dotnet", ["--version"]).ok) {
+    if (!sh("docker", ["info"]).ok) return record("sdks", false, "dotnet: neither a .NET SDK nor Docker is available (docker run mcr.microsoft.com/dotnet/sdk:8.0)");
+    const script = "mkdir -p /w/packages/dev-portal/samples/server-sdk && cp -r /in/sdk-dotnet /w/packages/sdk-dotnet && cp -r /in/sample /w/packages/dev-portal/samples/server-sdk/dotnet && cd /w/packages/dev-portal/samples/server-sdk/dotnet && dotnet build -c Release --nologo -v q";
+    const r = sh("docker", ["run", "--rm", "-v", `${join(PACKAGES, "sdk-dotnet")}:/in/sdk-dotnet:ro`, "-v", `${dir("dotnet")}:/in/sample:ro`, "mcr.microsoft.com/dotnet/sdk:8.0", "sh", "-c", script], { maxBuffer: 1 << 26 });
+    record("sdks", r.ok, r.ok ? ".NET: the samples compile against packages/sdk-dotnet (docker mcr.microsoft.com/dotnet/sdk:8.0); not run" : `dotnet: build failed\n${r.out.split("\n").filter((l) => /error/.test(l)).join("\n") || r.out.slice(-800)}`);
+  } else {
+    const r = sh("dotnet", ["build", "-c", "Release", "--nologo", "-v", "q", join(dir("dotnet"), "Samples.csproj")], { maxBuffer: 1 << 26 });
+    record("sdks", r.ok, r.ok ? ".NET: the samples compile against packages/sdk-dotnet; not run" : `dotnet: build failed\n${r.out.slice(-800)}`);
+  }
+}
+
 // ------------------------------------------------------------------------------------------------ curl
 function checkCurl() {
   const dir = join(SAMPLES, "server", "curl");
@@ -294,6 +409,21 @@ async function checkInstall() {
   record("install", fpub.includes(`loyaltte_sdk: ^${versions.flutter}`), `Flutter installs loyaltte_sdk ^${versions.flutter} from pub.dev`);
   const fpod = read("install", "flutter-Podfile");
   record("install", fpod.includes(`:tag => '${tags.ios}'`), `Flutter CocoaPods line uses ${tags.ios}`);
+  // the server SDKs: the install lines name what the manifests publish
+  const manifest = (rel) => read_pkg(rel);
+  const nodePkg = JSON.parse(manifest("sdk-node/package.json"));
+  record("install", read("install", "server-node.sh").includes(`npm install ${nodePkg.name}\n`) && nodePkg.name === "@loyaltte/node", "Node installs @loyaltte/node from npm");
+  record("install", read("install", "server-python.sh").includes("pip install loyaltte\n") && /^name = "loyaltte"$/m.test(manifest("sdk-python/pyproject.toml")), "Python installs loyaltte from PyPI");
+  const composer = JSON.parse(manifest("sdk-php/composer.json"));
+  record("install", read("install", "server-php.sh").includes(`composer require ${composer.name}\n`) && composer.name === "loyaltte/loyaltte-php", "PHP installs loyaltte/loyaltte-php from Packagist");
+  const gradleJava = read("install", "server-java-build.gradle.kts");
+  const pomJava = read("install", "server-java-pom.xml");
+  const javaOk = gradleJava.includes(`implementation("com.github.loyaltte:sdks:${tags.java}")`) && gradleJava.includes('maven("https://jitpack.io")')
+    && pomJava.includes("<artifactId>sdks</artifactId>") && pomJava.includes(`<version>${tags.java}</version>`) && pomJava.includes("<groupId>com.github.loyaltte</groupId>");
+  record("install", javaOk, `Java installs com.github.loyaltte:sdks:${tags.java} from JitPack (Gradle and Maven)`);
+  const csproj = manifest("sdk-dotnet/src/Loyaltte/Loyaltte.csproj");
+  record("install", read("install", "server-dotnet.sh").includes("dotnet add package Loyaltte\n") && csproj.includes("<PackageId>Loyaltte</PackageId>"), ".NET installs the NuGet package Loyaltte (the page says it is not published yet; nothing here needs NuGet)");
+  record("install", /--since=\d{4}-\d\d-\d\d/.test(read("install", "woocommerce-wpcli.sh")) && manifest("woocommerce/includes/class-loyaltte-wc-cli.php").includes("@subcommand sync-orders") && manifest("woocommerce/includes/class-loyaltte-wc-cli.php").includes("[--dry-run]"), "the WooCommerce back-fill command matches the plugin's WP-CLI command");
   if (process.argv.includes("--online")) {
     const dir = join(PORTAL, ".generated", "spm-check");
     sh("rm", ["-rf", dir]);
@@ -343,6 +473,7 @@ try {
   if (wanted.includes("js")) await checkJs(mock, base);
   if (wanted.includes("ts")) await checkTs(mock, base);
   if (wanted.includes("server")) await checkServer();
+  if (wanted.includes("sdks")) await checkSdks(base);
   if (wanted.includes("curl")) checkCurl();
   if (wanted.includes("install")) await checkInstall();
   if (wanted.includes("android")) checkAndroid();

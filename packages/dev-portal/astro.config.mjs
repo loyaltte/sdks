@@ -80,6 +80,20 @@ export default defineConfig({
           ],
         },
         {
+          label: "Server SDKs",
+          items: [
+            { slug: "server-sdks/node" },
+            { slug: "server-sdks/python" },
+            { slug: "server-sdks/php" },
+            { slug: "server-sdks/java" },
+            { slug: "server-sdks/dotnet" },
+          ],
+        },
+        {
+          label: "Platforms",
+          items: [{ slug: "platforms/woocommerce" }],
+        },
+        {
           label: "Guides",
           items: [
             { slug: "guides/sign-customers-in" },

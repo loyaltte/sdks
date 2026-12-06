@@ -1,0 +1,102 @@
+---
+title: "Java"
+description: "Install the Loyaltte Java SDK from JitPack, sign customers in, record bills exactly once, look up customers and points, and verify webhooks."
+---
+
+import { Tabs, TabItem, Aside } from "@astrojs/starlight/components";
+import Sample from "../../../components/Sample.astro";
+
+<p class="lead">The Loyaltte SDK for Java 11 and newer. It records bills and returns, looks up customers and their points, signs customers in for your app and verifies webhooks. No runtime dependencies: it uses <code>java.net.http</code> only.</p>
+
+[JitPack](https://jitpack.io/#loyaltte/sdks) · [Changelog](/changelog/#server-sdks) · [Source](https://github.com/loyaltte/sdks/tree/main/packages/sdk-java)
+
+Use this on your **server only**: it holds a secret key. Apps and web pages use the [app SDKs](/). No SDK for your language? The [REST API](/get-started/server/) is the same thing over HTTP.
+
+## Install
+
+From [JitPack](https://jitpack.io/#loyaltte/sdks), built from the `java-v0.1.0` tag of the public repository. JitPack names it after the repository: `com.github.loyaltte:sdks`. It needs **Java 11 or newer**.
+
+<Tabs syncKey="java-build">
+  <TabItem label="Gradle">
+    <Sample file="install/server-java-build.gradle.kts" region="gradle" title="build.gradle.kts" />
+  </TabItem>
+  <TabItem label="Maven">
+    <Sample file="install/server-java-pom.xml" region="maven" title="pom.xml" />
+  </TabItem>
+</Tabs>
+
+Maven Central comes later; JitPack is the way to get it today.
+
+## Make a secret key
+
+Under **Settings › API keys** make a **secret key** (`lyt_live_…` or `lyt_test_…`) with only the permissions your server needs: **Record bills and returns** (`bills:write`), **Read customers** (`customers:read`) and `points:read` for the examples below. It is shown once: keep it in an environment variable or your secret store, never in an app, a page or a repository. A test key runs the same rules but records nothing. [How the keys work together](/start/keys/).
+
+The client refuses a publishable key (`lak_…`) and an identify secret (`lps_…`) with an error that says which key it needs. Two more secrets come into play below: the **identify secret** (`lps_…`, **Settings › App push**) signs customers in, and the **webhook signing secret** (`whsec_…`, **Settings › Webhooks**) checks deliveries.
+
+## Set up the client
+
+<Sample file="server-sdk/java/Client.java" region="client" title="Client.java" />
+
+The client is thread-safe: share one. To change an option use the builder: `Loyaltte.builder(key).baseUrl(...).timeout(Duration.ofSeconds(30)).maxRetries(7).build()`. Answers are `Map<String, Object>`: integers are `Long`, other numbers `BigDecimal` (never a double), and money is always a decimal string.
+
+## 1. Sign a customer in
+
+An app SDK never decides who the customer is. Your server vouches for the logged-in customer with the identify secret, and the app passes the result to the SDK. Sign only a customer **your own session** has authenticated, and never an id the app sends. [How sign-in works](/guides/sign-customers-in/).
+
+<Sample file="server-sdk/java/SignInController.java" region="sign-in" title="SignInController.java" />
+
+This is Spring Boot; the call is the same in any framework. `Identity.sign(...)` returns a `SignedIdentity`: `toMap()` gives `customer_id`, `timestamp`, `signature` and `bind`, which your app gives to its SDK's `identify`. The signature is valid for 15 minutes.
+
+## 2. Record a bill
+
+When a customer buys, record the bill so they earn points. Every bill carries an idempotency key: if the answer is lost and the call is tried again, Loyaltte returns the first receipt and records nothing twice.
+
+<Sample file="server-sdk/java/BillService.java" region="bill" title="BillService.java" />
+
+If the SDK gives up (a long outage), the error carries the key it used: `e.getIdempotencyKey()`. Store it with the bill and try again later with that same key, as the sample does.
+
+`amount` is a `BigDecimal` or a decimal string: a `double` or `float` is refused before anything is sent. `bills().create(body)` makes a UUID key and sends the **same key on every retry**. Give your own (the order id) and a retry from a process that crashed in between is safe too. The same bill number again returns the first receipt with `replayed` true; the same key with a different body is a `ConflictException`. `returns().create(body, key)` works the same way, and `bills().preview(body)` works a bill out without recording it.
+
+## 3. Look up a customer and their points
+
+<Sample file="server-sdk/java/Lookup.java" region="lookup" title="Lookup.java" />
+
+`customers().lookup` takes `LookupParams.phone(…)`, `LookupParams.email(…)` or `LookupParams.externalId(…)`. It needs a key with `customers:read`, and `points` needs `points:read`. Lookups are limited to 60 a minute per key.
+
+## 4. Verify a webhook
+
+Loyaltte signs every webhook in the `Loyaltte-Signature` header. Check it against the **raw body, exactly as received**, before you trust anything in it. [What a webhook looks like](/guides/webhooks/).
+
+<Sample file="server-sdk/java/WebhookController.java" region="webhook" title="WebhookController.java" />
+
+`@RequestBody byte[]`, not a parsed object: the signature covers the bytes as they arrived, and a parsed-then-serialised body does not match. `Webhook.verify(secret, header, raw)` returns a boolean. During a secret rotation pass several: `Webhook.verify(List.of(newSecret, oldSecret), header, raw, 300, null)`. A signature more than 300 seconds old (or ahead) is refused. Use the event's `id` to ignore one you have handled, and answer with a 2xx quickly.
+
+## Errors
+
+Every error carries `getStatus()`, `getCode()`, `getFields()`, `getRequestId()`, `getRetryAfter()` and `getIdempotencyKey()`. They are all unchecked and extend `LoyaltteException`. A bad argument (a float amount, an odd idempotency key) throws `IllegalArgumentException` before any request. Quote the request id when you contact support.
+
+| Class | When |
+| --- | --- |
+| `AuthenticationException` | 401 |
+| `PermissionDeniedException` | 403: the key lacks a permission (`getFields().get("scope")`) |
+| `NotFoundException` | 404 |
+| `ConflictException` | 409 |
+| `ValidationException` | 400 or 422 |
+| `RateLimitException` | 429 |
+| `ApiException` | 5xx |
+| `ApiConnectionException` | no answer: DNS, connect, timeout, TLS failure |
+| `WebhookSignatureException` | `Webhook.constructEvent` failed |
+
+The codes behind them are in [Errors and rate limits](/guides/errors-and-limits/).
+
+## Retries
+
+Built in, and the same in every server SDK: up to 8 attempts with exponential backoff and full jitter (1 s, doubling, up to 60 s), waiting at least `Retry-After` on a 429 or 503, and never sleeping more than 300 s in one call. Reads, bills and returns are retried freely (bills and returns with the same idempotency key). Events, identify and preview are retried only when the server certainly did nothing. Turn it off with `maxRetries(0)`. More in [Errors and rate limits](/guides/errors-and-limits/).
+
+## Versions and requirements
+
+Java 11 or newer. Version 0.1.0, tag `java-v0.1.0`. No runtime dependencies.
+
+[JitPack](https://jitpack.io/#loyaltte/sdks) · [Source](https://github.com/loyaltte/sdks/tree/main/packages/sdk-java) · [Changelog](/changelog/#server-sdks) · [Versioning](/versioning/)
+
+<Aside type="note">The SDK is at version 0.1. The [versioning policy](/versioning/) says what to expect below 1.0: pin the version.</Aside>
