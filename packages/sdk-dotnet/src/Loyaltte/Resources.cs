@@ -36,14 +36,14 @@ namespace Loyaltte
 
         internal static string Id(string? value, string what)
         {
-            if (string.IsNullOrWhiteSpace(value)) throw new ArgumentException(what + " must be a non-empty string", what);
-            if (value!.Trim('.').Length == 0) throw new ArgumentException(what + " is not valid", what); // "." and ".." are path segments
+            if (string.IsNullOrWhiteSpace(value)) throw Invalid.Argument(what + " must be a non-empty string", what, "required");
+            if (value!.Trim('.').Length == 0) throw Invalid.Argument(what + " is not valid", what, "invalid"); // "." and ".." are path segments
             return Uri.EscapeDataString(value);
         }
 
         internal static byte[] Body(object? body, bool strictMoney)
         {
-            if (body == null) throw new ArgumentNullException(nameof(body));
+            if (body == null) throw Invalid.Argument("body is required", "body", "required");
             return HttpCore.Serialize(body, strictMoney);
         }
     }
@@ -76,14 +76,14 @@ namespace Loyaltte
         /// </summary>
         public async Task<EventsResult> SendAsync(IEnumerable<object> events, CancellationToken cancellationToken = default)
         {
-            if (events == null) throw new ArgumentNullException(nameof(events));
+            if (events == null) throw Invalid.Argument("events is required", "events", "empty");
             var items = new List<byte[]>();
             foreach (var e in events)
             {
-                if (e == null) throw new ArgumentException("an event must not be null", nameof(events));
+                if (e == null) throw Invalid.Argument("an event must not be null", "events", "invalid");
                 items.Add(HttpCore.Serialize(e, strictMoney: false));
             }
-            if (items.Count == 0) throw new ArgumentException("events must not be empty", nameof(events));
+            if (items.Count == 0) throw Invalid.Argument("events must not be empty", "events", "empty");
             const int envelope = 13; // {"events":[]}
             var batches = new List<List<byte[]>>();
             var current = new List<byte[]>();
@@ -91,7 +91,7 @@ namespace Loyaltte
             foreach (var item in items)
             {
                 var n = item.Length + 1;
-                if (n + envelope > MaxBodyBytes) throw new ArgumentException("one event is larger than " + MaxBodyBytes + " bytes", nameof(events));
+                if (n + envelope > MaxBodyBytes) throw Invalid.Argument("one event is larger than " + MaxBodyBytes + " bytes", "events", "too_large");
                 if (current.Count > 0 && (current.Count >= MaxEventsPerBatch || size + n > MaxBodyBytes))
                 {
                     batches.Add(current);
@@ -144,7 +144,9 @@ namespace Loyaltte
         /// <summary>Link a visitor's earlier events to the customer (phone, email or your external id).</summary>
         public Task<JsonElement> IdentifyAsync(string anonymousId, string? phone = null, string? email = null, string? externalId = null, CancellationToken cancellationToken = default)
         {
-            if (string.IsNullOrEmpty(anonymousId)) throw new ArgumentException("anonymousId is required", nameof(anonymousId));
+            if (string.IsNullOrEmpty(anonymousId)) throw Invalid.Argument("anonymousId is required", "anonymous_id", "required");
+            if (phone == null && email == null && externalId == null)
+                throw Invalid.Argument("give at least one of phone, email or externalId", "identifier", "required");
             var body = new Dictionary<string, string> { ["anonymous_id"] = anonymousId };
             if (phone != null) body["phone"] = phone;
             if (email != null) body["email"] = email;
@@ -165,7 +167,7 @@ namespace Loyaltte
             if (phone != null) given.Add(new KeyValuePair<string, string>("phone", phone));
             if (email != null) given.Add(new KeyValuePair<string, string>("email", email));
             if (externalId != null) given.Add(new KeyValuePair<string, string>("external_id", externalId));
-            if (given.Count != 1) throw new ArgumentException("give exactly one of phone, email or externalId");
+            if (given.Count != 1) throw Invalid.Argument("give exactly one of phone, email or externalId", "identifier", "exactly_one");
             return Core.RequestAsync(HttpMethod.Get, "/v1/customers/lookup", query: given, cancellationToken: cancellationToken);
         }
 

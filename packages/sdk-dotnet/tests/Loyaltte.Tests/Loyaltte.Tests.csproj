@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Loyaltte/Loyaltte.csproj" />
     <ProjectReference Include="../../tools/Harness/Harness.csproj" />
+    <ProjectReference Include="../../tools/ContractHarness/ContractHarness.csproj" />
     <Content Include="fixtures/identity.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

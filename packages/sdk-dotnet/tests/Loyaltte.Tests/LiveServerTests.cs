@@ -97,7 +97,7 @@ namespace Loyaltte.Tests
             using var stub = new Stub();
             stub.Reply = n => (302, "", other.Url + "/steal");
             using var client = Client(stub.Url);
-            var ex = await Assert.ThrowsAsync<LoyaltteException>(() => client.Key.RetrieveAsync());
+            var ex = await Assert.ThrowsAsync<ApiException>(() => client.Key.RetrieveAsync());
             Assert.Equal(302, ex.Status);
             Assert.Empty(other.Seen);
         }

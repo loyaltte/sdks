@@ -47,6 +47,9 @@ namespace Loyaltte
         /// </summary>
         public string? IdempotencyKey { get; internal set; }
 
+        internal static IReadOnlyDictionary<string, JsonElement> Field(string name, string reason) =>
+            new Dictionary<string, JsonElement> { [name] = JsonSerializer.SerializeToElement(reason) };
+
         /// <inheritdoc />
         public override string ToString()
         {
@@ -96,6 +99,13 @@ namespace Loyaltte
         /// <inheritdoc cref="LoyaltteException(string,int?,string?,IReadOnlyDictionary{string,JsonElement}?,string?,TimeSpan?)" />
         public ValidationException(string message, int? status = null, string? code = null, IReadOnlyDictionary<string, JsonElement>? fields = null, string? requestId = null, TimeSpan? retryAfter = null)
             : base(message, status, code, fields, requestId, retryAfter) { }
+    }
+
+    /// <summary>Contract factory for a local refusal: status null, code INVALID_ARGUMENT.</summary>
+    internal static class Invalid
+    {
+        public static ValidationException Argument(string message, string field, string reason) =>
+            new ValidationException(message, null, "INVALID_ARGUMENT", LoyaltteException.Field(field, reason));
     }
 
     /// <summary>429: wait <see cref="LoyaltteException.RetryAfter"/>.</summary>
