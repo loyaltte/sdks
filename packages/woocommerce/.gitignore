@@ -1,0 +1,7 @@
+/vendor/
+/lib/
+/build/
+/composer.lock
+/.phpunit.result.cache
+/.phpcs-cache
+/e2e/.plugin/

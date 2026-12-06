@@ -25,6 +25,12 @@ __pycache__/
 packages/sdk-python/dist/
 packages/sdk-php/vendor/
 packages/sdk-php/composer.lock
+packages/woocommerce/vendor/
+packages/woocommerce/lib/
+packages/woocommerce/build/
+packages/woocommerce/composer.lock
+packages/woocommerce/e2e/.plugin/
+.phpcs-cache
 .phpunit.result.cache
 .phpunit.cache/
 packages/sdk-java/out/

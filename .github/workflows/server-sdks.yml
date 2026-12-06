@@ -1,4 +1,4 @@
-# Tests the server SDKs (PHP, Python, Java, .NET) on every change to them. Runs only when their folders change.
+# Tests the server SDKs (Node, PHP, Python, Java, .NET) and the WooCommerce plugin on every change to them. Runs only when their folders change.
 # Source in the private monorepo: packages/sdk-public/.github/workflows/server-sdks.yml (scripts/sync-public-sdks.sh copies it).
 name: server-sdks
 
@@ -7,6 +7,7 @@ on:
     paths:
       [
         "packages/sdk-php/**",
+        "packages/woocommerce/**",
         "packages/sdk-python/**",
         "packages/sdk-java/**",
         "packages/sdk-dotnet/**",
@@ -17,6 +18,7 @@ on:
     paths:
       [
         "packages/sdk-php/**",
+        "packages/woocommerce/**",
         "packages/sdk-python/**",
         "packages/sdk-java/**",
         "packages/sdk-dotnet/**",
@@ -102,3 +104,49 @@ jobs:
         with: { dotnet-version: "8.0.x" }
       - run: dotnet test tests/Loyaltte.Tests -c Release
       - run: dotnet pack src/Loyaltte -c Release -o out
+
+  node:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["18", "24"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ matrix.node }}" }
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - name: Contract self-test (mock server, vectors, scenarios)
+        run: node packages/sdk-spec/contract/selftest.mjs
+      - name: Node SDK
+        working-directory: packages/sdk-node
+        run: pnpm run type-check && pnpm run lint && pnpm run test
+
+  woocommerce:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["7.4", "8.3"]
+    defaults:
+      run:
+        working-directory: packages/woocommerce
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          {
+            php-version: "${{ matrix.php }}",
+            extensions: "curl, json",
+            coverage: none,
+            tools: composer:v2,
+          }
+      - run: composer install --no-interaction --no-progress
+      - name: Unit tests (bundles the PHP SDK first)
+        run: composer test
+      - if: matrix.php == '8.3'
+        name: WordPress coding standards and the installable zip
+        run: |
+          vendor/bin/phpcs
+          bin/build-zip.sh
