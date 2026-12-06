@@ -101,6 +101,10 @@ Swift package and CocoaPod `LoyaltteSDK`. Tags `vX.Y.Z`.
 
 For your servers, with a secret key: [Node.js](/server-sdks/node/), [Python](/server-sdks/python/), [PHP](/server-sdks/php/), [Java](/server-sdks/java/) and [.NET](/server-sdks/dotnet/). Each has its own version; the Java tag in the public repository is `java-vX.Y.Z`.
 
+### Node.js 0.1.1 (6 Dec 2026)
+
+- **Fix:** the request timeout (`timeoutMs`) now always fires on Node 18. Before, a request that hung with nothing else keeping the process alive could wait for ever on Node 18. Node 20 and newer were not affected.
+
 ### 0.1.0 (6 Dec 2026)
 
 - First release of the server SDKs: `@loyaltte/node` on npm, `loyaltte` on PyPI, `loyaltte/loyaltte-php` on Packagist, `com.github.loyaltte:sdks:java-v0.1.0` on JitPack. The .NET package `Loyaltte` is written and tested; its NuGet release is coming soon.

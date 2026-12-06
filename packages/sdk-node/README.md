@@ -1,4 +1,4 @@
-# @loyaltte/node 0.1.0
+# @loyaltte/node 0.1.1
 
 Loyaltte for Node.js servers: record bills and returns **exactly once**, look up customers and their points, send events, sign customers in for the app SDKs, and verify webhooks.
 
