@@ -27,6 +27,12 @@ packages/sdk-php/vendor/
 packages/sdk-php/composer.lock
 .phpunit.result.cache
 .phpunit.cache/
+packages/sdk-java/out/
+packages/sdk-dotnet/**/bin/
+packages/sdk-dotnet/**/obj/
+*.nupkg
+*.snupkg
+TestResults/
 # the sample apps' local settings (real push needs your own Firebase file; never commit either)
 # developer portal
 packages/dev-portal/dist/

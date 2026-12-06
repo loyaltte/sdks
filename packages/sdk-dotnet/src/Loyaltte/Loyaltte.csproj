@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;netstandard2.0</TargetFrameworks>
+    <AssemblyName>Loyaltte</AssemblyName>
+    <RootNamespace>Loyaltte</RootNamespace>
+    <PackageId>Loyaltte</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Loyaltte</Authors>
+    <Company>Loyaltte</Company>
+    <Description>The Loyaltte server SDK for .NET: record bills and returns, look customers up, send events, sign customers in for your mobile app and verify webhooks.</Description>
+    <PackageTags>loyaltte;loyalty;crm;sdk;webhooks</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/loyaltte/sdks</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/loyaltte/sdks</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="8.0.0" PrivateAssets="All" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Loyaltte.Tests" />
+  </ItemGroup>
+</Project>
