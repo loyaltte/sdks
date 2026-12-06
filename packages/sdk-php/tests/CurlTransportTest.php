@@ -53,7 +53,7 @@ final class CurlTransportTest extends TestCase
         $r = $this->client()->customers->lookup(['phone' => '9876543210']);
         self::assertTrue($r['found']);
         self::assertSame('Bearer lyt_test_FAKEFAKE', $r['auth']);
-        self::assertSame('php/0.1.0', $r['sdk']);
+        self::assertSame('php/0.1.1', $r['sdk']);
     }
 
     public function testBillRetriedOverRealHttpWithSameKey(): void

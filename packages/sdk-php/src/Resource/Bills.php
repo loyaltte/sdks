@@ -15,7 +15,7 @@ final class Bills extends AbstractResource
      */
     public function preview(array $body): array
     {
-        self::assertNoFloatMoney($body);
+        self::assertMoney($body);
         return $this->client->request('POST', '/v1/bills/preview', [], $body);
     }
 
@@ -29,7 +29,7 @@ final class Bills extends AbstractResource
      */
     public function create(array $body, ?string $idempotencyKey = null): array
     {
-        self::assertNoFloatMoney($body);
+        self::assertMoney($body);
         return $this->client->request('POST', '/v1/bills', [], $body, self::cleanKey($idempotencyKey));
     }
 }

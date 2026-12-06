@@ -19,6 +19,12 @@ final class Visitors extends AbstractResource
         if (($params['anonymous_id'] ?? '') === '') {
             throw new ValidationError('anonymous_id is required.', null, 'INVALID_ARGUMENT', ['anonymous_id' => 'Required.']);
         }
+        $by = array_filter(array_intersect_key($params, array_flip(['phone', 'email', 'external_id'])), static function ($v): bool {
+            return $v !== '';
+        });
+        if ($by === []) {
+            throw new ValidationError('Pass one of phone, email or external_id with the anonymous_id.', null, 'INVALID_ARGUMENT', ['customer' => 'required']);
+        }
         return $this->client->request('POST', '/v1/identify', [], $params);
     }
 }
