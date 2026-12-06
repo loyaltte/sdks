@@ -1,0 +1,62 @@
+{
+  "name": "rate-limit-that-does-not-clear-raises-rate-limit-error",
+  "description": "A 429 on every attempt: after max_retries the error is RateLimitError with retry_after.",
+  "init": {
+    "key": "secret",
+    "max_retries": 1
+  },
+  "steps": [
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "checkKey",
+          "status": 429,
+          "code": "TOO_MANY_REQUESTS",
+          "retry_after": 1
+        }
+      }
+    },
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "checkKey",
+          "status": 429,
+          "code": "TOO_MANY_REQUESTS",
+          "retry_after": 1
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "checkKey"
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "RateLimitError",
+          "status": 429,
+          "retry_after": 1
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "checkKey": {
+          "count": 2
+        }
+      }
+    },
+    "sdk": {
+      "waits_ms": [
+        {
+          "min": 1000,
+          "max": 3600000
+        }
+      ]
+    }
+  }
+}

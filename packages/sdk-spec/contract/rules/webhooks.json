@@ -1,0 +1,166 @@
+{
+  "name": "webhooks",
+  "description": "How a server checks a webhook from Loyaltte. Server SDKs implement `verify`; the same cases run against every language (packages/dev-portal/scripts/check-samples.mjs and each SDK's own tests).",
+  "algorithm": {
+    "header": "Loyaltte-Signature: t=<unix seconds>,v1=<hex>[,v1=<hex>]. A second v1 is there during a signing-secret rotation.",
+    "signed_payload": "the ASCII digits of t, a '.', then the request body exactly as received (raw bytes: never parsed and re-serialised, never decoded and re-encoded)",
+    "signature": "hex(HMAC-SHA256(secret, signed_payload))",
+    "verify": [
+      "Read t: it must be digits only (an integer). Anything else, or no t, is invalid.",
+      "Refuse when |now - t| > tolerance_seconds (replay, or a clock far off). Exactly the tolerance is accepted.",
+      "Compute the signature with the secret (with each secret you hold, when you keep two during a rotation).",
+      "Accept when ANY v1 in the header equals it. A v1 that is not hex, has the wrong length or is empty never matches. Compare in constant time.",
+      "A header that cannot be parsed is invalid: verify never throws, it answers false."
+    ]
+  },
+  "tolerance_seconds": 300,
+  "secret": "whsec_contract_test_secret_0001",
+  "now": 1794000000,
+  "headers": ["Loyaltte-Signature", "Loyaltte-Event", "Loyaltte-Delivery"],
+  "cases": [
+    {
+      "name": "valid",
+      "header": "t=1794000000,v1=a63c65ee53836d44b81f557d22943cd919e2304fb002cb1ed3a71864b93bef7f",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": true
+    },
+    {
+      "name": "valid during a rotation: the second v1 matches",
+      "header": "t=1794000000,v1=53f25c4cd2eea03775213bc549f48c447a399a01b721f2cd8b2bab122a3628d8,v1=a63c65ee53836d44b81f557d22943cd919e2304fb002cb1ed3a71864b93bef7f",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": true
+    },
+    {
+      "name": "valid during a rotation: the first v1 matches",
+      "header": "t=1794000000,v1=a63c65ee53836d44b81f557d22943cd919e2304fb002cb1ed3a71864b93bef7f,v1=53f25c4cd2eea03775213bc549f48c447a399a01b721f2cd8b2bab122a3628d8",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": true
+    },
+    {
+      "name": "two v1 values, neither matches",
+      "header": "t=1794000000,v1=53f25c4cd2eea03775213bc549f48c447a399a01b721f2cd8b2bab122a3628d8,v1=502676efa977d87cc90669ec47b07b67c54390f69143261b86fe2452dbbed980",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": false
+    },
+    {
+      "name": "body changed after signing",
+      "header": "t=1794000000,v1=a63c65ee53836d44b81f557d22943cd919e2304fb002cb1ed3a71864b93bef7f",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"refund.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": false
+    },
+    {
+      "name": "body re-serialised (parsed and stringified with spaces)",
+      "header": "t=1794000000,v1=a63c65ee53836d44b81f557d22943cd919e2304fb002cb1ed3a71864b93bef7f",
+      "body_utf8": "{\n \"id\": \"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\n \"type\": \"purchase.completed\",\n \"data\": {\n  \"customer_id\": \"3f1c\",\n  \"store_id\": null,\n  \"note\": \"Åsa ü 日本\"\n }\n}",
+      "expect": false
+    },
+    {
+      "name": "signed with another secret",
+      "header": "t=1794000000,v1=502676efa977d87cc90669ec47b07b67c54390f69143261b86fe2452dbbed980",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": false
+    },
+    {
+      "name": "timestamp changed after signing",
+      "header": "t=1794000000,v1=41de57b02a47e1f7eeed700812776d68461b9901752775bcf5055a2e629fa6a1",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": false
+    },
+    {
+      "name": "301 seconds old: a replay",
+      "header": "t=1793999699,v1=75280ece914a3bb80c10faff73d3695d163dfc5d642be004b90da85c6f92e8c8",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": false
+    },
+    {
+      "name": "300 seconds old is still fine",
+      "header": "t=1793999700,v1=38e016b9f1fbdfd862281fea69a77debaab18420eeeb657f25026f1280b6a2c3",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": true
+    },
+    {
+      "name": "301 seconds in the future",
+      "header": "t=1794000301,v1=3d8fa3c9e9b91cd2594d4374728233cd8985134ec37fefe477f17cf1e067fb15",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": false
+    },
+    {
+      "name": "300 seconds in the future is still fine",
+      "header": "t=1794000300,v1=1dd64775ffc9d19d98c6acd4d0c2be714f02128a5a9ea2caaaa2744fdd7b4fe1",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": true
+    },
+    {
+      "name": "no timestamp",
+      "header": "v1=a63c65ee53836d44b81f557d22943cd919e2304fb002cb1ed3a71864b93bef7f",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": false
+    },
+    {
+      "name": "no signature",
+      "header": "t=1794000000",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": false
+    },
+    {
+      "name": "empty header",
+      "header": "",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": false
+    },
+    {
+      "name": "no key=value pairs at all",
+      "header": "garbage",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": false
+    },
+    {
+      "name": "timestamp is not a number",
+      "header": "t=abc,v1=a63c65ee53836d44b81f557d22943cd919e2304fb002cb1ed3a71864b93bef7f",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": false
+    },
+    {
+      "name": "timestamp has a fraction",
+      "header": "t=1794000000.5,v1=a63c65ee53836d44b81f557d22943cd919e2304fb002cb1ed3a71864b93bef7f",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": false
+    },
+    {
+      "name": "signature is not hex",
+      "header": "t=1794000000,v1=zz",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": false
+    },
+    {
+      "name": "signature has an odd number of hex digits",
+      "header": "t=1794000000,v1=a63c65ee53836d44b81f557d22943cd919e2304fb002cb1ed3a71864b93bef7",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": false
+    },
+    {
+      "name": "signature is cut short",
+      "header": "t=1794000000,v1=a63c65ee53836d44b81f557d22943cd9",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": false
+    },
+    {
+      "name": "signature is empty",
+      "header": "t=1794000000,v1=",
+      "body_utf8": "{\"id\":\"7a8b9c0d-1e2f-4a3b-c4d5-e6f7a8b9c0d1\",\"type\":\"purchase.completed\",\"data\":{\"customer_id\":\"3f1c\",\"store_id\":null,\"note\":\"Åsa ü 日本\"}}",
+      "expect": false
+    },
+    {
+      "name": "body bytes that are not valid UTF-8 (verify the raw bytes)",
+      "header": "t=1794000000,v1=aec453f803904d700b7575d9dd02fafd790cba5df823d8f1041faf44bb0fb282",
+      "body_base64": "eyJhIjoi//6AIn0=",
+      "expect": true
+    },
+    {
+      "name": "body bytes that are not valid UTF-8, one byte changed",
+      "header": "t=1794000000,v1=aec453f803904d700b7575d9dd02fafd790cba5df823d8f1041faf44bb0fb282",
+      "body_base64": "eyJhIjoigf6AIn0=",
+      "expect": false
+    }
+  ]
+}

@@ -7,8 +7,17 @@
 # Artifacts (JitPack's multi-module naming: com.github.<user>.<repo>:<module>:<tag>):
 #   com.github.loyaltte.sdks:loyaltte-sdk:android-v0.1.0
 #   com.github.loyaltte.sdks:loyaltte-sdk-fcm:android-v0.1.0   (optional, Firebase Cloud Messaging helper)
+#
+# The Java server SDK (packages/sdk-java) is built from java-v* tags the same way:
+#   git tag java-v0.1.0 && git push origin java-v0.1.0
+#   com.github.loyaltte.sdks:loyaltte-java:java-v0.1.0
 jdk:
   - openjdk17
 install:
-  # JitPack sets $VERSION to the tag; drop the "android-v" prefix so the version the SDK reports is "0.1.0".
-  - cd packages/sdk-android && ./gradlew -PVERSION_NAME="${VERSION#android-v}" :loyaltte-sdk:publishToMavenLocal :loyaltte-sdk-fcm:publishToMavenLocal --no-daemon --console=plain
+  # JitPack sets $VERSION to the tag. The tag's prefix picks the SDK, and is dropped so the version the SDK
+  # reports is "0.1.0".
+  - |
+    case "$VERSION" in
+      java-v*) cd packages/sdk-java && ./gradlew -PVERSION_NAME="${VERSION#java-v}" publishToMavenLocal --no-daemon --console=plain ;;
+      *) cd packages/sdk-android && ./gradlew -PVERSION_NAME="${VERSION#android-v}" :loyaltte-sdk:publishToMavenLocal :loyaltte-sdk-fcm:publishToMavenLocal --no-daemon --console=plain ;;
+    esac

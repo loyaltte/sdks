@@ -12,7 +12,9 @@ import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { Problem } from "./problem.mjs";
 import { validate } from "./schema.mjs";
+import { createServerApi, serverSeed } from "./server-api.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const SPEC_PATH = join(HERE, "..", "openapi.json");
@@ -24,15 +26,19 @@ export const FIXTURES = {
   unknownCustomer: "0000000000", // not a member
   identifyWindowSeconds: 900,
   maxBatch: 100,
+  // The Server API (secret keys, /v1/…): obviously fake values.
+  secretKey: "lyt_test_contract_00000000000000000000", // every permission the mock serves
+  readOnlySecretKey: "lyt_test_contract_readonly_0000000000", // customers:read and points:read only
+  revokedSecretKey: "lyt_test_contract_revoked_00000000000", // always 401
+  accountId: "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d",
+  storeId: "8a2d4e6f-1b3c-4d5e-8f70-9a1b2c3d4e5f",
+  customerId: "3f1c2a9e-5b7d-4c11-9a2e-7d4b8c6e1f20", // the same member as customerPhone, as the Server API sees her
+  customerEmail: "asha.verma@example.com",
+  customerExternalId: "SHOP-10442",
+  maxServerBodyBytes: 2 * 1024 * 1024,
 };
 
 const ok = (body) => ({ status: 200, body });
-class Problem extends Error {
-  constructor(status, code, message, fields) {
-    super(message);
-    Object.assign(this, { status, code, fields });
-  }
-}
 
 function seed() {
   return {
@@ -43,6 +49,7 @@ function seed() {
     requests: [], // everything the server was called with
     failures: [], // queued misbehaviour, consumed in order
     limit: null, // { operation?, max, retry_after, count }
+    server: serverSeed(), // the Server API's data (server-api.mjs)
     clockOffset: 0, // seconds added to "now" (to test expiry)
     config: { minVersions: {}, batchSize: 20, flushIntervalSeconds: 30, push: true, events: true },
     consent: { sms: true, whatsapp: true, email: false },
@@ -85,6 +92,8 @@ export function createMock(spec = JSON.parse(readFileSync(SPEC_PATH, "utf8"))) {
         routes.set(`${method.toUpperCase()} ${path}`, { operationId: op.operationId, op });
     }
   }
+
+  const serverApi = createServerApi({ spec, fixtures: FIXTURES, getState: () => state, now });
 
   const sha = (text) => createHash("sha256").update(text).digest("hex");
   const hmac = (text) => createHmac("sha256", FIXTURES.identifySecret).update(text).digest("hex");
@@ -440,7 +449,9 @@ export function createMock(spec = JSON.parse(readFileSync(SPEC_PATH, "utf8"))) {
     });
     res.end(text);
   };
-  const fail = (res, p) =>
+  // `withRequestId`: the Server API also puts the id in an X-Request-Id header (the SDK paths don't).
+  const fail = (res, p, withRequestId = false) => {
+    const requestId = `req_mock_${randomUUID().slice(0, 8)}`;
     send(
       res,
       p.status,
@@ -448,12 +459,114 @@ export function createMock(spec = JSON.parse(readFileSync(SPEC_PATH, "utf8"))) {
         error: {
           code: p.code,
           message: p.message,
-          requestId: `req_mock_${randomUUID().slice(0, 8)}`,
+          requestId,
           ...(p.fields ? { fields: p.fields } : {}),
         },
       },
-      p.retryAfter ? { "retry-after": String(p.retryAfter) } : {},
+      {
+        ...(p.retryAfter ? { "retry-after": String(p.retryAfter) } : {}),
+        ...(withRequestId ? { "x-request-id": requestId } : {}),
+      },
     );
+  };
+
+  // Misbehaviour queued by the test (/__mock/fail) and the rate limit (/__mock/limit), for SDK and Server API
+  // calls alike. Returns { done: true } when it answered (or dropped the call) itself, else { queued }.
+  function misbehave(route, req, res, withRequestId) {
+    const index = state.failures.findIndex(
+      (f) => !f.operationId || f.operationId === route.operationId,
+    );
+    const queued = index >= 0 ? state.failures.splice(index, 1)[0] : null;
+    if (queued && !queued.processFirst) {
+      if (queued.mode === "drop") return (req.socket.destroy(), { done: true });
+      fail(
+        res,
+        Object.assign(
+          new Problem(queued.status ?? 503, queued.code ?? "UNAVAILABLE", "Mock failure."),
+          { retryAfter: queued.retry_after },
+        ),
+        withRequestId,
+      );
+      return { done: true };
+    }
+    if (
+      state.limit &&
+      (!state.limit.operationId || state.limit.operationId === route.operationId)
+    ) {
+      state.limit.count += 1;
+      if (state.limit.count > state.limit.max) {
+        fail(
+          res,
+          Object.assign(
+            new Problem(
+              429,
+              "TOO_MANY_REQUESTS",
+              "Too many requests. Slow down and try again in a minute.",
+            ),
+            { retryAfter: state.limit.retry_after },
+          ),
+          withRequestId,
+        );
+        return { done: true };
+      }
+    }
+    return { queued };
+  }
+
+  async function readServerBody(req) {
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > FIXTURES.maxServerBodyBytes)
+        throw new Problem(
+          413,
+          "PAYLOAD_TOO_LARGE",
+          "The request body is over 2 MB. Send fewer items a call.",
+        );
+      chunks.push(chunk);
+    }
+    const raw = Buffer.concat(chunks).toString("utf8");
+    if (!raw) return {};
+    try {
+      const body = JSON.parse(raw);
+      if (body === null || typeof body !== "object" || Array.isArray(body)) throw new Error();
+      return body;
+    } catch {
+      throw new Problem(400, "VALIDATION_ERROR", "The body must be a JSON object.");
+    }
+  }
+
+  // A Server API call: secret key, scopes, Idempotency-Key, the spec's request and answer shapes (server-api.mjs).
+  async function serveServer(req, res, url, { route, params }) {
+    try {
+      const { headers } = req;
+      const body = req.method === "POST" ? await readServerBody(req) : {};
+      const query = Object.fromEntries(url.searchParams);
+      state.requests.push({
+        at: Date.now(),
+        method: req.method,
+        path: url.pathname,
+        operationId: route.operationId,
+        sdk: headers["x-loyaltte-sdk"] ?? null,
+        key: null, // the secret key is never kept, only how it was sent
+        auth: serverApi.describeAuth(headers),
+        idempotencyKey: headers["idempotency-key"] ?? null,
+        query,
+        body,
+      });
+      const outcome = misbehave(route, req, res, true);
+      if (outcome.done) return;
+      const result = serverApi.handle({ route, params, body, query, headers });
+      if (outcome.queued?.processFirst) return req.socket.destroy(); // processed, but the reply is lost
+      const requestId = `req_mock_${randomUUID().slice(0, 8)}`;
+      send(res, result.status, result.body, { "x-request-id": requestId });
+    } catch (error) {
+      if (error instanceof Problem) return fail(res, error, true);
+      console.error(error);
+      return fail(res, new Problem(500, "MOCK_BUG", String(error?.message ?? error)), true);
+    }
+  }
 
   async function readBody(req) {
     const chunks = [];
@@ -490,6 +603,8 @@ export function createMock(spec = JSON.parse(readFileSync(SPEC_PATH, "utf8"))) {
             "Content-Type, X-Loyaltte-Key, X-Loyaltte-SDK, X-Loyaltte-Device-Secret",
         });
       const route = routes.get(`${req.method} ${url.pathname}`);
+      const serverRoute = route ? null : serverApi.match(req.method ?? "GET", url.pathname);
+      if (serverRoute) return await serveServer(req, res, url, serverRoute);
       if (!route)
         return fail(
           res,
@@ -507,39 +622,9 @@ export function createMock(spec = JSON.parse(readFileSync(SPEC_PATH, "utf8"))) {
         body,
       });
 
-      // Misbehaviour queued by the test: consumed by the next matching call.
-      const index = state.failures.findIndex(
-        (f) => !f.operationId || f.operationId === route.operationId,
-      );
-      const queued = index >= 0 ? state.failures.splice(index, 1)[0] : null;
-      if (queued && !queued.processFirst) {
-        if (queued.mode === "drop") return req.socket.destroy();
-        return fail(
-          res,
-          Object.assign(
-            new Problem(queued.status ?? 503, queued.code ?? "UNAVAILABLE", "Mock failure."),
-            { retryAfter: queued.retry_after },
-          ),
-        );
-      }
-      if (
-        state.limit &&
-        (!state.limit.operationId || state.limit.operationId === route.operationId)
-      ) {
-        state.limit.count += 1;
-        if (state.limit.count > state.limit.max)
-          return fail(
-            res,
-            Object.assign(
-              new Problem(
-                429,
-                "TOO_MANY_REQUESTS",
-                "Too many requests. Slow down and try again in a minute.",
-              ),
-              { retryAfter: state.limit.retry_after },
-            ),
-          );
-      }
+      const outcome = misbehave(route, req, res, false);
+      if (outcome.done) return;
+      const queued = outcome.queued;
 
       // The key: header (preferred), bearer, or app_key in the body (the older SDKs).
       const auth = headers.authorization?.toLowerCase().startsWith("bearer lak_")
@@ -582,7 +667,8 @@ export function createMock(spec = JSON.parse(readFileSync(SPEC_PATH, "utf8"))) {
   // --- control endpoints: not part of the Loyaltte API, only of the mock -----------------------
   //   POST /__mock/reset                                  forget everything
   //   GET  /__mock/state                                  { devices, sessions, events, receipts, inbox }
-  //   GET  /__mock/requests                               every SDK call received, in order
+  //   GET  /__mock/requests                               every SDK and Server API call received, in order
+  //   GET  /__mock/server-state                           the Server API's member (points), events, bills, returns
   //   POST /__mock/fail   {operationId?, status?, retry_after?, mode?: "drop", processFirst?: true}
   //                       the next matching call fails that way (queued: send several for several failures).
   //                       processFirst: the call IS processed, but its reply is lost (a retry then repeats it).
@@ -610,6 +696,7 @@ export function createMock(spec = JSON.parse(readFileSync(SPEC_PATH, "utf8"))) {
       });
     }
     if (name === "requests") return send(res, 200, state.requests);
+    if (name === "server-state") return send(res, 200, serverApi.publicState());
     if (name === "fail")
       return (state.failures.push(body), send(res, 200, { queued: state.failures.length }));
     if (name === "limit")

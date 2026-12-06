@@ -1,0 +1,49 @@
+{
+  "name": "events-that-the-server-turns-down-are-not-retried",
+  "description": "A 500 on events is not retried (408/425/500/502/504 only on operations that are safe to repeat).",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "mock": {
+        "path": "fail",
+        "body": {
+          "operationId": "serverTrackEvents",
+          "status": 500
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "serverTrackEvents",
+        "input": {
+          "body": {
+            "events": [
+              {
+                "id": "ev-{{run}}",
+                "type": "page_viewed"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ApiError",
+          "status": 500
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "serverTrackEvents": {
+          "count": 1
+        }
+      }
+    }
+  }
+}

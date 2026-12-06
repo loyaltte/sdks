@@ -1,0 +1,38 @@
+{
+  "name": "bill-key-that-is-too-long-is-refused-locally",
+  "description": "An Idempotency-Key over 255 characters is a local ValidationError (status null): nothing is sent.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "call": {
+        "operation": "recordBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "500.00",
+            "bill_number": "B-{{run}}",
+            "customer": {
+              "phone": "{{customer_phone}}"
+            }
+          }
+        },
+        "idempotency_key": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ValidationError",
+          "status": "$null",
+          "code": "INVALID_ARGUMENT"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests_total": 0
+    }
+  }
+}

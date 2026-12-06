@@ -1,0 +1,48 @@
+{
+  "name": "lookup-needs-an-identifier",
+  "description": "customers.lookup with none of phone, email, external_id, and visitors.identify with no customer to link to, are local ValidationErrors (status null): nothing is sent.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "call": {
+        "operation": "lookupCustomer",
+        "input": {
+          "query": {}
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ValidationError",
+          "status": "$null",
+          "code": "INVALID_ARGUMENT"
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "serverIdentify",
+        "input": {
+          "body": {
+            "anonymous_id": "anon_{{run}}_0001"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ValidationError",
+          "status": "$null",
+          "code": "INVALID_ARGUMENT"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests_total": 0
+    }
+  }
+}

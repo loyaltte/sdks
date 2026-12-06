@@ -16,9 +16,26 @@ import { fileURLToPath } from "node:url";
 
 import { createMock, FIXTURES, SPEC_PATH } from "../mock/server.mjs";
 import { validate } from "../mock/schema.mjs";
+import { shapeProblems } from "../mock/shape.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const VECTOR_DIR = join(HERE, "vectors");
+export const SERVER_VECTOR_DIR = join(HERE, "server", "vectors");
+
+/** The variables the Server API vectors and scenarios use ({{secret_key}}, {{store_id}}, …): the mock's fixtures. */
+export function serverVars(overrides = {}) {
+  return {
+    secret_key: FIXTURES.secretKey,
+    readonly_key: FIXTURES.readOnlySecretKey,
+    revoked_key: FIXTURES.revokedSecretKey,
+    store_id: FIXTURES.storeId,
+    customer_id: FIXTURES.customerId,
+    customer_phone: FIXTURES.customerPhone,
+    customer_email: FIXTURES.customerEmail,
+    external_id: FIXTURES.customerExternalId,
+    ...overrides,
+  };
+}
 
 export function loadVectors(dir = VECTOR_DIR) {
   return readdirSync(dir)
@@ -177,13 +194,25 @@ export async function runVector(vector, { baseUrl, vars: base, spec, useControl 
       const auth = request.auth ?? "header";
       if (auth === "header") headers["X-Loyaltte-Key"] ??= vars.key;
       if (auth === "bearer") headers.Authorization = `Bearer ${vars.key}`;
+      // The Server API: a secret key as Bearer ("secret"), as X-API-Key ("api-key"), a key with fewer permissions
+      // ("readonly"), a revoked one ("revoked"), or the publishable key where a secret one belongs ("publishable").
+      if (auth === "secret") headers.Authorization = `Bearer ${vars.secret_key}`;
+      if (auth === "api-key") headers["X-API-Key"] = vars.secret_key;
+      if (auth === "readonly") headers.Authorization = `Bearer ${vars.readonly_key}`;
+      if (auth === "revoked") headers.Authorization = `Bearer ${vars.revoked_key}`;
+      if (auth === "publishable") headers.Authorization = `Bearer ${vars.key}`;
       if (auth === "body" && body) body = { app_key: vars.key, ...body };
       const init = { method: target.method, headers };
       if (target.method !== "GET")
         init.body = request.raw !== undefined ? request.raw : JSON.stringify(body ?? {});
+      let path = target.path.replace(/\{([^}]+)\}/g, (_, name) =>
+        encodeURIComponent(String(render(`{{${name}}}`, vars))),
+      );
+      if (request.query)
+        path += `?${new URLSearchParams(Object.fromEntries(Object.entries(render(request.query, vars)))).toString()}`;
       let res;
       try {
-        res = await fetch(`${baseUrl}${target.path}`, init);
+        res = await fetch(`${baseUrl}${path}`, init);
       } catch (networkError) {
         // `expect.status: 0` is "the connection failed" (a lost reply): what a client sees offline.
         results.push({
@@ -207,11 +236,15 @@ export async function runVector(vector, { baseUrl, vars: base, spec, useControl 
         problems.push(
           ...matches(render(want, vars), res.headers.get(h) ?? undefined, `header ${h}`),
         );
-      // Whatever the server answers on 200 must also be what the spec says.
-      if (res.status === 200 && request.operation && spec) {
+      // Whatever the server answers on 2xx must also be what the spec says: a schema where it has one (the SDK
+      // paths), else the shape of the example it gives (the Server API).
+      if (res.status >= 200 && res.status < 300 && request.operation && spec) {
         const op = spec.paths[target.path][target.method.toLowerCase()];
-        const schema = op.responses["200"]?.content?.["application/json"]?.schema;
-        if (schema) problems.push(...validate(schema, json, spec).map((p) => `spec: ${p}`));
+        const content = op.responses[String(res.status)]?.content?.["application/json"];
+        if (content?.schema)
+          problems.push(...validate(content.schema, json, spec).map((p) => `spec: ${p}`));
+        else if (content?.example !== undefined)
+          problems.push(...shapeProblems(content.example, json).map((p) => `spec: ${p}`));
       }
       for (const [variable, field] of Object.entries(save)) vars[variable] = dig(json, field);
       results.push({ name, problems });
@@ -225,6 +258,15 @@ export async function runVector(vector, { baseUrl, vars: base, spec, useControl 
 function arg(name, fallback) {
   const i = process.argv.indexOf(`--${name}`);
   return i > 0 ? process.argv[i + 1] : fallback;
+}
+
+if (import.meta.url === `file://${process.argv[1]}` && arg("server-harness")) {
+  // A server SDK: drive it through contract/server/scenarios (see server-run.mjs and the README).
+  const { spawnSync } = await import("node:child_process");
+  const run = join(HERE, "server-run.mjs");
+  process.exit(
+    spawnSync(process.execPath, [run, ...process.argv.slice(2)], { stdio: "inherit" }).status ?? 1,
+  );
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

@@ -1,13 +1,27 @@
-# Tests the server SDKs (PHP, Python) on every change to them. Runs only when their folders change.
+# Tests the server SDKs (PHP, Python, Java, .NET) on every change to them. Runs only when their folders change.
 # Source in the private monorepo: packages/sdk-public/.github/workflows/server-sdks.yml (scripts/sync-public-sdks.sh copies it).
 name: server-sdks
 
 on:
   pull_request:
-    paths: ["packages/sdk-php/**", "packages/sdk-python/**", ".github/workflows/server-sdks.yml"]
+    paths:
+      [
+        "packages/sdk-php/**",
+        "packages/sdk-python/**",
+        "packages/sdk-java/**",
+        "packages/sdk-dotnet/**",
+        ".github/workflows/server-sdks.yml",
+      ]
   push:
     branches: [main]
-    paths: ["packages/sdk-php/**", "packages/sdk-python/**", ".github/workflows/server-sdks.yml"]
+    paths:
+      [
+        "packages/sdk-php/**",
+        "packages/sdk-python/**",
+        "packages/sdk-java/**",
+        "packages/sdk-dotnet/**",
+        ".github/workflows/server-sdks.yml",
+      ]
 
 permissions:
   contents: read
@@ -42,11 +56,14 @@ jobs:
         run: vendor/bin/phpstan analyse --no-progress
 
   python:
-    runs-on: ubuntu-latest
+    # Python 3.9 is no longer on the newest Ubuntu runner image, so the oldest supported version runs on 24.04.
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.9", "3.13"]
+        include:
+          - { python: "3.9", os: ubuntu-24.04 }
+          - { python: "3.13", os: ubuntu-latest }
     defaults:
       run:
         working-directory: packages/sdk-python
@@ -61,3 +78,27 @@ jobs:
           ruff check .
           mypy
           python -m build
+
+  java:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/sdk-java
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew test javadoc publishToMavenLocal --no-daemon --console=plain
+
+  dotnet:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/sdk-dotnet
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "8.0.x" }
+      - run: dotnet test tests/Loyaltte.Tests -c Release
+      - run: dotnet pack src/Loyaltte -c Release -o out

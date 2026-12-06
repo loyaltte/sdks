@@ -1,0 +1,45 @@
+{
+  "name": "bad-input-is-a-validation-error",
+  "description": "A 400 from the API raises ValidationError with the API's code and fields; not retried.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "call": {
+        "operation": "previewBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "0.00"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ValidationError",
+          "status": 400,
+          "code": "VALIDATION_ERROR",
+          "message": "$nonempty",
+          "fields": {
+            "amount": "invalid_amount"
+          },
+          "request_id": "$nonempty"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "previewBill": {
+          "count": 1
+        }
+      }
+    },
+    "sdk": {
+      "waits_ms": []
+    }
+  }
+}

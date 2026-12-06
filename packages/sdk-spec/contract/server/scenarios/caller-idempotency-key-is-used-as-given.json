@@ -1,0 +1,98 @@
+{
+  "name": "caller-idempotency-key-is-used-as-given",
+  "description": "A key from the caller is sent as given; the same key and body again is replayed; the same key with another body is a ConflictError; nothing is recorded twice.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "call": {
+        "operation": "recordBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "500.00",
+            "bill_number": "B-{{run}}",
+            "customer": {
+              "phone": "{{customer_phone}}"
+            }
+          }
+        },
+        "idempotency_key": "order-{{run}}"
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "replayed": false
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "recordBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "500.00",
+            "bill_number": "B-{{run}}",
+            "customer": {
+              "phone": "{{customer_phone}}"
+            }
+          }
+        },
+        "idempotency_key": "order-{{run}}"
+      },
+      "expect": {
+        "ok": true,
+        "result": {
+          "replayed": true,
+          "points_balance": 1245
+        }
+      }
+    },
+    {
+      "call": {
+        "operation": "recordBill",
+        "input": {
+          "body": {
+            "store_id": "{{store_id}}",
+            "amount": "900.00",
+            "bill_number": "B-{{run}}",
+            "customer": {
+              "phone": "{{customer_phone}}"
+            }
+          }
+        },
+        "idempotency_key": "order-{{run}}"
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "ConflictError",
+          "status": 409,
+          "code": "IDEMPOTENCY_KEY_REUSED"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "recordBill": {
+          "count": 3,
+          "each": {
+            "idempotencyKey": "order-{{run}}"
+          }
+        }
+      },
+      "server": {
+        "bills": {
+          "$length": 1
+        },
+        "customer": {
+          "balance": 1245
+        }
+      }
+    }
+  }
+}

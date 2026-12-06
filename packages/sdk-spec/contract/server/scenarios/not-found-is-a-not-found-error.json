@@ -1,0 +1,37 @@
+{
+  "name": "not-found-is-a-not-found-error",
+  "description": "404 raises NotFoundError, not retried.",
+  "init": {
+    "key": "secret"
+  },
+  "steps": [
+    {
+      "call": {
+        "operation": "getCustomer",
+        "input": {
+          "path": {
+            "customer_id": "00000000-0000-4000-8000-000000000000"
+          }
+        }
+      },
+      "expect": {
+        "ok": false,
+        "error": {
+          "type": "NotFoundError",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "request_id": "$nonempty"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "mock": {
+      "requests": {
+        "getCustomer": {
+          "count": 1
+        }
+      }
+    }
+  }
+}
