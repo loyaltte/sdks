@@ -14,7 +14,7 @@ Use this on your **server only**: it holds a secret key. Apps and web pages use 
 
 ## Install
 
-From [JitPack](https://jitpack.io/#loyaltte/sdks), built from the `java-v0.1.0` tag of the public repository. JitPack names it after the repository: `com.github.loyaltte:sdks`. It needs **Java 11 or newer**.
+From [JitPack](https://jitpack.io/#loyaltte/sdks), built from the `java-v0.1.1` tag of the public repository. JitPack names it after the repository: `com.github.loyaltte:sdks`. It needs **Java 11 or newer**.
 
 <Tabs syncKey="java-build">
   <TabItem label="Gradle">
@@ -73,7 +73,7 @@ Loyaltte signs every webhook in the `Loyaltte-Signature` header. Check it agains
 
 ## Errors
 
-Every error carries `getStatus()`, `getCode()`, `getFields()`, `getRequestId()`, `getRetryAfter()` and `getIdempotencyKey()`. They are all unchecked and extend `LoyaltteException`. A bad argument (a float amount, an odd idempotency key) throws `IllegalArgumentException` before any request. Quote the request id when you contact support.
+Every error carries `getStatus()`, `getCode()`, `getFields()`, `getRequestId()`, `getRetryAfter()` and `getIdempotencyKey()`. They are all unchecked and extend `LoyaltteException`. A bad argument (a float amount, an odd idempotency key) throws `ValidationException` (status 0, code `INVALID_ARGUMENT`) before any request. Quote the request id when you contact support.
 
 | Class | When |
 | --- | --- |
@@ -93,9 +93,11 @@ The codes behind them are in [Errors and rate limits](/guides/errors-and-limits/
 
 Built in, and the same in every server SDK: up to 8 attempts with exponential backoff and full jitter (1 s, doubling, up to 60 s), waiting at least `Retry-After` on a 429 or 503, and never sleeping more than 300 s in one call. Reads, bills and returns are retried freely (bills and returns with the same idempotency key). Events, identify and preview are retried only when the server certainly did nothing. Turn it off with `maxRetries(0)`. More in [Errors and rate limits](/guides/errors-and-limits/).
 
+One Java-only difference: when a connection drops before any reply arrives, Java's built-in HTTP client itself repeats a read (GET) once, straight away, before the SDK sees the failure. Only reads are repeated this way, and a read changes nothing, so it is safe; it just means such a read can be sent one more time than `maxRetries` says.
+
 ## Versions and requirements
 
-Java 11 or newer. Version 0.1.0, tag `java-v0.1.0`. No runtime dependencies.
+Java 11 or newer. Version 0.1.1, tag `java-v0.1.1`. No runtime dependencies.
 
 [JitPack](https://jitpack.io/#loyaltte/sdks) · [Source](https://github.com/loyaltte/sdks/tree/main/packages/sdk-java) · [Changelog](/changelog/#server-sdks) · [Versioning](/versioning/)
 

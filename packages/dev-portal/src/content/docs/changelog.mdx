@@ -115,6 +115,11 @@ For your servers, with a secret key: [Node.js](/server-sdks/node/), [Python](/se
 - **Fix:** the sleeps in one call add up to at most 300 s. A `Retry-After` longer than what is left ends the call with the 429 at once, and the wait is the longer of `Retry-After` and the jittered backoff. A non-JSON error answer has code `HTTP_<status>`.
 - **Fix:** `var_export()` of the client no longer shows the secret key.
 
+### Java 0.1.1 (6 Dec 2026)
+
+- **Fix:** a bad argument now raises `ValidationException` (status 0, code `INVALID_ARGUMENT`, the field in `getFields()`) instead of `IllegalArgumentException`, and a publishable or identify key raises `LoyaltteException` with code `INVALID_KEY`. A number given for a bill or return `amount` is refused.
+- **Fix:** a `Retry-After` longer than what is left of the 300 s budget ends the call with the 429 at once. Any other error status is an `ApiException` with code `HTTP_<status>` when the answer has none.
+
 ### 0.1.0 (6 Dec 2026)
 
 - First release of the server SDKs: `@loyaltte/node` on npm, `loyaltte` on PyPI, `loyaltte/loyaltte-php` on Packagist, `com.github.loyaltte:sdks:java-v0.1.0` on JitPack. The .NET package `Loyaltte` is written and tested; its NuGet release is coming soon.

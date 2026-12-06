@@ -16,7 +16,7 @@ show a customer's points, tier, member card and inbox inside your own app.
 | Node.js (server)                         | `packages/sdk-node`         | 0.1.1   | [README](packages/sdk-node/README.md)                      |
 | PHP (server)                             | `packages/sdk-php`          | 0.1.1   | [README](packages/sdk-php/README.md)                       |
 | Python (server)                          | `packages/sdk-python`       | 0.1.1   | [README](packages/sdk-python/README.md)                    |
-| Java (server)                            | `packages/sdk-java`         | 0.1.0   | [README](packages/sdk-java/README.md)                      |
+| Java (server)                            | `packages/sdk-java`         | 0.1.1   | [README](packages/sdk-java/README.md)                      |
 | .NET (server)                            | `packages/sdk-dotnet`       | 0.1.0   | [README](packages/sdk-dotnet/README.md)                    |
 | WooCommerce plugin                       | `packages/woocommerce`      | 0.1.0   | [readme](packages/woocommerce/readme.txt)                  |
 | Magento 2 module                         | `packages/magento`          | 0.1.0   | [README](packages/magento/README.md)                       |
@@ -69,7 +69,7 @@ pip install loyaltte
 
 ```kotlin
 repositories { maven("https://jitpack.io") }
-dependencies { implementation("com.github.loyaltte:sdks:java-v0.1.0") }
+dependencies { implementation("com.github.loyaltte:sdks:java-v0.1.1") }
 ```
 
 **.NET** (NuGet, server only):

@@ -6,7 +6,7 @@ plugins {
 
 group = "com.loyaltte"
 // JitPack passes the tag in VERSION_NAME; otherwise the released version.
-version = (findProperty("VERSION_NAME") as String?) ?: "0.1.0"
+version = (findProperty("VERSION_NAME") as String?) ?: "0.1.1"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_11

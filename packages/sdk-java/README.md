@@ -8,11 +8,11 @@ sign customers in to your app, and verify webhooks. Zero runtime dependencies (`
 
 ## Install
 
-JitPack (built from the `java-v0.1.0` tag of [loyaltte/sdks](https://github.com/loyaltte/sdks)):
+JitPack (built from the `java-v0.1.1` tag of [loyaltte/sdks](https://github.com/loyaltte/sdks)):
 
 ```kotlin
 repositories { maven("https://jitpack.io") }
-dependencies { implementation("com.github.loyaltte:sdks:java-v0.1.0") }
+dependencies { implementation("com.github.loyaltte:sdks:java-v0.1.1") }
 ```
 
 Maven Central (`com.loyaltte:loyaltte-java:0.1.0`) comes later. To try it locally today:
@@ -105,7 +105,7 @@ All unchecked, all extend `LoyaltteException` (`getStatus()`, `getCode()`, `getF
 (`getFields().get("scope")` names the permission), `NotFoundException` 404, `ConflictException` 409,
 `ValidationException` 400/422, `RateLimitException` 429, `ApiException` 5xx, `ApiConnectionException` (no answer,
 timeout, TLS failure), `WebhookSignatureException`. The secret key never appears in a message or `toString()`.
-Bad arguments (`.`/`..` ids, a float amount, an odd idempotency key) throw `IllegalArgumentException` before any request.
+Bad arguments (`.`/`..` ids, a float amount, an odd idempotency key) throw `ValidationException` (status 0, code `INVALID_ARGUMENT`) before any request; a wrong key type throws `LoyaltteException` with code `INVALID_KEY`.
 
 ## Retries
 
