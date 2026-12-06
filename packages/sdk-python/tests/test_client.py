@@ -184,8 +184,18 @@ def test_backoff_is_full_jitter_and_capped(stub: Stub) -> None:
 def test_retry_after_capped_by_total_budget(stub: Stub) -> None:
     clock = Clock()
     stub.script = [(429, {"error": {"code": "R", "message": "m"}}, {"Retry-After": "999999"}), (200, {}, {})]
-    make(stub, clock).key.retrieve()
-    assert clock.sleeps == [300]
+    with pytest.raises(RateLimitError) as e:
+        make(stub, clock).key.retrieve()
+    assert clock.sleeps == [] and e.value.retry_after == 999999 and len(stub.requests) == 1  # never parked for hours
+
+
+def test_total_sleep_per_call_is_capped(stub: Stub) -> None:
+    clock = Clock()
+    busy = (429, {"error": {"code": "R", "message": "m"}}, {"Retry-After": "200"})
+    stub.script = [busy, busy, busy]
+    with pytest.raises(RateLimitError):
+        make(stub, clock).key.retrieve()
+    assert clock.sleeps == [200] and len(stub.requests) == 2  # the second 200 s is more than the 100 s left
 
 
 def test_4xx_not_retried(stub: Stub) -> None:
@@ -295,7 +305,7 @@ def test_timeout_is_connection_error(stub: Stub) -> None:
 @pytest.mark.parametrize(
     "status,cls",
     [(401, AuthenticationError), (403, PermissionDeniedError), (404, NotFoundError), (409, ConflictError),
-     (400, ValidationError), (422, ValidationError), (429, RateLimitError), (500, ApiError), (413, LoyaltteError)],
+     (400, ValidationError), (422, ValidationError), (429, RateLimitError), (500, ApiError), (413, ApiError)],
 )
 def test_error_mapping(stub: Stub, status: int, cls: type) -> None:
     stub.default = (status, {"error": {"code": "BAD", "message": "Bad thing.", "requestId": "req_1", "fields": {"amount": "required"}}},
@@ -314,7 +324,7 @@ def test_error_with_non_json_body(stub: Stub) -> None:
     stub.default = (502, b"<html>bad gateway</html>", {})
     with pytest.raises(ApiError) as e:
         make(stub, Clock(), max_retries=0).key.retrieve()
-    assert e.value.status == 502 and e.value.code is None
+    assert e.value.status == 502 and e.value.code == "HTTP_502" and e.value.message == "Bad Gateway"
 
 
 def test_success_with_non_json_is_error(stub: Stub) -> None:
@@ -362,3 +372,23 @@ def test_total_sleep_budget(stub: Stub) -> None:
     with pytest.raises(RateLimitError):
         make(stub, clock).key.retrieve()
     assert sum(clock.sleeps) <= 300 and len(stub.requests) <= 3
+
+
+# ---- shared contract: local refusals are typed ValidationErrors (INVALID_ARGUMENT), the key refusal INVALID_KEY ----
+def test_local_refusals_are_typed(stub: Stub) -> None:
+    c = make(stub, Clock())
+    for bad in (lambda: c.customers.lookup(), lambda: c.customers.retrieve(".."), lambda: c.events.send([]),
+                lambda: c.visitors.identify("anon_12345678"), lambda: c.bills.create({"amount": 4200.1}),
+                lambda: c.bills.create({"amount": "4,200.10"}), lambda: c.returns.create({"amount": 1000})):
+        with pytest.raises(ValidationError) as e:
+            bad()
+        assert e.value.status is None and e.value.code == "INVALID_ARGUMENT" and e.value.fields
+    assert stub.requests == []
+    with pytest.raises(LoyaltteError) as k:
+        Loyaltte("lak_abc")
+    assert k.value.code == "INVALID_KEY" and k.value.status is None
+
+
+def test_secret_is_masked_in_vars() -> None:
+    c = Loyaltte(KEY)
+    assert KEY not in repr(vars(c)) + repr(vars(c._http)) + str(c) + repr(c)
