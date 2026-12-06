@@ -424,6 +424,10 @@ async function checkInstall() {
   const csproj = manifest("sdk-dotnet/src/Loyaltte/Loyaltte.csproj");
   record("install", read("install", "server-dotnet.sh").includes("dotnet add package Loyaltte\n") && csproj.includes("<PackageId>Loyaltte</PackageId>"), ".NET installs the NuGet package Loyaltte (the page says it is not published yet; nothing here needs NuGet)");
   record("install", /--since=\d{4}-\d\d-\d\d/.test(read("install", "woocommerce-wpcli.sh")) && manifest("woocommerce/includes/class-loyaltte-wc-cli.php").includes("@subcommand sync-orders") && manifest("woocommerce/includes/class-loyaltte-wc-cli.php").includes("[--dry-run]"), "the WooCommerce back-fill command matches the plugin's WP-CLI command");
+  const mg = JSON.parse(manifest("magento/composer.json"));
+  const mgCli = manifest("magento/Console/Command/SyncOrders.php");
+  record("install", read("install", "magento-install.sh").includes(`composer require ${mg.name}\n`) && mg.name === "loyaltte/magento2-module" && mg.type === "magento2-module" && manifest("magento/etc/module.xml").includes('name="Loyaltte_Connector"'), "Magento installs loyaltte/magento2-module (module Loyaltte_Connector) from Packagist");
+  record("install", /--since=\d{4}-\d\d-\d\d/.test(read("install", "magento-backfill.sh")) && mgCli.includes("loyaltte:sync-orders") && mgCli.includes("'dry-run'") && mgCli.includes("'limit'"), "the Magento back-fill command matches the module's console command");
   if (process.argv.includes("--online")) {
     const dir = join(PORTAL, ".generated", "spm-check");
     sh("rm", ["-rf", dir]);

@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="Loyaltte\Connector\Model\Api\ClientInterface" type="Loyaltte\Connector\Model\Api\Client"/>
+    <preference for="Loyaltte\Connector\Model\Outbox\StoreInterface" type="Loyaltte\Connector\Model\Outbox\Repository"/>
+    <preference for="Loyaltte\Connector\Model\Outbox\ResultListenerInterface" type="Loyaltte\Connector\Model\ResultListener"/>
+    <type name="Loyaltte\Connector\Logger\Handler">
+        <arguments>
+            <argument name="filesystem" xsi:type="object">Magento\Framework\Filesystem\Driver\File</argument>
+        </arguments>
+    </type>
+    <type name="Loyaltte\Connector\Logger\Logger">
+        <arguments>
+            <argument name="name" xsi:type="string">loyaltte</argument>
+            <argument name="handlers" xsi:type="array">
+                <item name="system" xsi:type="object">Loyaltte\Connector\Logger\Handler</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="loyaltte_sync_orders" xsi:type="object">Loyaltte\Connector\Console\Command\SyncOrders</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

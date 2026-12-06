@@ -119,6 +119,14 @@ A WordPress plugin: [WooCommerce](/platforms/woocommerce/). Installed from the z
 
 - First release: orders become bills when they reach the status you choose, refunds become returns, an order box with **Retry now**, back-fill with `wp loyaltte sync-orders`, optional website tracking, and an optional My Account **Points** tab that is off by default.
 
+## Magento
+
+A Composer module: [Magento 2](/platforms/magento/), `loyaltte/magento2-module` on Packagist. Tags `magento-vX.Y.Z`.
+
+### 0.1.0 (6 Dec 2026)
+
+- First release: orders become bills when they are complete (or an invoice is paid), credit memos become returns, an outbox sent by cron with retries, a **Loyaltte** tab and **Retry** button on each order, back-fill with `bin/magento loyaltte:sync-orders`, optional website tracking, and an optional My Account **My points** page that is off by default.
+
 ## API spec
 
 `packages/sdk-spec`, version 1.1.0. The SDK surface and the server API in one OpenAPI document, the contract test suite and the mock server.

@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <loyaltte>
+            <general>
+                <api_base_url>https://api.loyaltte.com</api_base_url>
+                <bill_trigger>complete</bill_trigger>
+                <debug>0</debug>
+            </general>
+            <tracking>
+                <enabled>0</enabled>
+                <my_points>0</my_points>
+                <app_url>https://app.loyaltte.com</app_url>
+            </tracking>
+        </loyaltte>
+    </default>
+</config>
