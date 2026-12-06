@@ -1,6 +1,7 @@
 package com.loyaltte;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
@@ -18,7 +19,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Runs the shared server contract (packages/sdk-spec/contract: the 33 scenarios) against this SDK through
  * {@link ContractHarness}, driven by the reference runner under node. Skipped, with a message, when the sdk-spec folder
- * or node is not there (for instance in the split loyaltte/sdk-java repo).
+ * or node is not there (for instance in the split loyaltte/sdk-java repo),
+ * unless LOYALTTE_CONTRACT_REQUIRED=1, which makes that a failure.
  */
 class ContractTest {
     private static final List<String> KNOWN_JDK_LIMITS = Arrays.asList("get-is-retried-after-a-lost-reply");
@@ -26,8 +28,15 @@ class ContractTest {
     @Test
     void serverContract() throws Exception {
         Path runner = Paths.get("..", "sdk-spec", "contract", "server-run.mjs").toAbsolutePath().normalize();
-        assumeTrue(Files.exists(runner), "skipped: packages/sdk-spec is not next to this package (" + runner + ")");
-        assumeTrue(hasNode(), "skipped: node is not installed, the contract runner needs it");
+        boolean required = "1".equals(System.getenv("LOYALTTE_CONTRACT_REQUIRED"));
+        boolean specThere = Files.exists(runner);
+        boolean nodeThere = specThere && hasNode();
+        if (required) {
+            assertTrue(specThere, "LOYALTTE_CONTRACT_REQUIRED=1 but packages/sdk-spec is not next to this package (" + runner + ")");
+            assertTrue(nodeThere, "LOYALTTE_CONTRACT_REQUIRED=1 but node is not installed, the contract runner needs it");
+        }
+        assumeTrue(specThere, "skipped: packages/sdk-spec is not next to this package (" + runner + ")");
+        assumeTrue(nodeThere, "skipped: node is not installed, the contract runner needs it");
 
         String harness = quote(Paths.get(System.getProperty("java.home"), "bin", "java").toString())
                 + " -Dfile.encoding=UTF-8 -cp " + quote(System.getProperty("java.class.path"))

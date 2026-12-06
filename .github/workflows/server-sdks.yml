@@ -1,4 +1,6 @@
-# Tests the server SDKs (Node, PHP, Python, Java, .NET), the WooCommerce plugin and the Magento module on every change to them. Runs only when their folders change.
+# Tests the server SDKs (Node, PHP, Python, Java, .NET), the WooCommerce plugin and the Magento module on every change to them. Runs only when their folders or packages/sdk-spec change.
+# The PHP, Python, Java and .NET jobs also run the shared server contract (packages/sdk-spec/contract) under node 24;
+# LOYALTTE_CONTRACT_REQUIRED=1 makes a missing node or sdk-spec a failure instead of a skip.
 # Source in the private monorepo: packages/sdk-public/.github/workflows/server-sdks.yml (scripts/sync-public-sdks.sh copies it).
 name: server-sdks
 
@@ -12,6 +14,7 @@ on:
         "packages/sdk-python/**",
         "packages/sdk-java/**",
         "packages/sdk-dotnet/**",
+        "packages/sdk-spec/**",
         ".github/workflows/server-sdks.yml",
       ]
   push:
@@ -24,6 +27,7 @@ on:
         "packages/sdk-python/**",
         "packages/sdk-java/**",
         "packages/sdk-dotnet/**",
+        "packages/sdk-spec/**",
         ".github/workflows/server-sdks.yml",
       ]
 
@@ -44,6 +48,8 @@ jobs:
     defaults:
       run:
         working-directory: packages/sdk-php
+    env:
+      LOYALTTE_CONTRACT_REQUIRED: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -54,6 +60,8 @@ jobs:
             coverage: none,
             tools: composer:v2,
           }
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
       - run: composer install --no-interaction --no-progress
       - run: vendor/bin/phpunit
       - if: matrix.php == '8.3'
@@ -71,8 +79,12 @@ jobs:
     defaults:
       run:
         working-directory: packages/sdk-python
+    env:
+      LOYALTTE_CONTRACT_REQUIRED: "1"
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
       - uses: actions/setup-python@v5
         with: { python-version: "${{ matrix.python }}" }
       - run: python -m pip install -q -e ".[dev]"
@@ -88,8 +100,12 @@ jobs:
     defaults:
       run:
         working-directory: packages/sdk-java
+    env:
+      LOYALTTE_CONTRACT_REQUIRED: "1"
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
@@ -100,8 +116,12 @@ jobs:
     defaults:
       run:
         working-directory: packages/sdk-dotnet
+    env:
+      LOYALTTE_CONTRACT_REQUIRED: "1"
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: "8.0.x" }
       - run: dotnet test tests/Loyaltte.Tests -c Release
