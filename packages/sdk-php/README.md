@@ -1,4 +1,4 @@
-# loyaltte/loyaltte-php 0.1.0
+# loyaltte/loyaltte-php 0.1.1
 
 The Loyaltte server SDK for PHP: record bills and returns, look customers up, send website and app events, sign customers in for your mobile app and verify webhooks.
 

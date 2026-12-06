@@ -22,7 +22,7 @@ final class Customers extends AbstractResource
             return $v !== null && $v !== '';
         });
         if (count($given) !== 1 || count($by) !== 1) {
-            throw new ValidationError('Pass exactly one of phone, email or external_id.', null, 'INVALID_ARGUMENT');
+            throw new ValidationError('Pass exactly one of phone, email or external_id.', null, 'INVALID_ARGUMENT', ['lookup' => 'one of phone, email, external_id']);
         }
         return $this->client->request('GET', '/v1/customers/lookup', $given);
     }
