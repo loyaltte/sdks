@@ -14,6 +14,18 @@ const cards = [
     start: "/get-started/flutter/", ref: "/reference/flutter/", note: "A thin bridge over the Android and iOS SDKs. Bring your own push library." },
   { id: "server", name: "Your servers", sub: "REST API", pkg: "Secret key, OpenAPI 3.1", ver: versions.spec, tone: "amber", ic: "server",
     start: "/get-started/server/", ref: "/api/", note: "Sign customers in, record bills, read points, receive webhooks." },
+  { id: "node", name: "Node.js", sub: "Server SDK", pkg: "@loyaltte/node on npm", ver: versions.node, tone: "green", ic: "server",
+    start: "/server-sdks/node/", note: "Bills exactly once, points, sign-in and webhooks. No dependencies." },
+  { id: "python", name: "Python", sub: "Server SDK", pkg: "loyaltte on PyPI", ver: versions.python, tone: "blue", ic: "server",
+    start: "/server-sdks/python/", note: "Standard library only, fully typed. Flask and FastAPI examples." },
+  { id: "php", name: "PHP", sub: "Server SDK", pkg: "loyaltte/loyaltte-php on Packagist", ver: versions.php, tone: "violet", ic: "server",
+    start: "/server-sdks/php/", note: "Plain PHP and Laravel. Needs only curl and json." },
+  { id: "java", name: "Java", sub: "Server SDK", pkg: "com.github.loyaltte:sdks on JitPack", ver: versions.java, tone: "amber", ic: "server",
+    start: "/server-sdks/java/", note: "Java 11 and newer, Spring Boot example. No runtime dependencies." },
+  { id: "dotnet", name: ".NET", sub: "Server SDK", pkg: "Loyaltte on NuGet (coming soon)", ver: versions.dotnet, tone: "slate", ic: "server",
+    start: "/server-sdks/dotnet/", note: "ASP.NET minimal API example. NuGet release coming soon." },
+  { id: "woo", name: "WooCommerce", sub: "WordPress plugin", pkg: "Zip from GitHub Releases", ver: versions.woocommerce, tone: "violet", ic: "card",
+    start: "/platforms/woocommerce/", note: "Orders earn points, refunds take them back. No code." },
 ];
 ---
 <div class="lp-grid lp-platforms not-content">
@@ -31,7 +43,7 @@ const cards = [
       <p class="lp-note">{c.note}</p>
       <div class="lp-links">
         <a href={c.start}>Get started</a>
-        <a href={c.ref}>Reference</a>
+        {c.ref && <a href={c.ref}>Reference</a>}
       </div>
     </article>
   ))}

@@ -1,0 +1,95 @@
+---
+title: "Node.js"
+description: "Install the Loyaltte Node.js SDK, sign customers in, record bills exactly once, look up customers and points, and verify webhooks."
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import Sample from "../../../components/Sample.astro";
+
+<p class="lead">The Loyaltte SDK for Node.js servers. It records bills and returns exactly once, looks up customers and their points, signs customers in for the app SDKs and verifies webhooks. No dependencies: it uses the global <code>fetch</code> and <code>node:crypto</code>, and ships ES modules, CommonJS and TypeScript types.</p>
+
+[`@loyaltte/node` on npm](https://www.npmjs.com/package/@loyaltte/node) · [Changelog](/changelog/#server-sdks) · [Source](https://github.com/loyaltte/sdks/tree/main/packages/sdk-node)
+
+Use this on your **server only**: it holds a secret key. Apps and web pages use the [app SDKs](/). No SDK for your language? The [REST API](/get-started/server/) is the same thing over HTTP.
+
+## Install
+
+From [npm](https://www.npmjs.com/package/@loyaltte/node). It needs **Node 18 or newer**.
+
+<Sample file="install/server-node.sh" region="install" title="Terminal" />
+
+`yarn add @loyaltte/node` and `pnpm add @loyaltte/node` work the same. `require("@loyaltte/node")` works too.
+
+## Make a secret key
+
+Under **Settings › API keys** make a **secret key** (`lyt_live_…` or `lyt_test_…`) with only the permissions your server needs: **Record bills and returns** (`bills:write`), **Read customers** (`customers:read`) and `points:read` for the examples below. It is shown once: keep it in an environment variable or your secret store, never in an app, a page or a repository. A test key runs the same rules but records nothing. [How the keys work together](/start/keys/).
+
+The client refuses a publishable key (`lak_…`) and an identify secret (`lps_…`) with an error that says which key it needs. Two more secrets come into play below: the **identify secret** (`lps_…`, **Settings › App push**) signs customers in, and the **webhook signing secret** (`whsec_…`, **Settings › Webhooks**) checks deliveries.
+
+## Set up the client
+
+<Sample file="server-sdk/node/client.ts" region="client" title="client.ts" />
+
+The client keeps the key in a private field: it does not show in logs, in errors or when you print the client. Options are `baseUrl` (https only), `timeoutMs` (per attempt, default 30000), `maxRetries` (default 7, `0` turns retries off) and `fetch` (your own, for a proxy or a test).
+
+## 1. Sign a customer in
+
+An app SDK never decides who the customer is. Your server vouches for the logged-in customer with the identify secret, and the app passes the result to the SDK. Sign only a customer **your own session** has authenticated, and never an id the app sends. [How sign-in works](/guides/sign-customers-in/).
+
+<Sample file="server-sdk/node/sign-in.ts" region="sign-in" title="sign-in.ts" />
+
+This is Express; the call is the same in any framework. `Loyaltte.signIdentity` returns `{ customer_id, timestamp, signature, bind }`, and your app gives those to its SDK's `identify`. The signature is valid for 15 minutes.
+
+## 2. Record a bill
+
+When a customer buys, record the bill so they earn points. Every bill carries an idempotency key: if the answer is lost and the call is tried again, Loyaltte returns the first receipt and records nothing twice.
+
+<Sample file="server-sdk/node/bill.ts" region="bill" title="bill.ts" />
+
+If the SDK gives up (a long outage), the error carries the key it used: `error.idempotencyKey`. Store it with the bill and try again later with that same key, as the sample does.
+
+`amount` is a decimal string such as `"4200.00"`: a number is refused before anything is sent, because floats lose paise. `bills.create` makes a UUID key if you give none and sends the **same key on every retry**. Give your own (the order id) and a retry from a process that crashed in between is safe too. The same bill number again returns the first receipt with `replayed: true`; the same key with a different body is a `ConflictError`. `loyaltte.returns.create(body, { idempotencyKey })` works the same way, and `loyaltte.bills.preview(body)` works a bill out without recording it.
+
+## 3. Look up a customer and their points
+
+<Sample file="server-sdk/node/lookup.ts" region="lookup" title="lookup.ts" />
+
+`customers.lookup` takes `{ phone }`, `{ email }` or `{ external_id }`. It needs a key with `customers:read`, and `customers.points` needs `points:read`. Lookups are limited to 60 a minute per key.
+
+## 4. Verify a webhook
+
+Loyaltte signs every webhook in the `Loyaltte-Signature` header. Check it against the **raw body, exactly as received**, before you trust anything in it. [What a webhook looks like](/guides/webhooks/).
+
+<Sample file="server-sdk/node/webhook.ts" region="webhook" title="webhook.ts" />
+
+`express.raw`, not `express.json`: the signature covers the bytes as they arrived, and a parsed-then-stringified body does not match. `Loyaltte.webhooks.verify({ secret, header, rawBody })` returns a boolean and never throws. During a secret rotation pass `secrets: [newSecret, oldSecret]`. A signature more than 300 seconds old (or ahead) is refused. Use the event's `id` to ignore one you have handled, and answer with a 2xx quickly.
+
+## Errors
+
+Every error carries `status`, `code`, `message`, `fields`, `requestId`, `retryAfter` and `idempotencyKey`. They all extend `LoyaltteError`. Quote the request id when you contact support.
+
+| Class | When |
+| --- | --- |
+| `AuthenticationError` | 401: no key, or it is revoked, expired or mistyped |
+| `PermissionError` | 403: the key lacks a permission (`error.fields.scope` names it) |
+| `NotFoundError` | 404 |
+| `ConflictError` | 409: an idempotency key, bill number or return number used for a different request |
+| `ValidationError` | 400 or 422, or an argument refused before sending (`status` is `null`) |
+| `RateLimitError` | 429, once retries are used up |
+| `ApiError` | any other status (5xx, 413, …) once retries are used up |
+| `ConnectionError` | no answer: no connection, DNS failure, reset, timeout |
+| `WebhookSignatureError` | `constructEvent` could not verify a webhook |
+
+The codes behind them are in [Errors and rate limits](/guides/errors-and-limits/).
+
+## Retries
+
+Built in, and the same in every server SDK: up to 8 attempts with exponential backoff and full jitter (1 s, doubling, up to 60 s), waiting at least `Retry-After` on a 429 or 503, and never sleeping more than 300 s in one call. Reads, bills and returns are retried freely (bills and returns with the same idempotency key). Events, identify and preview are retried only when the server certainly did nothing. Turn it off with `maxRetries: 0`. More in [Errors and rate limits](/guides/errors-and-limits/).
+
+## Versions and requirements
+
+Node 18 or newer. Version 0.1.1. Zero runtime dependencies. ES modules, CommonJS and TypeScript types are in the package.
+
+[npm](https://www.npmjs.com/package/@loyaltte/node) · [Source](https://github.com/loyaltte/sdks/tree/main/packages/sdk-node) · [Changelog](/changelog/#server-sdks) · [Versioning](/versioning/)
+
+<Aside type="note">The SDK is at version 0.1. The [versioning policy](/versioning/) says what to expect below 1.0: pin the version.</Aside>
