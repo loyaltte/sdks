@@ -122,6 +122,7 @@ For your servers, with a secret key: [Node.js](/server-sdks/node/), [Python](/se
 
 ### .NET 0.1.1 (6 Dec 2026)
 
+- **New:** the first release on NuGet: `dotnet add package Loyaltte` ([nuget.org/packages/Loyaltte](https://www.nuget.org/packages/Loyaltte)).
 - **Fix:** now passes the shared server contract end to end. A bad argument (a number or `"4,200.10"` for an `amount`, no identifier for `Customers.LookupAsync` or `Visitors.IdentifyAsync`, an id of dots, an empty event list, a bad idempotency key) throws `ValidationException` with code `INVALID_ARGUMENT` and `Fields`, instead of a bare `ArgumentException`; a refused key (`lak_`, `lps_`, odd characters) throws `LoyaltteException` with code `INVALID_KEY`. Catch these instead of `ArgumentException`. Any status that is not one of the typed ones (413, 408, 418, 3xx, ...) now throws `ApiException` instead of the bare `LoyaltteException`.
 
 ### 0.1.0 (6 Dec 2026)
