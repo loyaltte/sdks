@@ -26,6 +26,9 @@ foreach ( array(
 	delete_option( $loyaltte_wc_option );
 }
 
+// Who dismissed the setup notice.
+delete_metadata( 'user', 0, 'loyaltte_wc_setup_notice_dismissed', '', true );
+
 // Pending jobs would find no settings: drop them.
 if ( function_exists( 'as_unschedule_all_actions' ) ) {
 	as_unschedule_all_actions( 'loyaltte_wc_record_bill', array(), 'loyaltte' );

@@ -25,7 +25,8 @@ class Loyaltte_WC_Plugin {
 			add_action(
 				'admin_notices',
 				function () use ( $problem ) {
-					if ( current_user_can( 'activate_plugins' ) ) {
+					$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+					if ( $screen && 'plugins' === $screen->id && current_user_can( 'activate_plugins' ) ) {
 						echo '<div class="notice notice-error"><p>' . esc_html( $problem ) . '</p></div>';
 					}
 				}

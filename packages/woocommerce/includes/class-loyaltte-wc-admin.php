@@ -27,7 +27,11 @@ class Loyaltte_WC_Admin {
 		add_action( 'wp_ajax_loyaltte_wc_retry', array( __CLASS__, 'ajax_retry' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( LOYALTTE_WC_FILE ), array( __CLASS__, 'action_links' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'setup_notice' ) );
+		add_action( 'admin_init', array( __CLASS__, 'dismiss_setup_notice' ) );
 	}
+
+	/** User meta that remembers a dismissed setup notice. */
+	const DISMISSED_META = 'loyaltte_wc_setup_notice_dismissed';
 
 	/**
 	 * Add the Loyaltte tab to WooCommerce settings.
@@ -55,27 +59,41 @@ class Loyaltte_WC_Admin {
 	}
 
 	/**
-	 * A one-line nudge on WooCommerce screens until the plugin is connected.
+	 * A one-line, dismissible nudge on the Plugins screen only, until the plugin is connected.
 	 *
 	 * @return void
 	 */
 	public static function setup_notice() {
 		$screen = get_current_screen();
-		if ( ! $screen || Loyaltte_WC_Options::is_connected() || ! current_user_can( 'manage_woocommerce' ) ) {
+		if ( ! $screen || 'plugins' !== $screen->id || Loyaltte_WC_Options::is_connected() || ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
-		if ( 'plugins' !== $screen->id && 0 !== strpos( (string) $screen->id, 'woocommerce_page_wc-settings' ) ) {
-			return;
-		}
-		if ( isset( $_GET['tab'] ) && 'loyaltte' === sanitize_key( wp_unslash( $_GET['tab'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading a tab name only.
+		if ( get_user_meta( get_current_user_id(), self::DISMISSED_META, true ) ) {
 			return;
 		}
 		printf(
-			'<div class="notice notice-info"><p>%s <a href="%s">%s</a></p></div>',
+			'<div class="notice notice-info"><p>%s <a href="%s">%s</a> &middot; <a href="%s">%s</a></p></div>',
 			esc_html__( 'Loyaltte for WooCommerce is installed but not connected yet.', 'loyaltte-for-woocommerce' ),
 			esc_url( admin_url( 'admin.php?page=wc-settings&tab=loyaltte' ) ),
-			esc_html__( 'Add your secret key', 'loyaltte-for-woocommerce' )
+			esc_html__( 'Add your secret key', 'loyaltte-for-woocommerce' ),
+			esc_url( wp_nonce_url( add_query_arg( 'loyaltte_wc_dismiss', '1', admin_url( 'plugins.php' ) ), 'loyaltte_wc_dismiss' ) ),
+			esc_html__( 'Dismiss', 'loyaltte-for-woocommerce' )
 		);
+	}
+
+	/**
+	 * Remember that this user dismissed the setup notice.
+	 *
+	 * @return void
+	 */
+	public static function dismiss_setup_notice() {
+		if ( ! isset( $_GET['loyaltte_wc_dismiss'] ) || ! current_user_can( 'manage_woocommerce' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the nonce is checked just below.
+			return;
+		}
+		check_admin_referer( 'loyaltte_wc_dismiss' );
+		update_user_meta( get_current_user_id(), self::DISMISSED_META, 1 );
+		wp_safe_redirect( admin_url( 'plugins.php' ) );
+		exit;
 	}
 
 	/**
