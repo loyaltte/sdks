@@ -78,8 +78,9 @@ dependencies { implementation("com.github.loyaltte:sdks:java-v0.1.2") }
 dotnet add package Loyaltte
 ```
 
-**WooCommerce**: download `loyaltte-for-woocommerce-X.Y.Z.zip` from [Releases](https://github.com/loyaltte/sdks/releases),
-then in WordPress go to Plugins › Add New › Upload Plugin, activate it, and open WooCommerce › Settings › Loyaltte.
+**WooCommerce**: install [Loyaltte for WooCommerce](https://wordpress.org/plugins/loyaltte-for-woocommerce) from WordPress.org
+(Plugins › Add New, search for it), activate it, and open WooCommerce › Settings › Loyaltte. Or download
+`loyaltte-for-woocommerce-X.Y.Z.zip` from [Releases](https://github.com/loyaltte/sdks/releases) and use Plugins › Add New › Upload Plugin.
 
 **Magento 2** (Composer):
 
