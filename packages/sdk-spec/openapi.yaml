@@ -3055,7 +3055,10 @@ paths:
         `occurred_at` needs a timezone offset and can be at most 7 days in the past and 5 minutes ahead (400 with
         `fields.occurred_at` otherwise). An item''s `sku` finds that product or variant in the catalogue (not case
         sensitive), so the bill line points at the exact size or flavour sold; an unknown SKU adds a product, listed
-        under **Needs details** on the Catalogue page.
+        under **Needs details** on the Catalogue page. A line can be paid with a prepaid pass: send `pass` with
+        a `use_id` (from POST /v1/passes/uses) or `holding_id` on the line, or `paid_by: "pass"` to say the pass
+        paid and let Loyaltte pick the pass that ends first; the line leaves the payable amount and the points.
+        A `paid_by` line is never refused: if no pass fits it is saved under Needs a look, and `warnings` says so.
 
 
         Key permission: **Record bills and returns** (`bills:write`).'
@@ -3360,11 +3363,12 @@ components:
           description: Leave out for a walk-in.
         items:
           items:
-            $ref: '#/components/schemas/CounterLineIn'
+            $ref: '#/components/schemas/BillLineIn'
           type: array
           maxItems: 500
           title: Items
-          description: 'Optional: earn rules by product or category need them.'
+          description: 'Optional: earn rules by product or category need them. A line can be paid with a pass (`pass`,
+            `paid_by`).'
           default: []
         redeem_points:
           type: integer
@@ -3417,6 +3421,59 @@ components:
       - amount
       - bill_number
       title: BillIn
+    BillLineIn:
+      properties:
+        amount:
+          anyOf:
+          - type: number
+            minimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Amount
+        name:
+          type: string
+          maxLength: 500
+          title: Name
+          default: ''
+        sku:
+          anyOf:
+          - type: string
+            maxLength: 255
+          - type: 'null'
+          title: Sku
+        category:
+          anyOf:
+          - type: string
+            maxLength: 255
+          - type: 'null'
+          title: Category
+        quantity:
+          anyOf:
+          - type: number
+            exclusiveMinimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Quantity
+          default: '1'
+        pass:
+          anyOf:
+          - $ref: '#/components/schemas/PassRef'
+          - type: 'null'
+          description: This line is paid with a prepaid pass. The line stays in `amount` and `items`; Loyaltte takes
+            it off the payable amount and the points base.
+        paid_by:
+          anyOf:
+          - type: string
+            const: pass
+          - type: 'null'
+          title: Paid By
+          description: '`pass` with no ids: your till already gave the item against the guest''s pass. The bill
+            is never refused for it: Loyaltte matches a pass, or flags the line for a manager.'
+      additionalProperties: false
+      type: object
+      required:
+      - amount
+      title: BillLineIn
     BillPreviewIn:
       properties:
         store_id:
@@ -3438,11 +3495,12 @@ components:
           description: Leave out for a walk-in.
         items:
           items:
-            $ref: '#/components/schemas/CounterLineIn'
+            $ref: '#/components/schemas/BillLineIn'
           type: array
           maxItems: 500
           title: Items
-          description: 'Optional: earn rules by product or category need them.'
+          description: 'Optional: earn rules by product or category need them. A line can be paid with a pass (`pass`,
+            `paid_by`).'
           default: []
         redeem_points:
           type: integer
@@ -3494,44 +3552,6 @@ components:
       - store_id
       - amount
       title: BillPreviewIn
-    CounterLineIn:
-      properties:
-        amount:
-          anyOf:
-          - type: number
-            minimum: 0.0
-          - type: string
-            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
-          title: Amount
-        name:
-          type: string
-          maxLength: 500
-          title: Name
-          default: ''
-        sku:
-          anyOf:
-          - type: string
-            maxLength: 255
-          - type: 'null'
-          title: Sku
-        category:
-          anyOf:
-          - type: string
-            maxLength: 255
-          - type: 'null'
-          title: Category
-        quantity:
-          anyOf:
-          - type: number
-            exclusiveMinimum: 0.0
-          - type: string
-            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
-          title: Quantity
-          default: '1'
-      type: object
-      required:
-      - amount
-      title: CounterLineIn
     CustomerRef:
       properties:
         phone:
@@ -3583,6 +3603,27 @@ components:
             fields:
               type: object
               description: Per-field detail, on some validation errors.
+    PassRef:
+      properties:
+        use_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Use Id
+        holding_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Holding Id
+      additionalProperties: false
+      type: object
+      title: PassRef
+      description: 'Which pass pays a bill line: a use you already took (`use_id`, from POST /v1/passes/uses), or
+        a pass
+
+        (`holding_id`) to take the use from inside the bill. Send one of them.'
     ReturnIn:
       properties:
         bill_number:
@@ -3600,11 +3641,21 @@ components:
         amount:
           anyOf:
           - type: number
-            exclusiveMinimum: 0.0
+            minimum: 0.0
           - type: string
             pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
           title: Amount
-          description: The amount returned, in rupees.
+          description: The amount returned, in rupees. 0 is allowed when only lines paid with a pass come back.
+        pass_use_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          maxItems: 50
+          title: Pass Use Ids
+          description: 'The pass uses (the bill''s `passes_used[].use_id`) on the lines being returned: each goes
+            back to the pass, once.'
+          default: []
       additionalProperties: false
       type: object
       required:
@@ -3675,6 +3726,8 @@ x-scopes:
   giftcards:read: Check gift cards
   giftcards:redeem: Spend gift cards
   giftcards:write: Load gift cards
+  passes:read: See a guest's passes
+  passes:redeem: Use passes at the till
   catalogue:read: Read the catalogue
   catalogue:write: Update the catalogue
   events:read: Read activity
